@@ -18,7 +18,7 @@ using Utility.Notifications;
 
 namespace GCMod;
 
-[BepInPlugin("GCMod", "GCMod", "7.3.2")]
+[BepInPlugin("GCMod", "GCMod", "7.4.0")]
 public class Plugin : BasePlugin
 {
 	private const int HttpTimeoutSeconds = 30;
@@ -55,7 +55,7 @@ public class Plugin : BasePlugin
 		{
 			Toast.Initialize();
 			ConfigFile = ((BasePlugin)this).Config;
-			Log.LogInfo("GCMod Korean 7.3.2");
+		Log.LogInfo("GCMod Korean 7.4.0");
 			GCMod.Config.Initialize();
 			DialogueSettings.Initialize();
 			Log.LogInfo("[SettingsUI] Integrated build16 (settings UI and battle labels)");
@@ -115,7 +115,8 @@ public class Plugin : BasePlugin
 			transDir = Path.Combine(Paths.PluginPath, "GCMod", "translations");
 		}
 		Log.LogInfo("Using translations path: " + transDir);
-		var startupCache = new TranslationCache(GCMod.Config.TranslationCDN.Value, transDir, GCMod.Config.TranslationLanguage.Value, _httpClient);
+		var startupCache = new TranslationCache(GCMod.Config.TranslationCDN.Value, transDir, GCMod.Config.TranslationLanguage.Value, _httpClient,
+			imageCacheRoot: Path.GetFullPath(Path.Combine(Paths.PluginPath, "..", "cache", "GCMod", "images-v2", GCMod.Config.TranslationLanguage.Value)));
 		if (GCMod.Config.Translation.Value)
 		using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
 		{
@@ -134,7 +135,7 @@ public class Plugin : BasePlugin
 		{
 			NotifyLoadFailure();
 		}
-		ImagePatch.Initialize(transDir, GCMod.Config.TranslationLanguage.Value);
+		ImagePatch.Initialize(transDir, GCMod.Config.TranslationLanguage.Value, startupCache.ImageStore);
 		MasterDataPatch.JsonRewriter = delegate(MasterAttribute attribute, string json)
 		{
 			if (attribute != null)

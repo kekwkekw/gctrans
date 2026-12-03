@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using GCMod.Services;
 using HarmonyLib;
 using UnityEngine;
@@ -9,152 +10,346 @@ using Object = UnityEngine.Object;
 
 namespace GCMod.Patches;
 
-// Only replaces the image reference on a UI component. Game AssetBundles,
-// shared source textures, geometry and button actions are never modified.
+// Only component references are replaced. Workers never call Unity APIs.
 [HarmonyPatch]
 public static class ImagePatch
 {
-    private static readonly Dictionary<string, byte[]> Payloads = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, Texture2D> Textures = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, Sprite> Sprites = new(StringComparer.Ordinal);
-    private static readonly HashSet<int> OwnObjects = new();
+    private sealed class Decoded
+    {
+        public Texture2D Texture;
+        public string Hash;
+        public long Bytes, Used;
+        public int Pins;
+    }
+    private sealed class SpriteView
+    {
+        public Sprite Sprite, Original;
+        public Decoded Payload;
+        public int Pins, InstanceId;
+    }
+    private sealed class Binding
+    {
+        public Graphic Component;
+        public Sprite SourceBase, SourceOverride;
+        public Texture SourceTexture;
+        public SpriteView BaseView, OverrideView;
+        public Decoded TextureView;
+        public string BaseKey, OverrideKey, TextureKey;
+    }
+    private const long TextureBudget = 64L * 1024 * 1024;
+    private static readonly Dictionary<string, Decoded> Textures = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, SpriteView> Sprites = new(StringComparer.Ordinal);
+    private static readonly Dictionary<int, SpriteView> OwnSprites = new();
+    private static readonly Dictionary<int, Binding> Bindings = new();
+    private static readonly HashSet<string> DecodeFailures = new(StringComparer.Ordinal);
+    private static readonly Queue<string> Warm = new();
+    private static ImagePayloadStore _store;
+    private static long _textureBytes, _clock;
+    private static int _frame = -1, _decodes;
+    private static bool _wasEnabled;
     [ThreadStatic] private static bool _applying;
 
-    public static void Initialize(string translationRoot, string language)
+    public static void Initialize(string translationRoot, string language, ImagePayloadStore prepared = null)
     {
-        Payloads.Clear();
-        string root = Path.Combine(translationRoot, language);
-        string path = Path.Combine(root, "images.json");
-        if (!File.Exists(path)) return;
-        try
+        Clear();
+        _store = prepared;
+        if (_store == null)
         {
-            var catalog = ImageCatalog.Parse(File.ReadAllText(path));
-            foreach (var entry in catalog.Entries)
+            string root = Path.Combine(translationRoot, language), path = Path.Combine(root, "images.json");
+            if (!File.Exists(path)) return;
+            try
             {
-                string file = Path.Combine(root, entry.File.Replace('/', Path.DirectorySeparatorChar));
-                if (!File.Exists(file) || new FileInfo(file).Length != entry.Bytes) continue;
-                byte[] bytes = File.ReadAllBytes(file);
-                if (entry.Matches(bytes)) Payloads.Add(entry.Key, bytes);
-                else Plugin.Log.LogWarning("Image skipped: invalid payload for " + entry.Name);
+                var catalog = ImageCatalog.Parse(File.ReadAllText(path));
+                _store = new ImagePayloadStore(catalog, null, null, root, Path.Combine(translationRoot, ".image-cache-v2", language));
             }
-            Plugin.Log.LogInfo("[ImagePatch] Ready: " + Payloads.Count + " verified image targets");
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is System.Text.Json.JsonException)
+            { Plugin.Log.LogWarning("Image catalog unavailable; keeping originals: " + ex.Message); return; }
         }
-        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is System.Text.Json.JsonException)
-        {
-            Payloads.Clear();
-            Plugin.Log.LogWarning("Image catalog unavailable; keeping original images: " + ex.Message);
-        }
+        foreach (string key in _store.Catalog.Prefetch ?? new List<string>()) Warm.Enqueue(key);
+        _wasEnabled = Config.Translation.Value;
+        Plugin.Log.LogInfo("[ImagePatch] Index ready: " + _store.Entries.Count + " exact targets; pixels load on demand");
     }
-
-    private static Texture2D Load(string key)
+    private static bool Enabled => _store != null && Config.Translation.Value;
+    private static string Key(Sprite s) => "sprite:" + s.name + ":" + (int)s.rect.width + "x" + (int)s.rect.height;
+    private static string Key(Texture t) => "texture:" + t.name + ":" + t.width + "x" + t.height;
+    private static Sprite Source(Sprite s) => s != null && OwnSprites.TryGetValue(s.GetInstanceID(), out var v) ? v.Original : s;
+    private static bool Mapped(Sprite s) => s != null && _store.Entries.ContainsKey(Key(s));
+    private static bool Mapped(Texture t) => t != null && _store.Entries.ContainsKey(Key(t));
+    private static void StartFrame()
     {
-        // The game's image owner can explicitly destroy a replacement when
-        // leaving a scene. DontDestroyOnLoad does not prevent that disposal.
-        if (Textures.TryGetValue(key, out var cached) && cached != null) return cached;
-        if (!Payloads.TryGetValue(key, out var bytes)) return null;
-        // Called only at a Unity UI callback, never on the network worker.
+        int frame = Time.frameCount;
+        if (_frame != frame) { _frame = frame; _decodes = 0; }
+    }
+    private static Decoded Load(string key)
+    {
+        if (!_store.Entries.TryGetValue(key, out var e)) return null;
+        if (DecodeFailures.Contains(e.Sha256)) return null;
+        if (Textures.TryGetValue(e.Sha256, out var cached))
+        {
+            if (cached.Texture != null) { cached.Used = ++_clock; return cached; }
+            Drop(cached);
+        }
+        if (!_store.TryGet(key, out var bytes)) { _store.Request(key); return null; }
+        StartFrame();
+        if (_decodes >= 1) return null;
+        long cost = (long)e.Width * e.Height * 4;
+        while (_textureBytes + cost > TextureBudget)
+        {
+            var old = Textures.Values.Where(x => x.Pins == 0).OrderBy(x => x.Used).FirstOrDefault();
+            if (old == null) return null;
+            Drop(old);
+        }
+        _decodes++;
         var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!ImageConversion.LoadImage(texture, bytes, true))
-        {
-            Object.Destroy(texture);
-            Payloads.Remove(key);
-            Plugin.Log.LogWarning("Image PNG decode failed: " + key);
-            return null;
-        }
-        texture.name = "GCMod:" + key;
-        texture.filterMode = FilterMode.Bilinear;
-        texture.wrapMode = TextureWrapMode.Clamp;
+        { Object.Destroy(texture); DecodeFailures.Add(e.Sha256); Plugin.Log.LogWarning("Image PNG decode failed: " + key); return null; }
+        texture.name = "GCMod:" + e.Sha256;
+        texture.filterMode = FilterMode.Bilinear; texture.wrapMode = TextureWrapMode.Clamp;
         Object.DontDestroyOnLoad(texture);
-        Textures[key] = texture;
-        OwnObjects.Add(texture.GetInstanceID());
-        Plugin.Log.LogInfo("[ImagePatch] Replaced " + key);
-        return texture;
+        var result = new Decoded { Texture = texture, Hash = e.Sha256, Bytes = cost, Used = ++_clock };
+        Textures.Add(e.Sha256, result); _textureBytes += cost;
+        Plugin.Log.LogInfo("[ImagePatch] Decoded " + key);
+        return result;
     }
-
-    private static Sprite Translate(Sprite original)
+    private static SpriteView Translate(Sprite original)
     {
-        if (original == null || OwnObjects.Contains(original.GetInstanceID())) return original;
-        var rect = original.rect;
-        string key = "sprite:" + original.name + ":" + (int)rect.width + "x" + (int)rect.height;
-        string spriteKey = key + ":" + original.GetInstanceID();
-        if (Sprites.TryGetValue(spriteKey, out var cached) && cached != null) return cached;
-        var texture = Load(key);
-        if (texture == null) return original;
-        var pivot = original.pivot;
-        var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-            new Vector2(pivot.x / rect.width, pivot.y / rect.height), original.pixelsPerUnit,
-            0, SpriteMeshType.FullRect, original.border);
-        sprite.name = "GCMod:" + original.name;
-        Object.DontDestroyOnLoad(sprite);
-        Sprites[spriteKey] = sprite;
-        OwnObjects.Add(sprite.GetInstanceID());
-        return sprite;
+        if (!Mapped(original)) return null;
+        string key = Key(original), id = original.GetInstanceID() + ":" + key;
+        if (Sprites.TryGetValue(id, out var cached))
+        {
+            if (cached.Sprite != null && cached.Payload.Texture != null) { cached.Payload.Used = ++_clock; return cached; }
+            if (cached.Pins != 0 && cached.Payload.Texture != null) return null;
+            DropSprite(id, cached);
+        }
+        var payload = Load(key); if (payload == null) return null;
+        if (Sprites.Count >= 2048)
+        {
+            var old = Sprites.FirstOrDefault(x => x.Value.Pins == 0);
+            if (old.Value == null) return null;
+            DropSprite(old.Key, old.Value);
+        }
+        var rect = original.rect; var pivot = original.pivot;
+        var sprite = Sprite.Create(payload.Texture, new Rect(0, 0, payload.Texture.width, payload.Texture.height),
+            new Vector2(pivot.x / rect.width, pivot.y / rect.height), original.pixelsPerUnit, 0, SpriteMeshType.FullRect, original.border);
+        sprite.name = "GCMod:" + original.name; Object.DontDestroyOnLoad(sprite);
+        var view = new SpriteView { Sprite = sprite, Original = original, Payload = payload, InstanceId = sprite.GetInstanceID() };
+        Sprites.Add(id, view); OwnSprites[sprite.GetInstanceID()] = view; return view;
     }
-
+    private static void Lease(ref SpriteView old, SpriteView next)
+    {
+        if (ReferenceEquals(old, next)) return;
+        if (old != null) { old.Pins--; old.Payload.Pins--; }
+        old = next;
+        if (next != null) { next.Pins++; next.Payload.Pins++; }
+    }
+    private static void Lease(ref Decoded old, Decoded next)
+    {
+        if (ReferenceEquals(old, next)) return;
+        if (old != null) old.Pins--;
+        old = next; if (next != null) next.Pins++;
+    }
+    private static void Mark(string key, ref string previous)
+    {
+        if (key != previous) Plugin.Log.LogInfo("[ImagePatch] Replaced " + key);
+        previous = key;
+    }
+    private static void DropSprite(string key, SpriteView v)
+    {
+        OwnSprites.Remove(v.InstanceId);
+        if (v.Sprite != null) Object.Destroy(v.Sprite);
+        Sprites.Remove(key);
+    }
+    private static void Drop(Decoded d)
+    {
+        foreach (var pair in Sprites.Where(x => ReferenceEquals(x.Value.Payload, d)).ToArray()) DropSprite(pair.Key, pair.Value);
+        if (d.Texture != null) Object.Destroy(d.Texture);
+        Textures.Remove(d.Hash); _textureBytes -= d.Bytes;
+    }
+    private static Binding Observe(Image image)
+    {
+        int id = image.GetInstanceID();
+        if (Bindings.TryGetValue(id, out var b)) return b;
+        if (Bindings.Count >= 2048) return null;
+        b = new Binding { Component = image, SourceBase = Source(image.sprite), SourceOverride = Source(image.m_OverrideSprite) };
+        Bindings.Add(id, b); return b;
+    }
     [HarmonyPatch(typeof(Image), "sprite", MethodType.Setter)]
+    [HarmonyPrefix]
+    public static void SetSprite(Image __instance, ref Sprite value) => SetImage(__instance, ref value, false);
     [HarmonyPatch(typeof(Image), "overrideSprite", MethodType.Setter)]
     [HarmonyPrefix]
-    public static void SetSprite(ref Sprite value)
+    public static void SetOverride(Image __instance, ref Sprite value) => SetImage(__instance, ref value, true);
+    private static void SetImage(Image image, ref Sprite value, bool over)
     {
-        if (_applying || !Config.Translation.Value || Payloads.Count == 0) return;
-        try { value = Translate(value); }
+        if (_applying || _store == null || image == null) return;
+        try
+        {
+            value = Source(value);
+            if (!image.isActiveAndEnabled || (!Bindings.ContainsKey(image.GetInstanceID()) && !Mapped(value))) return;
+            var b = Observe(image); if (b == null) return;
+            var view = Enabled ? Translate(value) : null;
+            if (over) { b.SourceOverride = value; Lease(ref b.OverrideView, view); }
+            else { b.SourceBase = value; Lease(ref b.BaseView, view); }
+            if (view != null)
+            {
+                if (over) Mark(Key(value), ref b.OverrideKey); else Mark(Key(value), ref b.BaseKey);
+                value = view.Sprite;
+            }
+            else if (over) b.OverrideKey = null; else b.BaseKey = null;
+        }
         catch (Exception ex) { Plugin.Log.LogWarning("Image replacement skipped: " + ex.Message); }
     }
-
     [HarmonyPatch(typeof(Image), "OnEnable")]
     [HarmonyPostfix]
     public static void EnableImage(Image __instance)
     {
-        if (_applying || !Config.Translation.Value || Payloads.Count == 0 || __instance == null) return;
+        if (_applying || !Enabled || __instance == null) return;
         try
         {
-            _applying = true;
-            var original = __instance.sprite;
-            var translated = Translate(original);
-            if (translated != original) __instance.sprite = translated;
-            // Do not create an override when the game has none: that would pin
-            // the old artwork when a recycled card changes its base sprite.
-            original = __instance.m_OverrideSprite;
-            translated = Translate(original);
-            if (translated != original) __instance.overrideSprite = translated;
+            if (!Mapped(Source(__instance.sprite)) && !Mapped(Source(__instance.m_OverrideSprite))) return;
+            var b = Observe(__instance); if (b != null) Apply(b);
         }
-        catch (Exception ex) { Plugin.Log.LogWarning("Image replacement skipped: " + ex.Message); }
-        finally { _applying = false; }
+        catch (Exception ex) { Plugin.Log.LogWarning("Image enable skipped: " + ex.Message); }
     }
-
     [HarmonyPatch(typeof(RawImage), "texture", MethodType.Setter)]
     [HarmonyPrefix]
     public static void SetTexture(RawImage __instance, ref Texture value)
     {
-        if (_applying || !Config.Translation.Value || Payloads.Count == 0 || value == null ||
-            OwnObjects.Contains(value.GetInstanceID()) || __instance.uvRect != new Rect(0, 0, 1, 1)) return;
+        if (_applying || _store == null || __instance == null) return;
         try
         {
-            var replacement = Load("texture:" + value.name + ":" + value.width + "x" + value.height);
-            if (replacement != null) value = replacement;
+            int id = __instance.GetInstanceID();
+            if (!__instance.isActiveAndEnabled || __instance.uvRect != new Rect(0, 0, 1, 1)) return;
+            if (!Bindings.TryGetValue(id, out var b))
+            {
+                if (!Mapped(value) || Bindings.Count >= 2048) return;
+                b = new Binding { Component = __instance }; Bindings.Add(id, b);
+            }
+            if (b.TextureView != null && value == b.TextureView.Texture) value = b.SourceTexture;
+            b.SourceTexture = value;
+            var decoded = Enabled && Mapped(value) ? Load(Key(value)) : null;
+            Lease(ref b.TextureView, decoded);
+            if (decoded != null) { Mark(Key(value), ref b.TextureKey); value = decoded.Texture; }
+            else b.TextureKey = null;
         }
         catch (Exception ex) { Plugin.Log.LogWarning("Texture replacement skipped: " + ex.Message); }
     }
-
-    // RawImage inherits this callback; it has no declared OnEnable method in
-    // the game's IL2CPP interop assembly. Limit the shared callback to RawImage.
+    // RawImage has no declared OnEnable in the game's interop assembly.
     [HarmonyPatch(typeof(MaskableGraphic), "OnEnable")]
     [HarmonyPostfix]
     public static void EnableTexture(MaskableGraphic __instance)
     {
-        if (__instance == null) return;
-        var raw = __instance.TryCast<RawImage>();
-        if (raw == null) return;
-        Texture original = raw.texture, translated = original;
-        SetTexture(raw, ref translated);
-        if (translated != original) raw.texture = translated;
+        if (__instance == null || !Enabled) return;
+        var raw = __instance.TryCast<RawImage>(); if (raw == null) return;
+        Texture value = raw.texture; SetTexture(raw, ref value);
+        if (value != raw.texture) { _applying = true; try { raw.texture = value; } finally { _applying = false; } }
     }
-
+    private static void Apply(Binding b)
+    {
+        // A late download must never overwrite a recycled component's newer source.
+        var raw = b.Component.TryCast<RawImage>();
+        if (raw != null)
+        {
+            if (raw.uvRect != new Rect(0, 0, 1, 1)) { Restore(b); return; }
+            Texture expected = b.TextureView != null ? b.TextureView.Texture : b.SourceTexture;
+            if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
+            if (!Mapped(b.SourceTexture)) return;
+            var next = Load(Key(b.SourceTexture)); if (next == null) return;
+            _applying = true;
+            try { raw.texture = next.Texture; Lease(ref b.TextureView, next); Mark(Key(b.SourceTexture), ref b.TextureKey); }
+            finally { _applying = false; }
+            return;
+        }
+        var image = b.Component.TryCast<Image>(); if (image == null) return;
+        Sprite current = image.sprite;
+        if (current != (b.BaseView != null ? b.BaseView.Sprite : b.SourceBase))
+        { Lease(ref b.BaseView, null); b.SourceBase = Source(current); }
+        current = image.m_OverrideSprite;
+        if (current != (b.OverrideView != null ? b.OverrideView.Sprite : b.SourceOverride))
+        { Lease(ref b.OverrideView, null); b.SourceOverride = Source(current); }
+        var main = Translate(b.SourceBase); var over = Translate(b.SourceOverride);
+        _applying = true;
+        try
+        {
+            if (main != null) { image.sprite = main.Sprite; Lease(ref b.BaseView, main); Mark(Key(b.SourceBase), ref b.BaseKey); }
+            if (over != null) { image.overrideSprite = over.Sprite; Lease(ref b.OverrideView, over); Mark(Key(b.SourceOverride), ref b.OverrideKey); }
+        }
+        finally { _applying = false; }
+    }
+    private static void Restore(Binding b)
+    {
+        _applying = true;
+        try
+        {
+            if (b.Component != null)
+            {
+                var raw = b.Component.TryCast<RawImage>();
+                if (raw != null && b.TextureView != null && raw.texture == b.TextureView.Texture) raw.texture = b.SourceTexture;
+                var image = b.Component.TryCast<Image>();
+                if (image != null)
+                {
+                    if (b.BaseView != null && image.sprite == b.BaseView.Sprite) image.sprite = b.SourceBase;
+                    if (b.OverrideView != null && image.m_OverrideSprite == b.OverrideView.Sprite) image.overrideSprite = b.SourceOverride;
+                }
+            }
+        }
+        finally { _applying = false; Lease(ref b.BaseView, null); Lease(ref b.OverrideView, null); Lease(ref b.TextureView, null); }
+    }
+    public static void Tick()
+    {
+        if (_store == null) return;
+        _store.SetEnabled(Enabled);
+        if (Enabled && !_wasEnabled)
+        {
+            Warm.Clear();
+            foreach (string key in _store.Catalog.Prefetch ?? new List<string>()) Warm.Enqueue(key);
+        }
+        _wasEnabled = Enabled;
+        StartFrame();
+        foreach (var pair in Bindings.ToArray())
+        {
+            try
+            {
+                var b = pair.Value;
+                if (!Enabled || b.Component == null || !b.Component.isActiveAndEnabled)
+                { Restore(b); Bindings.Remove(pair.Key); }
+                else
+                {
+                    Apply(b);
+                    if (b.BaseView == null && b.OverrideView == null && b.TextureView == null &&
+                        !Mapped(b.SourceBase) && !Mapped(b.SourceOverride) && !Mapped(b.SourceTexture)) Bindings.Remove(pair.Key);
+                }
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogWarning("Deferred image skipped: " + ex.Message);
+                try { Restore(pair.Value); } catch { /* Destroyed native component; leases release in finally. */ }
+                Bindings.Remove(pair.Key);
+            }
+        }
+        if (!Enabled)
+        {
+            foreach (var decoded in Textures.Values.ToArray()) Drop(decoded);
+            Warm.Clear(); return;
+        }
+        if (_decodes >= 1) return;
+        int count = Warm.Count;
+        while (count-- > 0 && _decodes < 1)
+        {
+            string key = Warm.Dequeue();
+            try
+            {
+                if (Load(key) == null && !DecodeFailures.Contains(_store.Entries[key].Sha256)) Warm.Enqueue(key);
+            }
+            catch (Exception ex) { Plugin.Log.LogWarning("Image warmup skipped: " + key + ": " + ex.Message); }
+        }
+    }
     public static void Clear()
     {
-        // Called after unpatching during normal plugin unload.
-        foreach (var sprite in Sprites.Values) if (sprite != null) Object.Destroy(sprite);
-        foreach (var texture in Textures.Values) if (texture != null) Object.Destroy(texture);
-        Payloads.Clear(); Sprites.Clear(); Textures.Clear(); OwnObjects.Clear();
+        _store?.Dispose(); _store = null;
+        foreach (var b in Bindings.Values) Restore(b);
+        Bindings.Clear(); Warm.Clear();
+        foreach (var d in Textures.Values.ToArray()) Drop(d);
+        Sprites.Clear(); OwnSprites.Clear(); DecodeFailures.Clear(); _textureBytes = 0; _frame = -1;
     }
 }

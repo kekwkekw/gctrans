@@ -1,0 +1,989 @@
+{
+  "schema": "gc-reviewed-play-guide-artwork-v1",
+  "date": "2026-12-04",
+  "scope": "82 general gameplay help and 7 current/planned event help; phased checkpoints",
+  "completed": 9,
+  "planned": 89,
+  "consumer": "Popup tutorial -> common_prefab LazyImage.rawImage; full UV Texture2D",
+  "source_preservation": "Exact original + generation + masks + per-page QA retained in private working artifacts",
+  "pages": [
+    {
+      "id": 10228,
+      "name": "Battle_1",
+      "source_sha256": "044268776be6b48260ad404190bbe6a45dbe584ec8a1ec9a94c9e76e2fed3cfc",
+      "final_sha256": "a54b41991ca7d57e4a7a32e88edd8ee2468d4a2d9921b138eca3719c8f26402c",
+      "generated_sha256": "d917dd1a897c083094af589ec06130f9a430bf9ac3f339b62d69152d23b33ecc",
+      "mask_sha256": "64a6b12ca15395a5d37ee65e7ef1ca0f262a035bdb54391cb611c5ac7f0e24ff",
+      "edit_rects": [
+        [
+          17,
+          37,
+          667,
+          159
+        ],
+        [
+          703,
+          36,
+          1441,
+          104
+        ],
+        [
+          1068,
+          170,
+          1142,
+          205
+        ],
+        [
+          754,
+          246,
+          1457,
+          350
+        ],
+        [
+          794,
+          384,
+          1417,
+          478
+        ],
+        [
+          842,
+          648,
+          1459,
+          725
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "id": 10228,
+        "name": "Battle_1",
+        "review_status": "CODEX_JP_KO_REVIEWED",
+        "lines": [
+          {
+            "jp": "ステージ左端の模様のついたマスは",
+            "ko": "스테이지 왼쪽 끝의 무늬가 있는 칸은"
+          },
+          {
+            "jp": "ターン終了時に消滅！",
+            "ko": "턴 종료 시 소멸!"
+          },
+          {
+            "jp": "消滅予定マスの上にいるユニットは…",
+            "ko": "소멸 예정 칸 위에 있는 유닛은…"
+          },
+          {
+            "jp": "離脱",
+            "ko": "이탈"
+          },
+          {
+            "jp": "マスが消滅するタイミングで 戦線離脱するので注意！",
+            "ko": "칸이 소멸하는 순간\n전선에서 이탈하니 주의!"
+          },
+          {
+            "jp": "ターン開始時は新たなマスが ステージ右端からせり上がる!!",
+            "ko": "턴 시작 시에는 새로운 칸이\n스테이지 오른쪽 끝에서 솟아오른다!!"
+          },
+          {
+            "jp": "新たな敵が乗っている場合も！？",
+            "ko": "새로운 적이 올라타 있을 수도!?"
+          }
+        ],
+        "preserve": "All character art, tile diagrams, arrows, borders, numbers and background outside text edit regions."
+      },
+      "prompt_sha256": "fc20e4a88f0ba673fd8f35504b27ba7fa695aea22002bbdf16dec2d109c231bc",
+      "manual_ui_overrides": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_1:1460x736"
+      ]
+    },
+    {
+      "id": 10267,
+      "name": "Dungeon_3",
+      "source_sha256": "c598e1a717f4d2435f0f047a17b46e941e32077ee64775d2ce7c2e96c495a452",
+      "final_sha256": "2ed3094997dea1a66439efba2a7717212e94edddc8c0f884029d4d167979356f",
+      "generated_sha256": "6f5029b201d7938f2ce481ce85a8efaa47286df5f07df238eddf0e88e29442db",
+      "mask_sha256": "4ecec7e2ac678bcdddde27574a8f2de143848021925b416bdb0d8519c360009b",
+      "edit_rects": [
+        [
+          216,
+          30,
+          1247,
+          112
+        ],
+        [
+          86,
+          72,
+          143,
+          97
+        ],
+        [
+          43,
+          119,
+          208,
+          167
+        ],
+        [
+          515,
+          120,
+          747,
+          167
+        ],
+        [
+          1053,
+          119,
+          1300,
+          167
+        ],
+        [
+          66,
+          226,
+          477,
+          290
+        ],
+        [
+          95,
+          392,
+          449,
+          449
+        ],
+        [
+          1040,
+          247,
+          1412,
+          312
+        ],
+        [
+          683,
+          310,
+          753,
+          348
+        ],
+        [
+          30,
+          478,
+          575,
+          570
+        ],
+        [
+          1209,
+          435,
+          1278,
+          493
+        ],
+        [
+          1277,
+          435,
+          1348,
+          493
+        ],
+        [
+          1363,
+          473,
+          1435,
+          530
+        ],
+        [
+          943,
+          475,
+          1370,
+          565
+        ],
+        [
+          314,
+          586,
+          404,
+          624
+        ],
+        [
+          409,
+          585,
+          511,
+          625
+        ],
+        [
+          513,
+          585,
+          592,
+          625
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "PASS: actual Dungeon help page 3, exact Texture replacement, full popup Korean display verified",
+      "text": {
+        "id": 10267,
+        "name": "Dungeon_3",
+        "review_status": "CODEX_JP_KO_REVIEWED",
+        "lines": [
+          {
+            "jp": "ダンジョン内は様々なイベントが発生！",
+            "ko": "던전에서는 다양한 이벤트가 발생!"
+          },
+          {
+            "jp": "バトル!! / バフ獲得!! / 報酬獲得!!",
+            "ko": "전투!! / 버프 획득!! / 보상 획득!!"
+          },
+          {
+            "jp": "フロアボス出現！",
+            "ko": "층 보스 출현!"
+          },
+          {
+            "jp": "死の芸術が出現！",
+            "ko": "죽음의 예술 출현!"
+          },
+          {
+            "jp": "獲得",
+            "ko": "획득"
+          },
+          {
+            "jp": "アイテム発見！",
+            "ko": "아이템 발견!"
+          },
+          {
+            "jp": "撃破されたスタイルは同フロアで使用不可になるので注意",
+            "ko": "쓰러진 스타일은 같은 층에서\n사용할 수 없으니 주의"
+          },
+          {
+            "jp": "必要な探索ポイントでイベント種類の予測が…？",
+            "ko": "필요한 탐색 포인트로\n이벤트 종류를 예측할 수 있다…?"
+          },
+          {
+            "jp": "探索 / pt20 / pt30 / pt0",
+            "ko": "탐색 / pt20 / pt30 / pt0"
+          },
+          {
+            "jp": "未クリア",
+            "ko": "미클리어"
+          },
+          {
+            "jp": "探索リセット / 一括探索 / 消費 -pt / 次のフロア",
+            "ko": "탐색 초기화 / 일괄 탐색 / 소모 -pt / 다음 층으로"
+          }
+        ],
+        "preserve": "All original character art, diagrams, frame ornaments, icon meanings and numeric values.",
+        "static_review": "Codex viewed final at 1460x736: all headings, serif warning phrases, badges and visible small button labels checked."
+      },
+      "prompt_sha256": "361c555366f18ab5d141cb3213aaae7663536075038a59d87765e9a1bb89dbd3",
+      "manual_ui_overrides": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Dungeon_3:1460x736"
+      ]
+    },
+    {
+      "id": 7951,
+      "name": "event_33291_3",
+      "source_sha256": "622410abe0a759090d40530d5fef57e89aaf78939e1e893c51756ee242224207",
+      "final_sha256": "bd3c52c5382e4a8bdd7ddd36a3e608eb81659c5dd570112242b9dae9b97e2e03",
+      "generated_sha256": "1f51d472cf95111e75106c3da85bdf54503f3afcc6aedc23b54c33459afc3efd",
+      "mask_sha256": "0348ef30eb8e9b4a6bb232d9209bce2b4dcdf228b2c76975866050efc6ba1fa9",
+      "edit_rects": [
+        [
+          37,
+          44,
+          947,
+          160
+        ],
+        [
+          994,
+          70,
+          1325,
+          100
+        ],
+        [
+          915,
+          102,
+          1406,
+          124
+        ],
+        [
+          864,
+          126,
+          947,
+          153
+        ],
+        [
+          867,
+          198,
+          947,
+          223
+        ],
+        [
+          867,
+          267,
+          947,
+          292
+        ],
+        [
+          867,
+          336,
+          947,
+          361
+        ],
+        [
+          864,
+          388,
+          1257,
+          438
+        ],
+        [
+          914,
+          455,
+          1088,
+          483
+        ],
+        [
+          1181,
+          455,
+          1290,
+          483
+        ],
+        [
+          1368,
+          465,
+          1458,
+          714
+        ],
+        [
+          924,
+          650,
+          1006,
+          675
+        ],
+        [
+          953,
+          680,
+          1055,
+          714
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "review_status": "CODEX_JP_KO_REVIEWED",
+        "korean_quoted_blocks": [
+          "스코어 챌린지에 도전해 보자!!",
+          "스코어 챌린지",
+          "도전",
+          "※스코어 챌린지는 CHALLENGE1급 이상의 고난도 스테이지입니다.",
+          "스코어 보상 목록",
+          "스코어 챌린지의 하이스코어에 따라 보상을 획득할 수 있습니다.",
+          "스코어",
+          "하이스코어로 보상 획득!!",
+          "보상 획득",
+          "전체 순위",
+          "순위",
+          "66% 이하",
+          "개최 기간",
+          "랭킹 상위를 노려보세요!",
+          "스코어 보너스 조건을 달성해",
+          "하이스코어를 노리자",
+          "보너스",
+          "종류",
+          "보너스",
+          "약점 엘리먼트 공격(불)",
+          "레벨 부스트",
+          "조기 격파",
+          "스쳐가기 버프 횟수(전체)",
+          "남은 체력",
+          "지정 예술가 편성",
+          "지정 이마쥬 편성",
+          "지정 포텐셜 보유",
+          "레벨 부스트 5마다",
+          "1% 증가",
+          "3턴 이내",
+          "체력이 100% 남았을 때",
+          "1명당"
+        ],
+        "manual_table": {
+          "method": "Korean table labels on original cells; original numeric values retained; no generated numeric table adopted",
+          "row_labels": [
+            "약점 엘리먼트 공격(불)",
+            "레벨 부스트",
+            "조기 격파",
+            "스쳐가기 버프 횟수(전체)",
+            "남은 체력",
+            "지정 예술가 편성",
+            "지정 이마쥬 편성",
+            "지정 포텐셜 보유"
+          ],
+          "middle_labels": [
+            "레벨 부스트 5마다 / 1% 증가",
+            "3턴 이내",
+            "체력이 100% 남았을 때",
+            "1명당"
+          ],
+          "arrow": "Generated Korean arrow clipped to original arrow silhouette; surrounding numeric cells retained"
+        }
+      },
+      "prompt_sha256": "4259d128f20b785acdc6dd4225cf2e20626fdb863eab6bb98f074816634157a4",
+      "manual_ui_overrides": {
+        "method": "Korean table labels on original cells; original numeric values retained; no generated numeric table adopted",
+        "row_labels": [
+          "약점 엘리먼트 공격(불)",
+          "레벨 부스트",
+          "조기 격파",
+          "스쳐가기 버프 횟수(전체)",
+          "남은 체력",
+          "지정 예술가 편성",
+          "지정 이마쥬 편성",
+          "지정 포텐셜 보유"
+        ],
+        "middle_labels": [
+          "레벨 부스트 5마다 / 1% 증가",
+          "3턴 이내",
+          "체력이 100% 남았을 때",
+          "1명당"
+        ],
+        "arrow": "Generated Korean arrow clipped to original arrow silhouette; surrounding numeric cells retained"
+      },
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:event_33291_3:1460x736"
+      ]
+    },
+    {
+      "id": 10230,
+      "name": "Battle_2",
+      "source_sha256": "5c94bdb8200df1f24d7bdfe312fbbf806fb8e08c90e82bcf825fe5a0fd2e759f",
+      "final_sha256": "8039d948ec2a0dc35cdfcbf22bf12994232899f890606b89b4ed32a72e5e1520",
+      "generated_sha256": "8686fd84fb68b7762254ec0691af15a058394ff8a9cc2b98523506c6aececa4a",
+      "mask_sha256": "9e1ca5767824821e5d3409ffa63da60717fb88b23441692baf55921e7d90a02a",
+      "edit_rects": [
+        [
+          154,
+          42,
+          1333,
+          116
+        ],
+        [
+          415,
+          601,
+          807,
+          724
+        ],
+        [
+          820,
+          585,
+          1456,
+          715
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "드래그해 이동 경로를 그려보자!! (목적지 선택도 가능)",
+          "경로에 적이 있으면\\n공격 대상이 된다!!",
+          "경로를 완성한 뒤 손을 떼면\\n경로의 적을 공격하며 이동!!"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved"
+      },
+      "prompt_sha256": "33684a6ed8c6a8cf8d40adb3979869371841c697fa0070004aae53a9cd8b6740",
+      "manual_ui_overrides": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_2:1460x736"
+      ]
+    },
+    {
+      "id": 10233,
+      "name": "Battle_3",
+      "source_sha256": "952895d7eb383b6516727298c830651917560e65e19c600b05d016073ce26075",
+      "final_sha256": "09786359db9638043788e97ac129ced1eb45b91a69cae6da6c97bb70c872fc8b",
+      "generated_sha256": "13bc5c8af51ba8519ac999e0bd5669b831af2faad2b155b8d9c19d6ecedce7e8",
+      "mask_sha256": "2a9a935c60bec22e5dce19e202b9538b91eb01973588770a7efe7439ae0ffe77",
+      "edit_rects": [
+        [
+          168,
+          44,
+          1282,
+          121
+        ],
+        [
+          955,
+          213,
+          1118,
+          254
+        ],
+        [
+          687,
+          353,
+          759,
+          396
+        ],
+        [
+          1363,
+          451,
+          1420,
+          646
+        ],
+        [
+          650,
+          640,
+          1445,
+          712
+        ],
+        [
+          1131,
+          575,
+          1211,
+          614
+        ],
+        [
+          1212,
+          575,
+          1288,
+          614
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이동 경로의 아군과 스쳐 지나가면 버프 부여!!",
+          "정신 상승",
+          "이동",
+          "여기를 확인",
+          "버프의 효과와 종류는 편성 중인 이마쥬에 따라 변화",
+          "흘리기",
+          "회피"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved"
+      },
+      "prompt_sha256": "babef4cc5316c1aaea2ecce77243aad50442c0414abfc7c75b95bb0900a57798",
+      "manual_ui_overrides": {
+        "入魂": "입혼; preserve portrait border, original 5% and gauge; bounded polygon"
+      },
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_3:1460x736"
+      ]
+    },
+    {
+      "id": 10235,
+      "name": "Battle_4",
+      "source_sha256": "388191cb1c6e298d3c5b49c50d974fa624628738914ab931a529f66962b4686b",
+      "final_sha256": "027f2401e1016c5d9ea3e1f16f940fd00428ed77be2b6c21283cfa4e680fd844",
+      "generated_sha256": "972f768a82344d24105feadaa3b0804be10789d49cd0e21a46830018d39636a2",
+      "mask_sha256": "75e5b81fc78568ecaa35eaece8c0e2c58c131d74096f4c1fc020feaec327bbf3",
+      "edit_rects": [
+        [
+          33,
+          36,
+          1043,
+          120
+        ],
+        [
+          0,
+          287,
+          157,
+          320
+        ],
+        [
+          209,
+          288,
+          287,
+          326
+        ],
+        [
+          384,
+          287,
+          456,
+          323
+        ],
+        [
+          556,
+          288,
+          633,
+          324
+        ],
+        [
+          10,
+          602,
+          797,
+          735
+        ],
+        [
+          900,
+          564,
+          1446,
+          657
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "화면 오른쪽 아래 아이콘으로 기법 발동!!",
+          "기법",
+          "영감",
+          "주황색 타깃 범위 안에서\\n발동할 방향으로 아이콘을 밀고 손을 떼자!!\\n(대상 선택도 가능)",
+          "기법으로 적을 싹쓸이!!"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved"
+      },
+      "prompt_sha256": "87d51e1bc3c6167b6017e59af5caae5ef261485576fa3a01c99f5483612cf767",
+      "manual_ui_overrides": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_4:1460x736"
+      ]
+    },
+    {
+      "id": 10237,
+      "name": "Battle_5",
+      "source_sha256": "6b87c4048368a255f580174e61adc8edd6591989a66a50d534e1a2e6bfc5dec3",
+      "final_sha256": "aed66c7d9ba4ea47acbb8d86468dfaa3a91f9a83357b44650960a4f35ef16748",
+      "generated_sha256": "9aec57090b418aaff84d8cf9ac3f5ac7bc921457c61a47225bdbb0b53638c76d",
+      "mask_sha256": "226db5ae81f2fd3330347c6a3a91af859c155c1c1746a1a92842006d7ede4c49",
+      "edit_rects": [
+        [
+          7,
+          40,
+          710,
+          147
+        ],
+        [
+          340,
+          293,
+          420,
+          337
+        ],
+        [
+          29,
+          471,
+          76,
+          632
+        ],
+        [
+          0,
+          627,
+          559,
+          733
+        ],
+        [
+          622,
+          531,
+          1206,
+          680
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "공격이나 소울 획득으로 차오르는 입혼 게이지가\\n100%가 되면 입혼 가능!!",
+          "입혼",
+          "전투에 참가!",
+          "이마쥬에 예술가의 힘을 담아\\n일정 턴 동안 파워 업!!",
+          "입혼 중에는 강력한\\n절기 발동 가능!!"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved"
+      },
+      "prompt_sha256": "c311be2d0ad970be182d9cb29c5a3752926ad327b7d2456ad059f90017dbd6ce",
+      "manual_ui_overrides": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_5:1460x736"
+      ]
+    },
+    {
+      "id": 10238,
+      "name": "Battle_6",
+      "source_sha256": "9ef346fbe8831c629503c8f52a64ef49f92c8590c70292b4f961a609906188a3",
+      "final_sha256": "ae8090883ebdc9d929c14704a3fa4608ba20e408e5b73b2829cc1470d68ac6dc",
+      "generated_sha256": "5e57cb3dbafcbdaa2a57dd55af3ae5fb6ffaf24ff23b49f024238dde93d0143e",
+      "mask_sha256": "2276bec7bbad2d66a87c1ffc4dff1fdb770dd365dea35d4198ee6c234083607c",
+      "edit_rects": [
+        [
+          27,
+          40,
+          913,
+          123
+        ],
+        [
+          286,
+          302,
+          748,
+          373
+        ],
+        [
+          1021,
+          232,
+          1458,
+          301
+        ],
+        [
+          59,
+          645,
+          409,
+          714
+        ],
+        [
+          1082,
+          475,
+          1163,
+          524
+        ],
+        [
+          1240,
+          541,
+          1322,
+          585
+        ],
+        [
+          938,
+          585,
+          1408,
+          698
+        ],
+        [
+          704,
+          400,
+          783,
+          433
+        ],
+        [
+          622,
+          437,
+          702,
+          470
+        ],
+        [
+          700,
+          437,
+          780,
+          470
+        ],
+        [
+          688,
+          481,
+          729,
+          506
+        ],
+        [
+          654,
+          510,
+          716,
+          535
+        ],
+        [
+          654,
+          538,
+          716,
+          565
+        ],
+        [
+          654,
+          566,
+          716,
+          592
+        ],
+        [
+          654,
+          593,
+          716,
+          620
+        ],
+        [
+          654,
+          621,
+          716,
+          648
+        ],
+        [
+          654,
+          649,
+          716,
+          675
+        ],
+        [
+          654,
+          676,
+          716,
+          702
+        ],
+        [
+          642,
+          714,
+          703,
+          736
+        ],
+        [
+          744,
+          714,
+          826,
+          736
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "PC판에서는 오른쪽 클릭을 활용하자!!",
+          "선택 중인 경로 취소",
+          "기법 선택 취소",
+          "상세 정보 닫기",
+          "대기",
+          "더블클릭으로\\n유닛 대기!!",
+          "아르테",
+          "상세",
+          "기법",
+          "오상",
+          "공격",
+          "방어",
+          "정신",
+          "기교",
+          "민첩",
+          "행운",
+          "필살",
+          "이동",
+          "행동 타입"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved",
+        "dictionary_corrections": {
+          "技": "기법",
+          "器用": "기교"
+        }
+      },
+      "prompt_sha256": "4d2e60483a1beaf9c7473ad839946177e4b3251f40b1e0a90fe6b857e8c89d81",
+      "manual_ui_overrides": {
+        "dictionary_corrections": {
+          "器用": "기교",
+          "技": "기법"
+        },
+        "stats": "Original numerical cells retained; label backgrounds reset to original; Korean only in label cells"
+      },
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_6:1460x736"
+      ]
+    },
+    {
+      "id": 10240,
+      "name": "Battle_7",
+      "source_sha256": "b40d9db615f47da266eb67738f3106e2375f76576d1060e3fc9aaeea40e919ef",
+      "final_sha256": "7e036ece352cb41778d9104fb24600db612a8533df834a555cc61b72032ac5b8",
+      "generated_sha256": "4bdae6d380d6263bb6cd2697c0843c6942eb55422e19ad15baa54e260e558e2f",
+      "mask_sha256": "1e456f565c2188651d547ce324b28e6f21641635a16736eb1eec8527486ca330",
+      "edit_rects": [
+        [
+          17,
+          37,
+          999,
+          114
+        ],
+        [
+          101,
+          115,
+          279,
+          156
+        ],
+        [
+          287,
+          135,
+          455,
+          178
+        ],
+        [
+          472,
+          126,
+          652,
+          170
+        ],
+        [
+          24,
+          302,
+          199,
+          347
+        ],
+        [
+          552,
+          328,
+          704,
+          368
+        ],
+        [
+          15,
+          349,
+          384,
+          439
+        ],
+        [
+          753,
+          222,
+          1187,
+          319
+        ],
+        [
+          62,
+          550,
+          409,
+          683
+        ],
+        [
+          824,
+          448,
+          1201,
+          574
+        ],
+        [
+          1043,
+          622,
+          1457,
+          691
+        ],
+        [
+          1005,
+          690,
+          1458,
+          733
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "상황에 맞춰 아군 전체에 지시를 내리자!!",
+          "AI: 방어적",
+          "AI: 균형",
+          "AI: 공격적",
+          "> 각자의 판단에 맡기기\\n개별 AI에 따라 행동",
+          "> 강적을 우선하라\\n보스 적의 우선도 상승",
+          "> 적의 체력을 깎아라\\n체력이 많은 적에게\\n기법 발동 우선도 상승",
+          "> 적의 수를 줄여라\\n체력이 적은 적에게\\n기법 발동 우선도 상승",
+          "그 밖에도 다양한 오더가!",
+          "※명령은 자동 모드에서만 사용·변경 가능"
+        ],
+        "review": "Direct source visual review; exact dictionary terms preserved"
+      },
+      "prompt_sha256": "3499c29b78e6473f186eb230e840071724e3a630e9c5a494980f828027c1f03d",
+      "manual_ui_overrides": {
+        "AI_bubbles": "Top-right defensive, bottom-right aggressive restored to original unit assignment; other three bubbles unchanged",
+        "warning": "Full leading ※ retained"
+      },
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Battle_7:1460x736"
+      ]
+    }
+  ],
+  "index": {
+    "image_index": "1c985ca11ec298fb7f3afba4aa46de5c63cf46232cb7d4f7863323833a0ffcc7",
+    "entries": 208,
+    "unique_payloads": 208,
+    "prefetch": 31,
+    "revision": "ng03-18b26dca28aa14e6ba114120"
+  },
+  "native": "Dungeon_3 actual popup display and revisit PASS; other new guide pages not yet tested"
+}

@@ -27,6 +27,7 @@ def safe_path(root: Path, value: str):
 
 def component_kind(path):
     if path == 'images.json': return 'image_catalog'
+    if re.fullmatch(r'image-indexes/[0-9a-f]{64}\.json', path): return 'image_index'
     if re.fullmatch(r'images/[0-9a-f]{64}\.png', path): return 'image_data'
     if path == 'ui.json': return 'general_ui'
     if path == 'ui.templates.json': return 'general_ui_templates'
@@ -74,7 +75,7 @@ def previous_inventory(root):
         raw_ui = (root/'ui/manifest.json').read_bytes()
         if not isinstance(binding, dict) or set(binding) != {'path','size','sha256'} or binding['path'] != 'ui/manifest.json' or binding['size'] != len(raw_ui) or binding['sha256'] != sha(raw_ui):
             raise ContractError('PREVIOUS_UI_DESCRIPTOR_MISMATCH')
-    expected_ui = {p:e for p,e in entries.items() if e['kind'] in {'image_catalog','image_data','general_ui_templates','general_ui','resources','bindings','layout','master','legacy_index'}}
+    expected_ui = {p:e for p,e in entries.items() if e['kind'] in {'image_index','image_catalog','image_data','general_ui_templates','general_ui','resources','bindings','layout','master','legacy_index'}}
     if manifest.get('revision') != release.get('revision') or ui != expected_ui: raise ContractError('PREVIOUS_UI_RELEASE_DIVERGENCE')
     return entries, release
 
@@ -109,7 +110,7 @@ def publish_metadata(root, values):
         for temporary in temps.values():
             temporary.unlink(missing_ok=True)
 
-def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(), modified=(), removed=(), register=(), unregister=()):
+def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(), modified=(), removed=(), register=(), unregister=(), image_index=None):
     root = root.resolve()
     if (root/'release-manifest.json').exists():
         entries, release_metadata = previous_inventory(root)
@@ -145,6 +146,15 @@ def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(
     if not isinstance(semantic.get('novels'), dict) or semantic.get('hash') != root_hash(semantic):
         raise ContractError('LEGACY_ROOT_HASH_MISMATCH')
     semantic_changed = False
+    if image_index is not None:
+        if image_index == 'none':
+            if 'image_index' in semantic: semantic.pop('image_index'); semantic_changed = True
+        else:
+            if not re.fullmatch('[0-9a-f]{64}', image_index): raise ContractError('IMAGE_INDEX_HASH')
+            index_path='image-indexes/'+image_index+'.json'
+            if index_path not in entries and index_path not in add: raise ContractError('IMAGE_INDEX_MUST_BE_STORED')
+            if sha(safe_path(root,index_path).read_bytes()) != image_index: raise ContractError('IMAGE_INDEX_HASH')
+            if semantic.get('image_index') != image_index: semantic['image_index']=image_index; semantic_changed=True
     for item in unregister:
         if item not in semantic['novels']: raise ContractError('UNREGISTER_UNKNOWN_NOVEL')
         semantic['novels'].pop(item); semantic_changed = True
@@ -183,7 +193,7 @@ def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(
     indexed = [entries[p] for p in sorted(entries) if entries[p]['kind'] in {'names','legacy_manifest','novel'}]
     index_raw = encode({'schema_version':1,'files':indexed})
     entries['legacy-components.json'] = {'path':'legacy-components.json','kind':'legacy_index','sha256':sha(index_raw),'size':len(index_raw)}
-    files = [entries[p] for p in sorted(entries) if entries[p]['kind'] in {'image_catalog','image_data','general_ui_templates','general_ui','resources','bindings','layout','master','legacy_index'}]
+    files = [entries[p] for p in sorted(entries) if entries[p]['kind'] in {'image_index','image_catalog','image_data','general_ui_templates','general_ui','resources','bindings','layout','master','legacy_index'}]
     revision = 'ng03-'+sha(encode(files))[:24]
     previous_ui = read_json(root/'ui/manifest.json') if (root/'ui/manifest.json').exists() else {}
     manifest = {'schema_version':1,'locale':'ko','origin':previous_ui.get('origin','local'),'revision':revision,'files':files}
@@ -201,7 +211,8 @@ def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__); p.add_argument('root',type=Path)
     p.add_argument('--legacy-receipt',type=Path,help='first bootstrap only; ignored with a previous release/index')
+    p.add_argument('--image-index',help='Stored v2 index SHA-256, or none to explicitly disable v2')
     for name in ['changed','add','modify','remove']: p.add_argument('--'+name,action='append',default=[])
     for name in ['register','unregister']: p.add_argument('--'+name,action='append',default=[])
-    a = p.parse_args(); m = build(a.root,a.legacy_receipt,a.changed,added=a.add,modified=a.modify,removed=a.remove,register=a.register,unregister=a.unregister)
+    a = p.parse_args(); m = build(a.root,a.legacy_receipt,a.changed,added=a.add,modified=a.modify,removed=a.remove,register=a.register,unregister=a.unregister,image_index=a.image_index)
     print(json.dumps({'revision':m['revision'],'ui_components':len(m['files'])}))
