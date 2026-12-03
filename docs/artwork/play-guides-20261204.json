@@ -2,7 +2,7 @@
   "schema": "gc-reviewed-play-guide-artwork-v1",
   "date": "2026-12-04",
   "scope": "82 general gameplay help and 7 current/planned event help; phased checkpoints",
-  "completed": 44,
+  "completed": 59,
   "planned": 89,
   "consumer": "Popup tutorial -> common_prefab LazyImage.rawImage; full UV Texture2D",
   "source_preservation": "Exact original + generation + masks + per-page QA retained in private working artifacts",
@@ -93,6 +93,9 @@
       },
       "prompt_sha256": "fc20e4a88f0ba673fd8f35504b27ba7fa695aea22002bbdf16dec2d109c231bc",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -268,6 +271,9 @@
       },
       "prompt_sha256": "361c555366f18ab5d141cb3213aaae7663536075038a59d87765e9a1bb89dbd3",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -442,6 +448,9 @@
         ],
         "arrow": "Generated Korean arrow clipped to original arrow silhouette; surrounding numeric cells retained"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -488,6 +497,9 @@
       },
       "prompt_sha256": "33684a6ed8c6a8cf8d40adb3979869371841c697fa0070004aae53a9cd8b6740",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -564,6 +576,9 @@
       "manual_ui_overrides": {
         "入魂": "입혼; preserve portrait border, original 5% and gauge; bounded polygon"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -636,6 +651,9 @@
       },
       "prompt_sha256": "87d51e1bc3c6167b6017e59af5caae5ef261485576fa3a01c99f5483612cf767",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -696,6 +714,9 @@
       },
       "prompt_sha256": "c311be2d0ad970be182d9cb29c5a3752926ad327b7d2456ad059f90017dbd6ce",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -870,6 +891,9 @@
         },
         "stats": "Original numerical cells retained; label backgrounds reset to original; Korean only in label cells"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -980,6 +1004,9 @@
         "AI_bubbles": "Top-right defensive, bottom-right aggressive restored to original unit assignment; other three bubbles unchanged",
         "warning": "Full leading ※ retained"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -1900,6 +1927,9 @@
           "戦闘力": "전투력"
         }
       },
+      "caption_generation_sha256": "273ba0fe9e06a61d49d6fffd987dc2a86937b2fadb58ac15b318e221c3a7a660",
+      "caption_source_sha256": "3093fa29d607868d64ca74ba66edb6ace8ffb2a2fb34cee1f11712414efea34c",
+      "auxiliary_generations": [],
       "intentional_original_text": "Original fixed elemental pictograms (fire/water/lightning/wind/dark), ornament/skill icons retained as game icons, not UI labels",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -2993,6 +3023,9 @@
         ],
         "method": "Korean font on source text cells; original row gradient, original numeric cells and source arrow/finger silhouettes retained"
       },
+      "caption_generation_sha256": "2ae99ecf3e4ed183771387dd4da47ccc166e925980954a4bc19e75ab6fbdac1f",
+      "caption_source_sha256": "f484fbe1c8022f3d24d1c497eb3c1395175e1294cdd33a98292017568c5cae01",
+      "auxiliary_generations": [],
       "intentional_original_text": "Original fixed elemental pictograms (fire/water/lightning/wind/dark), ornament/skill icons retained as game icons, not UI labels",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -4525,6 +4558,9 @@
           "戦闘力": "전투력"
         }
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "Original fixed elemental pictograms (fire/water/lightning/wind/dark), ornament/skill icons retained as game icons, not UI labels",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -5145,6 +5181,9 @@
           "戦闘力": "전투력"
         }
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -5334,6 +5373,9 @@
         ],
         "method": "Korean label cells on source UI; original icon and numeric-value cells preserved"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -5502,6 +5544,9 @@
         "paragraphs": [],
         "method": "Korean label cells on source UI; original icon and numeric-value cells preserved"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -5674,6 +5719,9 @@
         ],
         "method": "Source UI label cells localized separately; price/progress/value fields retained"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -5966,6 +6014,9 @@
         ],
         "method": "Source UI label cells localized separately; price/progress/value fields retained"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -6492,6 +6543,9 @@
         ],
         "method": "Source UI label cells localized separately; price/progress/value fields retained"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -6721,6 +6775,9 @@
         ],
         "method": "Exact source UI label cells; original icon/star/number fields and foreground pointers preserved"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -7388,6 +7445,9 @@
         "paragraphs": [],
         "method": "Exact source UI label cells; original icon/star/number fields and foreground pointers preserved"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -7777,6 +7837,9 @@
         ],
         "method": "Exact source UI label cells; original icon/star/number fields and foreground pointers preserved"
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -8306,6 +8369,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "English UI and fictitious player/guild names in ranking screenshot retained; source numeric examples and icons retained",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -8634,6 +8700,9 @@
         ],
         "perspective_labels": []
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "English UI and fictitious player/guild names in ranking screenshot retained; source numeric examples and icons retained; mostly occluded sample NPC dialogue retained with foreground figures; hidden sentence not reconstructed",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -8981,6 +9050,9 @@
         ],
         "perspective_labels": []
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "English UI and fictitious player/guild names in ranking screenshot retained; source numeric examples and icons retained",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -9201,6 +9273,9 @@
         ],
         "paragraphs": []
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "Original English labels, decorative fantasy writing on raid ticket, pictograms and fictitious ranking user/guild names retained",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -9259,6 +9334,9 @@
         "labels": [],
         "paragraphs": []
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "Original English labels, decorative fantasy writing on raid ticket, pictograms and fictitious ranking user/guild names retained",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -9787,6 +9865,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": "Original English labels, decorative fantasy writing on raid ticket, pictograms and fictitious ranking user/guild names retained",
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -9797,7 +9878,7 @@
       "id": 10205,
       "name": "Atelier_1",
       "source_sha256": "a285335613e83b28fa381dca87160d1401a1e50f4f80b4f9c769fa8fdf483b32",
-      "final_sha256": "965229de1206fde064b13fcd51d35762056d26855148c0ee24c030d8209288aa",
+      "final_sha256": "1a33524389c27a704df618f606ca126ecfb7fae2902b58ede61b74f8a96dff9c",
       "generated_sha256": "5b16cb32f8b65362801c44986ee2fb757500e77bdf83fab0f9dd022d4eb83b37",
       "mask_sha256": "3a029b0928998a30150995de4a916450a9c555076ed07f6c7fd317e5f3906a17",
       "edit_rects": [
@@ -9826,7 +9907,7 @@
       "text": {
         "korean": [
           "감정 자원을 소비해 창작 시작!!",
-          "감정 자원은 뮤지엄에서 획득",
+          "감정 자원은 미술관에서 획득",
           "미술품 or 이마쥬 획득!"
         ],
         "review": "Source inspected and accepted UI/Master terminology compared",
@@ -10138,6 +10219,21 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "703a83df7168d56026a041695f15f7dafb3d754284e0d3670c5a0ffa39f730db",
+          "region": [
+            94,
+            483,
+            625,
+            582
+          ],
+          "purpose": "Align ミュージアム caption with accepted 미술관 terminology",
+          "prompt_sha256": "c64949d636ee3ee19f7e3c327c1c64d4aa661a8982fa2768fe9f89014f7e93ef"
+        }
+      ],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -10509,6 +10605,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -10753,6 +10852,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11037,6 +11139,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11128,6 +11233,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11247,6 +11355,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11418,6 +11529,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11481,6 +11595,9 @@
       "manual_ui_overrides": {
         "labels": []
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11545,6 +11662,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -11626,6 +11746,9 @@
       },
       "prompt_sha256": "3486959870b31cf9695d4fdf7aae56ad412ce99195c9794f034135853adcfae2",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12094,6 +12217,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12196,6 +12322,9 @@
       },
       "prompt_sha256": "bedf075f5036c4a46b612122d313a9c4f358cfdfeff9ba1d894939be4e5456ca",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12323,6 +12452,9 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12404,6 +12536,9 @@
       },
       "prompt_sha256": "bd5322011012003bfde760e492743f442a432fbd50713cec0bb5e7b79d5516bd",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12450,6 +12585,9 @@
       },
       "prompt_sha256": "3dca4a143b3a444b836766debe38b88be2e1d214014e7fc4d34cdbe61389e2e7",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12496,6 +12634,9 @@
       },
       "prompt_sha256": "769dc32a59113acfc349694964f318a8de4ba6b2fea9630e56d2baa769a8ca06",
       "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -12654,19 +12795,5187 @@
           ]
         ]
       },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
         "texture:Gacha_3:1460x736"
       ]
+    },
+    {
+      "id": 10294,
+      "name": "MainQuest_1",
+      "source_sha256": "fe85603bdf900e31bc7ee4ae7b4bdb214464bfbd52272beecf0786127aa0bc91",
+      "final_sha256": "77395518bb83726526248a53046d4d6cde4018408bf5b19a06957a22f47060fd",
+      "generated_sha256": "38e0beacb26f4bf0a02dbc2ef4b224223a54c886e44fd6461f36839d639ab85a",
+      "mask_sha256": "5d62d2001c1e1dca07ef73a18f15516ba565bfa02f764dc0f7902c2c1ede0f72",
+      "edit_rects": [
+        [
+          195,
+          35,
+          1280,
+          126
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "스토리 키를 모아 이야기를 해제하자!!"
+        ],
+        "review": "Source and exact current dictionary/Master titles compared; example counters retained",
+        "ui_labels": [
+          [
+            [
+              157,
+              0,
+              302,
+              33
+            ],
+            "퀘스트",
+            25
+          ],
+          [
+            [
+              193,
+              101,
+              277,
+              130
+            ],
+            "제1장",
+            19
+          ],
+          [
+            [
+              359,
+              98,
+              460,
+              132
+            ],
+            "제2장",
+            19
+          ],
+          [
+            [
+              294,
+              143,
+              376,
+              171
+            ],
+            "해제 확인",
+            18
+          ],
+          [
+            [
+              218,
+              330,
+              387,
+              353
+            ],
+            "스토리 키【1장】",
+            13
+          ],
+          [
+            [
+              206,
+              513,
+              308,
+              546
+            ],
+            "취소",
+            20
+          ],
+          [
+            [
+              363,
+              513,
+              470,
+              546
+            ],
+            "해제",
+            20
+          ],
+          [
+            [
+              841,
+              213,
+              1070,
+              245
+            ],
+            "예술의 교차점",
+            22
+          ],
+          [
+            [
+              845,
+              355,
+              1086,
+              389
+            ],
+            "아테네스의 길 잃은 고양이",
+            17
+          ],
+          [
+            [
+              48,
+              657,
+              148,
+              689
+            ],
+            "탐색 보상",
+            19
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              211,
+              186,
+              457,
+              233
+            ],
+            "다음 스토리 키를 소비해\n퀘스트를 해제할까요?",
+            14
+          ],
+          [
+            [
+              47,
+              697,
+              147,
+              736
+            ],
+            "초기화까지\n남음 18:03",
+            12
+          ]
+        ]
+      },
+      "prompt_sha256": "cfc154883263b68f5e89b2be497be256d1ef005e833121f2c6a96098b143a315",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              157,
+              0,
+              302,
+              33
+            ],
+            "퀘스트",
+            25
+          ],
+          [
+            [
+              193,
+              101,
+              277,
+              130
+            ],
+            "제1장",
+            19
+          ],
+          [
+            [
+              359,
+              98,
+              460,
+              132
+            ],
+            "제2장",
+            19
+          ],
+          [
+            [
+              294,
+              143,
+              376,
+              171
+            ],
+            "해제 확인",
+            18
+          ],
+          [
+            [
+              218,
+              330,
+              387,
+              353
+            ],
+            "스토리 키【1장】",
+            13
+          ],
+          [
+            [
+              206,
+              513,
+              308,
+              546
+            ],
+            "취소",
+            20
+          ],
+          [
+            [
+              363,
+              513,
+              470,
+              546
+            ],
+            "해제",
+            20
+          ],
+          [
+            [
+              841,
+              213,
+              1070,
+              245
+            ],
+            "예술의 교차점",
+            22
+          ],
+          [
+            [
+              845,
+              355,
+              1086,
+              389
+            ],
+            "아테네스의 길 잃은 고양이",
+            17
+          ],
+          [
+            [
+              48,
+              657,
+              148,
+              689
+            ],
+            "탐색 보상",
+            19
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              211,
+              186,
+              457,
+              233
+            ],
+            "다음 스토리 키를 소비해\n퀘스트를 해제할까요?",
+            14
+          ],
+          [
+            [
+              47,
+              697,
+              147,
+              736
+            ],
+            "초기화까지\n남음 18:03",
+            12
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:MainQuest_1:1460x736"
+      ]
+    },
+    {
+      "id": 10296,
+      "name": "MainQuest_2",
+      "source_sha256": "bb3e8b7f542a92afd5a2cf007a3675cbd66af83172853eed90c5a645007b7b4c",
+      "final_sha256": "56064455501d472d3bdfef07bf5998d9584742b63ac1c0f277da4cfe76e0d074",
+      "generated_sha256": "1fc4df8e58a6c8538b1e18a451d63c278f5676e1d82cbc0bfd909efad73e8280",
+      "mask_sha256": "ff31169b934c351bd573b10db197390797d900293ad6996c287eddfb2c13b4a3",
+      "edit_rects": [
+        [
+          182,
+          31,
+          1296,
+          125
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "배틀에서 ★을 모아 스토리 키 획득!!"
+        ],
+        "review": "Source and exact current dictionary/Master titles compared; example counters retained",
+        "ui_labels": [
+          [
+            [
+              221,
+              0,
+              305,
+              23
+            ],
+            "제1장",
+            19
+          ],
+          [
+            [
+              376,
+              0,
+              459,
+              23
+            ],
+            "제2장",
+            19
+          ],
+          [
+            [
+              841,
+              96,
+              1008,
+              124
+            ],
+            "예술의 교차점",
+            16
+          ],
+          [
+            [
+              873,
+              141,
+              963,
+              169
+            ],
+            "보상 목록",
+            18
+          ],
+          [
+            [
+              718,
+              179,
+              1209,
+              200
+            ],
+            "획득 수는 메인 스테이지1-1~10의 클리어 랭크를 기준으로 합니다",
+            12
+          ],
+          [
+            [
+              626,
+              211,
+              727,
+              232
+            ],
+            "현재 획득 수",
+            12
+          ],
+          [
+            [
+              165,
+              312,
+              309,
+              341
+            ],
+            "프란탄 시내",
+            18
+          ],
+          [
+            [
+              87,
+              436,
+              146,
+              472
+            ],
+            "보상",
+            24
+          ],
+          [
+            [
+              85,
+              508,
+              179,
+              541
+            ],
+            "탐색 보상",
+            20
+          ],
+          [
+            [
+              862,
+              520,
+              967,
+              552
+            ],
+            "닫기",
+            21
+          ],
+          [
+            [
+              630,
+              278,
+              692,
+              299
+            ],
+            "필요 수",
+            11
+          ],
+          [
+            [
+              630,
+              357,
+              692,
+              378
+            ],
+            "필요 수",
+            11
+          ],
+          [
+            [
+              630,
+              438,
+              692,
+              459
+            ],
+            "필요 수",
+            11
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              85,
+              554,
+              176,
+              602
+            ],
+            "초기화까지\n남음 15:00",
+            12
+          ]
+        ]
+      },
+      "prompt_sha256": "ed00588a11729422d7eed3c9559eed4cbabb86a29b00858f1146a5bbdd5b7b65",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              221,
+              0,
+              305,
+              23
+            ],
+            "제1장",
+            19
+          ],
+          [
+            [
+              376,
+              0,
+              459,
+              23
+            ],
+            "제2장",
+            19
+          ],
+          [
+            [
+              841,
+              96,
+              1008,
+              124
+            ],
+            "예술의 교차점",
+            16
+          ],
+          [
+            [
+              873,
+              141,
+              963,
+              169
+            ],
+            "보상 목록",
+            18
+          ],
+          [
+            [
+              718,
+              179,
+              1209,
+              200
+            ],
+            "획득 수는 메인 스테이지1-1~10의 클리어 랭크를 기준으로 합니다",
+            12
+          ],
+          [
+            [
+              626,
+              211,
+              727,
+              232
+            ],
+            "현재 획득 수",
+            12
+          ],
+          [
+            [
+              165,
+              312,
+              309,
+              341
+            ],
+            "프란탄 시내",
+            18
+          ],
+          [
+            [
+              87,
+              436,
+              146,
+              472
+            ],
+            "보상",
+            24
+          ],
+          [
+            [
+              85,
+              508,
+              179,
+              541
+            ],
+            "탐색 보상",
+            20
+          ],
+          [
+            [
+              862,
+              520,
+              967,
+              552
+            ],
+            "닫기",
+            21
+          ],
+          [
+            [
+              630,
+              278,
+              692,
+              299
+            ],
+            "필요 수",
+            11
+          ],
+          [
+            [
+              630,
+              357,
+              692,
+              378
+            ],
+            "필요 수",
+            11
+          ],
+          [
+            [
+              630,
+              438,
+              692,
+              459
+            ],
+            "필요 수",
+            11
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              85,
+              554,
+              176,
+              602
+            ],
+            "초기화까지\n남음 15:00",
+            12
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:MainQuest_2:1460x736"
+      ]
+    },
+    {
+      "id": 10299,
+      "name": "MainQuest_3",
+      "source_sha256": "ca806646cd64482ed68dfaf7e00d09c3a35357f13076c537cdbdc32ca9b85f27",
+      "final_sha256": "14c6571cc68ec3c7f49e34863c9d9d183cdddc66f65c1b48bd518d13a7af8bcc",
+      "generated_sha256": "76fa1b93018bdf9a4b144572de62be55620b2d467fd474c23c0121e632b8764c",
+      "mask_sha256": "ba316a45b142de72a4627d7a0516a7aba2fcf4844aaf0d306285d0e7f7482dcc",
+      "edit_rects": [
+        [
+          183,
+          29,
+          1294,
+          125
+        ],
+        [
+          575,
+          213,
+          680,
+          424
+        ],
+        [
+          747,
+          480,
+          1450,
+          595
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "클리어 카운트를 쌓으면 보상 획득 가능!!",
+          "잊지 말고\n받아 주세요",
+          "탐색 보상은\n탐구의 크로노미터로 초기화 가능!"
+        ],
+        "review": "Source and exact current dictionary/Master titles compared; example counters retained",
+        "ui_labels": [
+          [
+            [
+              191,
+              228,
+              370,
+              254
+            ],
+            "프란탄 시내",
+            22
+          ],
+          [
+            [
+              104,
+              428,
+              202,
+              456
+            ],
+            "탐색 보상",
+            21
+          ],
+          [
+            [
+              980,
+              138,
+              1124,
+              164
+            ],
+            "탐색 보상 초기화",
+            15
+          ],
+          [
+            [
+              918,
+              224,
+              1124,
+              252
+            ],
+            "탐색 보상 초기화까지 남음",
+            16
+          ],
+          [
+            [
+              918,
+              362,
+              1135,
+              386
+            ],
+            "탐구의 크로노미터",
+            15
+          ],
+          [
+            [
+              942,
+              391,
+              972,
+              414
+            ],
+            "필요",
+            12
+          ],
+          [
+            [
+              1018,
+              391,
+              1046,
+              414
+            ],
+            "보유",
+            12
+          ],
+          [
+            [
+              851,
+              425,
+              1165,
+              450
+            ],
+            "※ 탐구의 크로노미터는 상점에서 구매할 수 있습니다.",
+            11
+          ],
+          [
+            [
+              1080,
+              480,
+              1187,
+              510
+            ],
+            "보상 초기화",
+            16
+          ],
+          [
+            [
+              925,
+              480,
+              1030,
+              510
+            ],
+            "취소",
+            18
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              934,
+              296,
+              1185,
+              336
+            ],
+            "시간 경과를 기다리지 않고 아이템을 사용해\n이 탐색 보상을 초기화할까요?",
+            12
+          ],
+          [
+            [
+              103,
+              470,
+              197,
+              516
+            ],
+            "초기화까지\n남음 15:00",
+            12
+          ]
+        ]
+      },
+      "prompt_sha256": "b727d9028a4f8f62d5538be0b9914a663e48753697eae49aab5cb9728e73a6ca",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              191,
+              228,
+              370,
+              254
+            ],
+            "프란탄 시내",
+            22
+          ],
+          [
+            [
+              104,
+              428,
+              202,
+              456
+            ],
+            "탐색 보상",
+            21
+          ],
+          [
+            [
+              980,
+              138,
+              1124,
+              164
+            ],
+            "탐색 보상 초기화",
+            15
+          ],
+          [
+            [
+              918,
+              224,
+              1124,
+              252
+            ],
+            "탐색 보상 초기화까지 남음",
+            16
+          ],
+          [
+            [
+              918,
+              362,
+              1135,
+              386
+            ],
+            "탐구의 크로노미터",
+            15
+          ],
+          [
+            [
+              942,
+              391,
+              972,
+              414
+            ],
+            "필요",
+            12
+          ],
+          [
+            [
+              1018,
+              391,
+              1046,
+              414
+            ],
+            "보유",
+            12
+          ],
+          [
+            [
+              851,
+              425,
+              1165,
+              450
+            ],
+            "※ 탐구의 크로노미터는 상점에서 구매할 수 있습니다.",
+            11
+          ],
+          [
+            [
+              1080,
+              480,
+              1187,
+              510
+            ],
+            "보상 초기화",
+            16
+          ],
+          [
+            [
+              925,
+              480,
+              1030,
+              510
+            ],
+            "취소",
+            18
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              934,
+              296,
+              1185,
+              336
+            ],
+            "시간 경과를 기다리지 않고 아이템을 사용해\n이 탐색 보상을 초기화할까요?",
+            12
+          ],
+          [
+            [
+              103,
+              470,
+              197,
+              516
+            ],
+            "초기화까지\n남음 15:00",
+            12
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:MainQuest_3:1460x736"
+      ]
+    },
+    {
+      "id": 10302,
+      "name": "Memory_1",
+      "source_sha256": "d32b669339d1bc0416a65dea0ee17e1257b9c219fb95f3aa5831812f9bcee953",
+      "final_sha256": "0f4fced9f4c079d6714c5896f6401a7d6ef98ce113e2ca621574c81761ab8e6a",
+      "generated_sha256": "8142ff6a2f0a3f3397ac754b3388deacce7b8a763367724918d72ed099a4296b",
+      "mask_sha256": "1fc396cfa0329e18295dcefe97f5dfd7d040611c44b10fb84e6826410609b840",
+      "edit_rects": [
+        [
+          141,
+          29,
+          1332,
+          126
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "캐릭터들과의 추억을 기록한 메모리!!"
+        ],
+        "review": "Source and exact current dictionary/Master titles compared; example counters retained",
+        "ui_labels": [
+          [
+            [
+              480,
+              323,
+              698,
+              342
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              480,
+              345,
+              530,
+              362
+            ],
+            "레어도",
+            9
+          ],
+          [
+            [
+              607,
+              344,
+              668,
+              365
+            ],
+            "강화 단계",
+            9
+          ],
+          [
+            [
+              556,
+              369,
+              639,
+              389
+            ],
+            "메인 효과",
+            12
+          ],
+          [
+            [
+              514,
+              393,
+              676,
+              411
+            ],
+            "체력 증가(소)・전체",
+            10
+          ],
+          [
+            [
+              514,
+              413,
+              691,
+              433
+            ],
+            "아군 전원의 체력 1% 증가",
+            9
+          ],
+          [
+            [
+              514,
+              435,
+              676,
+              454
+            ],
+            "방어 증가(소)・전체",
+            10
+          ],
+          [
+            [
+              514,
+              454,
+              691,
+              477
+            ],
+            "아군 전원의 방어 1% 증가",
+            9
+          ],
+          [
+            [
+              557,
+              500,
+              639,
+              520
+            ],
+            "서브 효과",
+            12
+          ],
+          [
+            [
+              513,
+              531,
+              630,
+              552
+            ],
+            "체력 0.5% 증가",
+            10
+          ],
+          [
+            [
+              1135,
+              308,
+              1257,
+              329
+            ],
+            "메모리 변경",
+            11
+          ],
+          [
+            [
+              979,
+              330,
+              1081,
+              348
+            ],
+            "설정 중인 메모리",
+            9
+          ],
+          [
+            [
+              1225,
+              330,
+              1327,
+              348
+            ],
+            "메모리 변경",
+            9
+          ],
+          [
+            [
+              1244,
+              403,
+              1310,
+              420
+            ],
+            "필터",
+            8
+          ],
+          [
+            [
+              1330,
+              403,
+              1390,
+              420
+            ],
+            "레어도",
+            8
+          ],
+          [
+            [
+              993,
+              431,
+              1086,
+              448
+            ],
+            "메인 효과 목록",
+            9
+          ],
+          [
+            [
+              977,
+              451,
+              1096,
+              467
+            ],
+            "체력 증가(소)・전체",
+            7
+          ],
+          [
+            [
+              977,
+              469,
+              1113,
+              482
+            ],
+            "아군 전원의 체력 1% 증가",
+            6
+          ],
+          [
+            [
+              977,
+              489,
+              1096,
+              504
+            ],
+            "방어 증가(소)・전체",
+            7
+          ],
+          [
+            [
+              977,
+              506,
+              1113,
+              519
+            ],
+            "아군 전원의 방어 1% 증가",
+            6
+          ],
+          [
+            [
+              944,
+              539,
+              997,
+              555
+            ],
+            "선택 전체 해제",
+            7
+          ],
+          [
+            [
+              1018,
+              539,
+              1067,
+              555
+            ],
+            "아이콘 표시",
+            7
+          ],
+          [
+            [
+              1099,
+              537,
+              1160,
+              559
+            ],
+            "취소",
+            10
+          ],
+          [
+            [
+              1200,
+              537,
+              1264,
+              559
+            ],
+            "변경",
+            10
+          ],
+          [
+            [
+              776,
+              140,
+              813,
+              154
+            ],
+            "편성",
+            8
+          ],
+          [
+            [
+              785,
+              165,
+              812,
+              178
+            ],
+            "팀 1",
+            6
+          ],
+          [
+            [
+              862,
+              165,
+              918,
+              178
+            ],
+            "편성 메뉴",
+            7
+          ],
+          [
+            [
+              749,
+              181,
+              793,
+              193
+            ],
+            "팀 전투력",
+            6
+          ],
+          [
+            [
+              1022,
+              273,
+              1060,
+              285
+            ],
+            "전투력",
+            6
+          ],
+          [
+            [
+              793,
+              296,
+              833,
+              310
+            ],
+            "전투력",
+            6
+          ],
+          [
+            [
+              1163,
+              424,
+              1205,
+              437
+            ],
+            "선택 중",
+            5
+          ],
+          [
+            [
+              1222,
+              424,
+              1263,
+              437
+            ],
+            "선택 중",
+            5
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              1337,
+              535,
+              1388,
+              559
+            ],
+            "메모리\n세트 목록",
+            7
+          ]
+        ]
+      },
+      "prompt_sha256": "f72a7f5494cd62ff024fbcceaf7f5a293d1e018ce37c7f5062eddf797ff48dcf",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              480,
+              323,
+              698,
+              342
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              480,
+              345,
+              530,
+              362
+            ],
+            "레어도",
+            9
+          ],
+          [
+            [
+              607,
+              344,
+              668,
+              365
+            ],
+            "강화 단계",
+            9
+          ],
+          [
+            [
+              556,
+              369,
+              639,
+              389
+            ],
+            "메인 효과",
+            12
+          ],
+          [
+            [
+              514,
+              393,
+              676,
+              411
+            ],
+            "체력 증가(소)・전체",
+            10
+          ],
+          [
+            [
+              514,
+              413,
+              691,
+              433
+            ],
+            "아군 전원의 체력 1% 증가",
+            9
+          ],
+          [
+            [
+              514,
+              435,
+              676,
+              454
+            ],
+            "방어 증가(소)・전체",
+            10
+          ],
+          [
+            [
+              514,
+              454,
+              691,
+              477
+            ],
+            "아군 전원의 방어 1% 증가",
+            9
+          ],
+          [
+            [
+              557,
+              500,
+              639,
+              520
+            ],
+            "서브 효과",
+            12
+          ],
+          [
+            [
+              513,
+              531,
+              630,
+              552
+            ],
+            "체력 0.5% 증가",
+            10
+          ],
+          [
+            [
+              1135,
+              308,
+              1257,
+              329
+            ],
+            "메모리 변경",
+            11
+          ],
+          [
+            [
+              979,
+              330,
+              1081,
+              348
+            ],
+            "설정 중인 메모리",
+            9
+          ],
+          [
+            [
+              1225,
+              330,
+              1327,
+              348
+            ],
+            "메모리 변경",
+            9
+          ],
+          [
+            [
+              1244,
+              403,
+              1310,
+              420
+            ],
+            "필터",
+            8
+          ],
+          [
+            [
+              1330,
+              403,
+              1390,
+              420
+            ],
+            "레어도",
+            8
+          ],
+          [
+            [
+              993,
+              431,
+              1086,
+              448
+            ],
+            "메인 효과 목록",
+            9
+          ],
+          [
+            [
+              977,
+              451,
+              1096,
+              467
+            ],
+            "체력 증가(소)・전체",
+            7
+          ],
+          [
+            [
+              977,
+              469,
+              1113,
+              482
+            ],
+            "아군 전원의 체력 1% 증가",
+            6
+          ],
+          [
+            [
+              977,
+              489,
+              1096,
+              504
+            ],
+            "방어 증가(소)・전체",
+            7
+          ],
+          [
+            [
+              977,
+              506,
+              1113,
+              519
+            ],
+            "아군 전원의 방어 1% 증가",
+            6
+          ],
+          [
+            [
+              944,
+              539,
+              997,
+              555
+            ],
+            "선택 전체 해제",
+            7
+          ],
+          [
+            [
+              1018,
+              539,
+              1067,
+              555
+            ],
+            "아이콘 표시",
+            7
+          ],
+          [
+            [
+              1099,
+              537,
+              1160,
+              559
+            ],
+            "취소",
+            10
+          ],
+          [
+            [
+              1200,
+              537,
+              1264,
+              559
+            ],
+            "변경",
+            10
+          ],
+          [
+            [
+              776,
+              140,
+              813,
+              154
+            ],
+            "편성",
+            8
+          ],
+          [
+            [
+              785,
+              165,
+              812,
+              178
+            ],
+            "팀 1",
+            6
+          ],
+          [
+            [
+              862,
+              165,
+              918,
+              178
+            ],
+            "편성 메뉴",
+            7
+          ],
+          [
+            [
+              749,
+              181,
+              793,
+              193
+            ],
+            "팀 전투력",
+            6
+          ],
+          [
+            [
+              1022,
+              273,
+              1060,
+              285
+            ],
+            "전투력",
+            6
+          ],
+          [
+            [
+              793,
+              296,
+              833,
+              310
+            ],
+            "전투력",
+            6
+          ],
+          [
+            [
+              1163,
+              424,
+              1205,
+              437
+            ],
+            "선택 중",
+            5
+          ],
+          [
+            [
+              1222,
+              424,
+              1263,
+              437
+            ],
+            "선택 중",
+            5
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              1337,
+              535,
+              1388,
+              559
+            ],
+            "메모리\n세트 목록",
+            7
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Memory_1:1460x736"
+      ]
+    },
+    {
+      "id": 10305,
+      "name": "Memory_2",
+      "source_sha256": "884ffa60e33defb2313a00a8ec4986755fb292bc11dcfbc3a51a5670709bb77c",
+      "final_sha256": "9578f3ea18264c9578dc01adfb487da7600d7493b07b92052610bca587b3be54",
+      "generated_sha256": "30904969f2af76502a8f6392f88c80141e3a1aab911f43187429f346d2bb7f5e",
+      "mask_sha256": "cf5cf84344602923e965ba5705231fab415139b3c7444aa179c2a0e6a3327067",
+      "edit_rects": [
+        [
+          0,
+          116,
+          325,
+          269
+        ],
+        [
+          14,
+          451,
+          442,
+          578
+        ],
+        [
+          547,
+          450,
+          1000,
+          578
+        ],
+        [
+          1042,
+          452,
+          1421,
+          579
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "같은 메모리를 모아 강화!",
+          "메모리 강화\n메모리의 강화 단계 UP",
+          "효과 목록\n메모리의 서브 효과 합계",
+          "목차\n보유 메모리 목록"
+        ],
+        "review": "Source and exact current dictionary/Master titles compared; example counters retained",
+        "ui_labels": [
+          [
+            [
+              150,
+              36,
+              287,
+              78
+            ],
+            "메모리",
+            28
+          ],
+          [
+            [
+              914,
+              87,
+              1010,
+              113
+            ],
+            "메모리 강화",
+            13
+          ],
+          [
+            [
+              1020,
+              87,
+              1117,
+              113
+            ],
+            "효과 목록",
+            13
+          ],
+          [
+            [
+              211,
+              254,
+              414,
+              277
+            ],
+            "다음 메모리가 강화되었습니다",
+            11
+          ],
+          [
+            [
+              161,
+              287,
+              376,
+              305
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              161,
+              309,
+              362,
+              326
+            ],
+            "사연 있는 영애의 화려한 개선",
+            9
+          ],
+          [
+            [
+              781,
+              202,
+              890,
+              220
+            ],
+            "서브 효과 목록",
+            12
+          ],
+          [
+            [
+              731,
+              250,
+              865,
+              270
+            ],
+            "체력 0.5% 증가",
+            11
+          ],
+          [
+            [
+              731,
+              298,
+              865,
+              318
+            ],
+            "공격 0.5% 증가",
+            11
+          ],
+          [
+            [
+              800,
+              456,
+              865,
+              480
+            ],
+            "닫기",
+            14
+          ],
+          [
+            [
+              1167,
+              193,
+              1390,
+              211
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              1181,
+              218,
+              1383,
+              238
+            ],
+            "사연 있는 영애의 화려한 개선",
+            9
+          ],
+          [
+            [
+              1270,
+              170,
+              1388,
+              182
+            ],
+            "보유 현황 목록",
+            7
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "b415991379f091f5d5696d502a40e13570c0faa99daa2a397fa8ed00a5249b1a",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              150,
+              36,
+              287,
+              78
+            ],
+            "메모리",
+            28
+          ],
+          [
+            [
+              914,
+              87,
+              1010,
+              113
+            ],
+            "메모리 강화",
+            13
+          ],
+          [
+            [
+              1020,
+              87,
+              1117,
+              113
+            ],
+            "효과 목록",
+            13
+          ],
+          [
+            [
+              211,
+              254,
+              414,
+              277
+            ],
+            "다음 메모리가 강화되었습니다",
+            11
+          ],
+          [
+            [
+              161,
+              287,
+              376,
+              305
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              161,
+              309,
+              362,
+              326
+            ],
+            "사연 있는 영애의 화려한 개선",
+            9
+          ],
+          [
+            [
+              781,
+              202,
+              890,
+              220
+            ],
+            "서브 효과 목록",
+            12
+          ],
+          [
+            [
+              731,
+              250,
+              865,
+              270
+            ],
+            "체력 0.5% 증가",
+            11
+          ],
+          [
+            [
+              731,
+              298,
+              865,
+              318
+            ],
+            "공격 0.5% 증가",
+            11
+          ],
+          [
+            [
+              800,
+              456,
+              865,
+              480
+            ],
+            "닫기",
+            14
+          ],
+          [
+            [
+              1167,
+              193,
+              1390,
+              211
+            ],
+            "하프 애니버서리를 축하해 드릴게요",
+            9
+          ],
+          [
+            [
+              1181,
+              218,
+              1383,
+              238
+            ],
+            "사연 있는 영애의 화려한 개선",
+            9
+          ],
+          [
+            [
+              1270,
+              170,
+              1388,
+              182
+            ],
+            "보유 현황 목록",
+            7
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Memory_2:1460x736"
+      ]
+    },
+    {
+      "id": 10308,
+      "name": "Museum_1",
+      "source_sha256": "d7cbe6718b7520eaaabe5d7b77cd387a02ca9a0822b35be4bcae86661661d87c",
+      "final_sha256": "9c81b43b5856e5e7b31cf94d756e3b56fe930349022b08d5db5b73195679a1f5",
+      "generated_sha256": "9a641aa44ecfaa8f1ba182df7fa7950b2bca780b811547af6e3317927e0af606",
+      "mask_sha256": "15014c1d888fd046da80144440ebcc488941b024942e370bd903f1eaa8f5608f",
+      "edit_rects": [
+        [
+          126,
+          34,
+          1348,
+          130
+        ],
+        [
+          1192,
+          297,
+          1444,
+          379
+        ],
+        [
+          532,
+          474,
+          955,
+          576
+        ],
+        [
+          979,
+          451,
+          1358,
+          581
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "플레이하지 않을 때도 시간에 따라 감정 자원 생산!!",
+          "공방에서 사용!",
+          "풍선을 터치해 회수!",
+          "탐색 포인트도\n동시에 획득"
+        ],
+        "review": "Current accepted UI terms confirmed: 미술관, 학예사 배치; source captions and counts checked",
+        "ui_labels": [
+          [
+            [
+              1197,
+              124,
+              1253,
+              144
+            ],
+            "공방 1",
+            13
+          ],
+          [
+            [
+              1228,
+              386,
+              1299,
+              406
+            ],
+            "즉시 완성",
+            12
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "b723e5abb0a315803d43db6d6e14247ae4bb251c7cf0a8b85ac053888ec663e0",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              1197,
+              124,
+              1253,
+              144
+            ],
+            "공방 1",
+            13
+          ],
+          [
+            [
+              1228,
+              386,
+              1299,
+              406
+            ],
+            "즉시 완성",
+            12
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Museum_1:1460x736"
+      ]
+    },
+    {
+      "id": 10310,
+      "name": "Museum_2",
+      "source_sha256": "484ed12c2f2fa9710300650b8dd48716aabb777cffe9dd5aabba6a176b0eebac",
+      "final_sha256": "2cd98e004ff4a6b800f17c60e83c435d096124518223b94e281f76585e1ac3a6",
+      "generated_sha256": "74f956e614db01c1baa5a052d79ca23a82a1a21d3d929509934284d957acd7e9",
+      "mask_sha256": "659e6fbfa7c4e27231679c16b5103580384d7b051a862e56f54dd7016541f69a",
+      "edit_rects": [
+        [
+          246,
+          31,
+          1233,
+          126
+        ],
+        [
+          12,
+          450,
+          393,
+          583
+        ],
+        [
+          742,
+          449,
+          1234,
+          578
+        ],
+        [
+          1360,
+          144,
+          1457,
+          448
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "미술품을 모아 미술관을 발전시키자!!",
+          "전시실 개방\n미술품 설치",
+          "발전시켜\n미술관 레벨 UP!",
+          "함께 발전시켜 봐요"
+        ],
+        "review": "Current accepted UI terms confirmed: 미술관, 학예사 배치; source captions and counts checked",
+        "ui_labels": [
+          [
+            [
+              184,
+              183,
+              253,
+              200
+            ],
+            "창작 결과",
+            10
+          ],
+          [
+            [
+              199,
+              219,
+              247,
+              236
+            ],
+            "모자(상)",
+            7
+          ],
+          [
+            [
+              793,
+              338,
+              942,
+              368
+            ],
+            "미술관 Lv",
+            17
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "6b0d3a0e3238677f073a200eb76b968603cd0c92c26af8c0cc3e0eeb77f9c63a",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              184,
+              183,
+              253,
+              200
+            ],
+            "창작 결과",
+            10
+          ],
+          [
+            [
+              199,
+              219,
+              247,
+              236
+            ],
+            "모자(상)",
+            7
+          ],
+          [
+            [
+              793,
+              338,
+              942,
+              368
+            ],
+            "미술관 Lv",
+            17
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Museum_2:1460x736"
+      ]
+    },
+    {
+      "id": 10313,
+      "name": "Museum_3",
+      "source_sha256": "5fe49a894c9afb219fc99b39ba77aeb984eb9b92b883a16c4e03fa3ec37bb51a",
+      "final_sha256": "f751612988569faaf7a0632eea642331bbd330dd67c00ac248b49c2a0ffe4116",
+      "generated_sha256": "a1e7025b7272bbd96893cd44ce8ae10b2087d39b42f6379bb06e6a286ec8750c",
+      "mask_sha256": "1a1f0ed50dbde626131015a3907392f5a1a01fd1c5d5464731ce7adf7faabb6e",
+      "edit_rects": [
+        [
+          16,
+          42,
+          178,
+          119
+        ],
+        [
+          336,
+          65,
+          703,
+          186
+        ],
+        [
+          798,
+          37,
+          1211,
+          177
+        ],
+        [
+          148,
+          354,
+          602,
+          488
+        ],
+        [
+          887,
+          306,
+          1275,
+          435
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "AP 회복",
+          "목록\n보유 미술품 목록",
+          "감정 변환\n이마쥬의 서 획득",
+          "일괄 회수\n감정 자원·이벤트 회수",
+          "학예사 배치\n감정 자원 생산량 UP"
+        ],
+        "review": "Current accepted UI terms confirmed: 미술관, 학예사 배치; source captions and counts checked",
+        "ui_labels": [
+          [
+            [
+              166,
+              150,
+              232,
+              171
+            ],
+            "AP 회복",
+            12
+          ],
+          [
+            [
+              161,
+              186,
+              237,
+              206
+            ],
+            "하루 1회 한정",
+            9
+          ],
+          [
+            [
+              129,
+              201,
+              254,
+              219
+            ],
+            "AP를 회복할까요?",
+            9
+          ],
+          [
+            [
+              111,
+              258,
+              277,
+              279
+            ],
+            "매일 4시에 초기화됩니다.",
+            9
+          ],
+          [
+            [
+              105,
+              302,
+              157,
+              323
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              231,
+              302,
+              283,
+              323
+            ],
+            "회복",
+            11
+          ],
+          [
+            [
+              448,
+              235,
+              490,
+              249
+            ],
+            "그네",
+            9
+          ],
+          [
+            [
+              591,
+              282,
+              683,
+              296
+            ],
+            "진주 귀걸이를 한 소녀",
+            7
+          ],
+          [
+            [
+              449,
+              254,
+              499,
+              270
+            ],
+            "시간당 생산량",
+            5
+          ],
+          [
+            [
+              449,
+              284,
+              499,
+              299
+            ],
+            "보유 한도",
+            6
+          ],
+          [
+            [
+              595,
+              298,
+              640,
+              310
+            ],
+            "시간당 생산량",
+            5
+          ],
+          [
+            [
+              662,
+              298,
+              705,
+              310
+            ],
+            "보유 한도",
+            6
+          ],
+          [
+            [
+              519,
+              222,
+              568,
+              236
+            ],
+            "다음 Lv까지 1",
+            5
+          ],
+          [
+            [
+              655,
+              272,
+              708,
+              287
+            ],
+            "다음 Lv까지 1",
+            5
+          ],
+          [
+            [
+              1190,
+              241,
+              1270,
+              265
+            ],
+            "학예사 배치",
+            14
+          ],
+          [
+            [
+              1138,
+              278,
+              1207,
+              300
+            ],
+            "디오미스테",
+            7
+          ],
+          [
+            [
+              1138,
+              324,
+              1204,
+              346
+            ],
+            "에트라",
+            8
+          ],
+          [
+            [
+              1264,
+              387,
+              1394,
+              401
+            ],
+            "미술관 레벨 6에서 개방",
+            7
+          ],
+          [
+            [
+              1078,
+              413,
+              1180,
+              433
+            ],
+            "감정 자원 보너스",
+            9
+          ],
+          [
+            [
+              1153,
+              436,
+              1216,
+              458
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              1251,
+              436,
+              1305,
+              458
+            ],
+            "설정",
+            11
+          ],
+          [
+            [
+              913,
+              267,
+              1052,
+              279
+            ],
+            "감정 자원 소비량에 따라 변환 랭크 UP",
+            5
+          ],
+          [
+            [
+              913,
+              277,
+              1052,
+              289
+            ],
+            "미술관 레벨이 높을수록 필요 자원 감소",
+            5
+          ],
+          [
+            [
+              913,
+              287,
+              1052,
+              300
+            ],
+            "다음 랭크에 못 미치는 자원은 자동 반환",
+            5
+          ],
+          [
+            [
+              309,
+              554,
+              385,
+              580
+            ],
+            "AP 회복",
+            14
+          ],
+          [
+            [
+              452,
+              554,
+              548,
+              581
+            ],
+            "일괄 회수",
+            14
+          ],
+          [
+            [
+              632,
+              554,
+              679,
+              580
+            ],
+            "목록",
+            14
+          ],
+          [
+            [
+              761,
+              554,
+              846,
+              580
+            ],
+            "감정 변환",
+            14
+          ],
+          [
+            [
+              905,
+              554,
+              1020,
+              580
+            ],
+            "학예사 배치",
+            14
+          ],
+          [
+            [
+              1078,
+              554,
+              1145,
+              580
+            ],
+            "공방으로",
+            14
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "9786c0ed8e7300b4f81360c1f91e7f3fd287d0f38819ff1784cbd74d69c00a50",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              166,
+              150,
+              232,
+              171
+            ],
+            "AP 회복",
+            12
+          ],
+          [
+            [
+              161,
+              186,
+              237,
+              206
+            ],
+            "하루 1회 한정",
+            9
+          ],
+          [
+            [
+              129,
+              201,
+              254,
+              219
+            ],
+            "AP를 회복할까요?",
+            9
+          ],
+          [
+            [
+              111,
+              258,
+              277,
+              279
+            ],
+            "매일 4시에 초기화됩니다.",
+            9
+          ],
+          [
+            [
+              105,
+              302,
+              157,
+              323
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              231,
+              302,
+              283,
+              323
+            ],
+            "회복",
+            11
+          ],
+          [
+            [
+              448,
+              235,
+              490,
+              249
+            ],
+            "그네",
+            9
+          ],
+          [
+            [
+              591,
+              282,
+              683,
+              296
+            ],
+            "진주 귀걸이를 한 소녀",
+            7
+          ],
+          [
+            [
+              449,
+              254,
+              499,
+              270
+            ],
+            "시간당 생산량",
+            5
+          ],
+          [
+            [
+              449,
+              284,
+              499,
+              299
+            ],
+            "보유 한도",
+            6
+          ],
+          [
+            [
+              595,
+              298,
+              640,
+              310
+            ],
+            "시간당 생산량",
+            5
+          ],
+          [
+            [
+              662,
+              298,
+              705,
+              310
+            ],
+            "보유 한도",
+            6
+          ],
+          [
+            [
+              519,
+              222,
+              568,
+              236
+            ],
+            "다음 Lv까지 1",
+            5
+          ],
+          [
+            [
+              655,
+              272,
+              708,
+              287
+            ],
+            "다음 Lv까지 1",
+            5
+          ],
+          [
+            [
+              1190,
+              241,
+              1270,
+              265
+            ],
+            "학예사 배치",
+            14
+          ],
+          [
+            [
+              1138,
+              278,
+              1207,
+              300
+            ],
+            "디오미스테",
+            7
+          ],
+          [
+            [
+              1138,
+              324,
+              1204,
+              346
+            ],
+            "에트라",
+            8
+          ],
+          [
+            [
+              1264,
+              387,
+              1394,
+              401
+            ],
+            "미술관 레벨 6에서 개방",
+            7
+          ],
+          [
+            [
+              1078,
+              413,
+              1180,
+              433
+            ],
+            "감정 자원 보너스",
+            9
+          ],
+          [
+            [
+              1153,
+              436,
+              1216,
+              458
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              1251,
+              436,
+              1305,
+              458
+            ],
+            "설정",
+            11
+          ],
+          [
+            [
+              913,
+              267,
+              1052,
+              279
+            ],
+            "감정 자원 소비량에 따라 변환 랭크 UP",
+            5
+          ],
+          [
+            [
+              913,
+              277,
+              1052,
+              289
+            ],
+            "미술관 레벨이 높을수록 필요 자원 감소",
+            5
+          ],
+          [
+            [
+              913,
+              287,
+              1052,
+              300
+            ],
+            "다음 랭크에 못 미치는 자원은 자동 반환",
+            5
+          ],
+          [
+            [
+              309,
+              554,
+              385,
+              580
+            ],
+            "AP 회복",
+            14
+          ],
+          [
+            [
+              452,
+              554,
+              548,
+              581
+            ],
+            "일괄 회수",
+            14
+          ],
+          [
+            [
+              632,
+              554,
+              679,
+              580
+            ],
+            "목록",
+            14
+          ],
+          [
+            [
+              761,
+              554,
+              846,
+              580
+            ],
+            "감정 변환",
+            14
+          ],
+          [
+            [
+              905,
+              554,
+              1020,
+              580
+            ],
+            "학예사 배치",
+            14
+          ],
+          [
+            [
+              1078,
+              554,
+              1145,
+              580
+            ],
+            "공방으로",
+            14
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Museum_3:1460x736"
+      ]
+    },
+    {
+      "id": 10314,
+      "name": "Museum_4",
+      "source_sha256": "cb696d776d2db058aa22bb4ece3f3cdac2a59a689a586fcdddd3d6617ac8cc36",
+      "final_sha256": "cf6116dbac6d52dbb06b857190288e72521af335eb38a834e15518484dc6c51d",
+      "generated_sha256": "7e4b462bc5bbafb1f59c39373b07beabf2faec0a29a7e6969d269b32cd372c78",
+      "mask_sha256": "c567696d3bb6bf0c66d7199367e976ca84b9d700278c92d3455852253a93326b",
+      "edit_rects": [
+        [
+          361,
+          32,
+          1160,
+          127
+        ],
+        [
+          10,
+          290,
+          408,
+          380
+        ],
+        [
+          574,
+          181,
+          1021,
+          283
+        ],
+        [
+          326,
+          484,
+          609,
+          570
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "미술관 레벨 UP!!",
+          "학예사 배치 수 증가",
+          "감정 자원 보유 한도 UP",
+          "AP 회복량 증가"
+        ],
+        "review": "Current accepted UI terms confirmed: 미술관, 학예사 배치; source captions and counts checked",
+        "ui_labels": [
+          [
+            [
+              633,
+              27,
+              856,
+              66
+            ],
+            "미술관 정보",
+            23
+          ],
+          [
+            [
+              177,
+              136,
+              407,
+              176
+            ],
+            "미술관 레벨",
+            27
+          ],
+          [
+            [
+              944,
+              136,
+              1068,
+              174
+            ],
+            "감정 자원",
+            24
+          ],
+          [
+            [
+              112,
+              282,
+              306,
+              315
+            ],
+            "미술품 레벨 합계",
+            17
+          ],
+          [
+            [
+              416,
+              316,
+              540,
+              346
+            ],
+            "다음 LV까지",
+            16
+          ],
+          [
+            [
+              122,
+              384,
+              290,
+              406
+            ],
+            "학예사 배치 현황",
+            16
+          ],
+          [
+            [
+              149,
+              448,
+              264,
+              473
+            ],
+            "AP 회복량",
+            18
+          ],
+          [
+            [
+              634,
+              384,
+              766,
+              406
+            ],
+            "시간당 생산량",
+            15
+          ],
+          [
+            [
+              643,
+              445,
+              763,
+              479
+            ],
+            "보유 한도",
+            20
+          ],
+          [
+            [
+              684,
+              647,
+              789,
+              689
+            ],
+            "닫기",
+            28
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "226fe34b7e0c7fd4663981b23871b230a0bcb576aaa925181da097441a5eee05",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              633,
+              27,
+              856,
+              66
+            ],
+            "미술관 정보",
+            23
+          ],
+          [
+            [
+              177,
+              136,
+              407,
+              176
+            ],
+            "미술관 레벨",
+            27
+          ],
+          [
+            [
+              944,
+              136,
+              1068,
+              174
+            ],
+            "감정 자원",
+            24
+          ],
+          [
+            [
+              112,
+              282,
+              306,
+              315
+            ],
+            "미술품 레벨 합계",
+            17
+          ],
+          [
+            [
+              416,
+              316,
+              540,
+              346
+            ],
+            "다음 LV까지",
+            16
+          ],
+          [
+            [
+              122,
+              384,
+              290,
+              406
+            ],
+            "학예사 배치 현황",
+            16
+          ],
+          [
+            [
+              149,
+              448,
+              264,
+              473
+            ],
+            "AP 회복량",
+            18
+          ],
+          [
+            [
+              634,
+              384,
+              766,
+              406
+            ],
+            "시간당 생산량",
+            15
+          ],
+          [
+            [
+              643,
+              445,
+              763,
+              479
+            ],
+            "보유 한도",
+            20
+          ],
+          [
+            [
+              684,
+              647,
+              789,
+              689
+            ],
+            "닫기",
+            28
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "d657929ff76e89ec78d5241b09f80cfdeb661c84fd8d46c3f1886956d7954647",
+          "region": [
+            361,
+            20,
+            1160,
+            127
+          ],
+          "purpose": "Replace overlapping residual JP capsule header",
+          "prompt_sha256": "1aacdce9487b4f8d2f45747595c3248a71df9259157af80c4129be3c175125b0"
+        }
+      ],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Museum_4:1460x736"
+      ]
+    },
+    {
+      "id": 10317,
+      "name": "Museum_5",
+      "source_sha256": "5a3aac168e69b13329d53e983f9bb888d7868f78a0e01060ff5cc2b87dfd1992",
+      "final_sha256": "8c395c7bd05305750e357dd90289acf85b4abd595312adeda3470c0061058b2b",
+      "generated_sha256": "f2f1b3d2bc72328b694127a8652409d6faf0807997c29881acd95c66d47aead0",
+      "mask_sha256": "b0708abce1a4abfd94118667c07abcdef0ab6ab1e988f43714e92edba0daa0e6",
+      "edit_rects": [
+        [
+          84,
+          37,
+          470,
+          123
+        ],
+        [
+          30,
+          265,
+          493,
+          377
+        ],
+        [
+          865,
+          245,
+          1387,
+          362
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "미술관 이벤트",
+          "방문객\n발전할수록 방문객 수 UP",
+          "학예사\n이마쥬 배치로 생산량 UP"
+        ],
+        "review": "Current accepted UI terms confirmed: 미술관, 학예사 배치; source captions and counts checked",
+        "ui_labels": [
+          [
+            [
+              594,
+              253,
+              636,
+              276
+            ],
+            "아르테",
+            10
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              550,
+              279,
+              869,
+              299
+            ],
+            "「흠…… 제법 걸작들이 모였군요.",
+            10
+          ],
+          [
+            [
+              550,
+              299,
+              869,
+              320
+            ],
+            "하지만 고흐, 우리 작품에 비하면 아직 멀었어요」",
+            9
+          ]
+        ]
+      },
+      "prompt_sha256": "6d5629811b6c101bc36e6a9193765c3dedcb9b15a677172be6e8b600623ed8fb",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              594,
+              253,
+              636,
+              276
+            ],
+            "아르테",
+            10
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              550,
+              279,
+              869,
+              299
+            ],
+            "「흠…… 제법 걸작들이 모였군요.",
+            10
+          ],
+          [
+            [
+              550,
+              299,
+              869,
+              320
+            ],
+            "하지만 고흐, 우리 작품에 비하면 아직 멀었어요」",
+            9
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Museum_5:1460x736"
+      ]
+    },
+    {
+      "id": 10319,
+      "name": "Novel_1",
+      "source_sha256": "ef12b15255a59362a3de5cf6143138447816aa6e2d1418983a9cd30b5d47be95",
+      "final_sha256": "4d5b66ae569225ccf1e4bdeab40b6ea9317823a4943c28fc1aacb433917cc2f8",
+      "generated_sha256": "eccf31bbaf6211285806ba3c7fec9103c844554d9a95856783710bf5c33f7cd5",
+      "mask_sha256": "eb98d53ca6ec7c3db60918f8856417993b54f64c0bcac2ddfeb847c2fd52ee15",
+      "edit_rects": [
+        [
+          182,
+          30,
+          1295,
+          131
+        ],
+        [
+          10,
+          140,
+          311,
+          234
+        ],
+        [
+          1139,
+          151,
+          1438,
+          248
+        ],
+        [
+          142,
+          429,
+          441,
+          526
+        ],
+        [
+          1090,
+          387,
+          1390,
+          487
+        ],
+        [
+          245,
+          266,
+          476,
+          311
+        ],
+        [
+          676,
+          151,
+          894,
+          195
+        ],
+        [
+          481,
+          531,
+          712,
+          575
+        ],
+        [
+          898,
+          466,
+          1110,
+          512
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "한 번 본 스토리를 언제든 다시 볼 수 있다!!",
+          "메인 퀘스트의\n메인 스토리",
+          "기간 한정 이벤트의\n스토리",
+          "메인 퀘스트의\n막간 스토리",
+          "예술가·이마쥬의\n스토리",
+          "스토리",
+          "이벤트",
+          "막간",
+          "캐릭터"
+        ],
+        "review": "Source and accepted current terms checked, unlock thresholds and sample profile values retained"
+      },
+      "prompt_sha256": "4ef0759790a820c9662bb59d72edd9f171905568951fe7dad67e30fef4a2c12a",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Novel_1:1460x736"
+      ]
+    },
+    {
+      "id": 10320,
+      "name": "Novel_2",
+      "source_sha256": "c75b23a07fbfba008a080f54ea5b1ce93389872019ea0d6330a4becfad5f85d1",
+      "final_sha256": "00183dc34601d98051203ad9f2f12a151de0f74150d0dd17bf6747896355f728",
+      "generated_sha256": "9a3aa20c31948cfea21fd500a18ee13857a33d3b64676e15b552d92a5c86ebc6",
+      "mask_sha256": "682c26718a96e26a78237173d2907c1e23bda5adc577360f785f38a8086b1590",
+      "edit_rects": [
+        [
+          172,
+          30,
+          1333,
+          130
+        ],
+        [
+          0,
+          339,
+          325,
+          433
+        ],
+        [
+          1060,
+          355,
+          1435,
+          469
+        ],
+        [
+          506,
+          549,
+          860,
+          605
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "캐릭터 스토리를 열람하고 해제할 수 있다!!",
+          "예술가의 신애 Lv에 따라\n스토리 해제",
+          "아이템으로 스타일·\n이마쥬의 스토리 해제",
+          "예술가·이마쥬 전환"
+        ],
+        "review": "Source and accepted current terms checked, unlock thresholds and sample profile values retained",
+        "ui_labels": [
+          [
+            [
+              18,
+              102,
+              66,
+              125
+            ],
+            "회상",
+            14
+          ],
+          [
+            [
+              812,
+              101,
+              861,
+              125
+            ],
+            "회상",
+            14
+          ],
+          [
+            [
+              443,
+              185,
+              596,
+              212
+            ],
+            "신애 스토리",
+            17
+          ],
+          [
+            [
+              446,
+              216,
+              610,
+              242
+            ],
+            "신애도 Lv10 이상에서 해제",
+            11
+          ],
+          [
+            [
+              443,
+              253,
+              596,
+              282
+            ],
+            "망각의 팔레트",
+            17
+          ],
+          [
+            [
+              446,
+              286,
+              535,
+              310
+            ],
+            "획득 연출",
+            13
+          ],
+          [
+            [
+              446,
+              316,
+              615,
+              341
+            ],
+            "토르티야 6개로 해제",
+            12
+          ],
+          [
+            [
+              446,
+              347,
+              619,
+              373
+            ],
+            "천재 예술가의 일상 열람 필요",
+            11
+          ],
+          [
+            [
+              443,
+              382,
+              599,
+              408
+            ],
+            "예술을 지키는 방패",
+            15
+          ],
+          [
+            [
+              446,
+              414,
+              518,
+              439
+            ],
+            "획득 연출",
+            11
+          ],
+          [
+            [
+              446,
+              446,
+              518,
+              469
+            ],
+            "토르티야",
+            9
+          ],
+          [
+            [
+              446,
+              476,
+              518,
+              498
+            ],
+            "소재를 찾아서 열람 필요",
+            6
+          ],
+          [
+            [
+              85,
+              459,
+              153,
+              485
+            ],
+            "아르테",
+            16
+          ],
+          [
+            [
+              1266,
+              171,
+              1416,
+              192
+            ],
+            "에피소드",
+            13
+          ],
+          [
+            [
+              1251,
+              209,
+              1403,
+              236
+            ],
+            "획득 연출",
+            12
+          ],
+          [
+            [
+              1251,
+              242,
+              1421,
+              267
+            ],
+            "오트밀 22개로 해제",
+            12
+          ],
+          [
+            [
+              1251,
+              274,
+              1416,
+              300
+            ],
+            "순진무구한 아름다움 열람 필요",
+            11
+          ],
+          [
+            [
+              1251,
+              304,
+              1416,
+              332
+            ],
+            "저의 목표 열람 필요",
+            11
+          ],
+          [
+            [
+              880,
+              431,
+              973,
+              446
+            ],
+            "이마쥬",
+            9
+          ],
+          [
+            [
+              849,
+              450,
+              1005,
+              467
+            ],
+            "유스티니아누스 황제와 궁정 신하들",
+            7
+          ],
+          [
+            [
+              909,
+              468,
+              974,
+              491
+            ],
+            "미아누",
+            17
+          ],
+          [
+            [
+              1216,
+              475,
+              1388,
+              499
+            ],
+            "선호 선물: 아테네스 전역",
+            10
+          ],
+          [
+            [
+              1401,
+              475,
+              1460,
+              500
+            ],
+            "선호 선물 확인",
+            7
+          ],
+          [
+            [
+              626,
+              417,
+              683,
+              431
+            ],
+            "예술가",
+            7
+          ],
+          [
+            [
+              695,
+              417,
+              751,
+              431
+            ],
+            "이마쥬",
+            7
+          ],
+          [
+            [
+              644,
+              431,
+              835,
+              448
+            ],
+            "캐릭터를 선택해 주세요",
+            6
+          ],
+          [
+            [
+              542,
+              431,
+              576,
+              446
+            ],
+            "보유 수",
+            5
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "28a1c05352d4d56ee5030a27bc2e249e722a711225919006f6fd75d78da2698e",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              18,
+              102,
+              66,
+              125
+            ],
+            "회상",
+            14
+          ],
+          [
+            [
+              812,
+              101,
+              861,
+              125
+            ],
+            "회상",
+            14
+          ],
+          [
+            [
+              443,
+              185,
+              596,
+              212
+            ],
+            "신애 스토리",
+            17
+          ],
+          [
+            [
+              446,
+              216,
+              610,
+              242
+            ],
+            "신애도 Lv10 이상에서 해제",
+            11
+          ],
+          [
+            [
+              443,
+              253,
+              596,
+              282
+            ],
+            "망각의 팔레트",
+            17
+          ],
+          [
+            [
+              446,
+              286,
+              535,
+              310
+            ],
+            "획득 연출",
+            13
+          ],
+          [
+            [
+              446,
+              316,
+              615,
+              341
+            ],
+            "토르티야 6개로 해제",
+            12
+          ],
+          [
+            [
+              446,
+              347,
+              619,
+              373
+            ],
+            "천재 예술가의 일상 열람 필요",
+            11
+          ],
+          [
+            [
+              443,
+              382,
+              599,
+              408
+            ],
+            "예술을 지키는 방패",
+            15
+          ],
+          [
+            [
+              446,
+              414,
+              518,
+              439
+            ],
+            "획득 연출",
+            11
+          ],
+          [
+            [
+              446,
+              446,
+              518,
+              469
+            ],
+            "토르티야",
+            9
+          ],
+          [
+            [
+              446,
+              476,
+              518,
+              498
+            ],
+            "소재를 찾아서 열람 필요",
+            6
+          ],
+          [
+            [
+              85,
+              459,
+              153,
+              485
+            ],
+            "아르테",
+            16
+          ],
+          [
+            [
+              1266,
+              171,
+              1416,
+              192
+            ],
+            "에피소드",
+            13
+          ],
+          [
+            [
+              1251,
+              209,
+              1403,
+              236
+            ],
+            "획득 연출",
+            12
+          ],
+          [
+            [
+              1251,
+              242,
+              1421,
+              267
+            ],
+            "오트밀 22개로 해제",
+            12
+          ],
+          [
+            [
+              1251,
+              274,
+              1416,
+              300
+            ],
+            "순진무구한 아름다움 열람 필요",
+            11
+          ],
+          [
+            [
+              1251,
+              304,
+              1416,
+              332
+            ],
+            "저의 목표 열람 필요",
+            11
+          ],
+          [
+            [
+              880,
+              431,
+              973,
+              446
+            ],
+            "이마쥬",
+            9
+          ],
+          [
+            [
+              849,
+              450,
+              1005,
+              467
+            ],
+            "유스티니아누스 황제와 궁정 신하들",
+            7
+          ],
+          [
+            [
+              909,
+              468,
+              974,
+              491
+            ],
+            "미아누",
+            17
+          ],
+          [
+            [
+              1216,
+              475,
+              1388,
+              499
+            ],
+            "선호 선물: 아테네스 전역",
+            10
+          ],
+          [
+            [
+              1401,
+              475,
+              1460,
+              500
+            ],
+            "선호 선물 확인",
+            7
+          ],
+          [
+            [
+              626,
+              417,
+              683,
+              431
+            ],
+            "예술가",
+            7
+          ],
+          [
+            [
+              695,
+              417,
+              751,
+              431
+            ],
+            "이마쥬",
+            7
+          ],
+          [
+            [
+              644,
+              431,
+              835,
+              448
+            ],
+            "캐릭터를 선택해 주세요",
+            6
+          ],
+          [
+            [
+              542,
+              431,
+              576,
+              446
+            ],
+            "보유 수",
+            5
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Novel_2:1460x736"
+      ]
+    },
+    {
+      "id": 10336,
+      "name": "Profile_1",
+      "source_sha256": "490d33eac9ef38bddc03191d335b20b4ab5ade633689de9610d0370bf89441e7",
+      "final_sha256": "983c2c1ffaa73d809585560571da9b5d9ed754ceb197fac0ac3fbe6597d7f3ff",
+      "generated_sha256": "1208d52920c90865a87f25cac497c25d47970090042609de62b8146e32e5dee9",
+      "mask_sha256": "1f22381261c0b52730ea80e432b6429555c6196efd3ca40bc52ceaf67209517e",
+      "edit_rects": [
+        [
+          272,
+          28,
+          1219,
+          133
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "관장·학예사 정보 포털!!"
+        ],
+        "review": "Source and accepted current terms checked, unlock thresholds and sample profile values retained",
+        "ui_labels": [
+          [
+            [
+              100,
+              10,
+              224,
+              48
+            ],
+            "집무실",
+            28
+          ],
+          [
+            [
+              730,
+              312,
+              859,
+              352
+            ],
+            "관장 정보",
+            23
+          ],
+          [
+            [
+              954,
+              312,
+              1098,
+              352
+            ],
+            "학예사 정보",
+            23
+          ],
+          [
+            [
+              1180,
+              228,
+              1370,
+              268
+            ],
+            "이벤트 실적",
+            24
+          ],
+          [
+            [
+              1200,
+              308,
+              1357,
+              350
+            ],
+            "랭킹",
+            24
+          ],
+          [
+            [
+              971,
+              428,
+              1120,
+              466
+            ],
+            "탁상 장식품",
+            25
+          ],
+          [
+            [
+              864,
+              474,
+              1231,
+              502
+            ],
+            "책상을 터치하면 탁상 장식품을 배치할 수 있습니다",
+            15
+          ],
+          [
+            [
+              1336,
+              504,
+              1398,
+              539
+            ],
+            "배치",
+            23
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "1cfcbb4bfa0112dd71bc75922fddf08df2e8d93095aea0312ae52947feba730a",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              100,
+              10,
+              224,
+              48
+            ],
+            "집무실",
+            28
+          ],
+          [
+            [
+              730,
+              312,
+              859,
+              352
+            ],
+            "관장 정보",
+            23
+          ],
+          [
+            [
+              954,
+              312,
+              1098,
+              352
+            ],
+            "학예사 정보",
+            23
+          ],
+          [
+            [
+              1180,
+              228,
+              1370,
+              268
+            ],
+            "이벤트 실적",
+            24
+          ],
+          [
+            [
+              1200,
+              308,
+              1357,
+              350
+            ],
+            "랭킹",
+            24
+          ],
+          [
+            [
+              971,
+              428,
+              1120,
+              466
+            ],
+            "탁상 장식품",
+            25
+          ],
+          [
+            [
+              864,
+              474,
+              1231,
+              502
+            ],
+            "책상을 터치하면 탁상 장식품을 배치할 수 있습니다",
+            15
+          ],
+          [
+            [
+              1336,
+              504,
+              1398,
+              539
+            ],
+            "배치",
+            23
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Profile_1:1460x736"
+      ]
+    },
+    {
+      "id": 10339,
+      "name": "Profile_2",
+      "source_sha256": "092e86ed1b330845d700e9f190f75f80a8e99943bc6dc106b05d497349e0a033",
+      "final_sha256": "5cda0b0b39b0d67e93ff29884d30fa1521ba85affaacc8a7549262bd7a5ebb64",
+      "generated_sha256": "76f5dfbcccb1c91a1a8a0f405d20c33b2b99910e731f4cf15af0dd1a92368787",
+      "mask_sha256": "9f7dfba3e228bb0d04ec5dc94bf262a8a26be4639e1c169952aaa92471072836",
+      "edit_rects": [
+        [
+          39,
+          31,
+          1433,
+          130
+        ],
+        [
+          38,
+          457,
+          692,
+          582
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "관장 랭크를 올려 산소비노의 신애 Lv UP!!",
+          "퀘스트에 출격해\n경험치를 획득하면 관장 랭크 UP"
+        ],
+        "review": "Source and accepted current terms checked, unlock thresholds and sample profile values retained",
+        "ui_labels": [
+          [
+            [
+              163,
+              0,
+              275,
+              32
+            ],
+            "집무실",
+            26
+          ],
+          [
+            [
+              28,
+              135,
+              109,
+              165
+            ],
+            "감상 모드",
+            12
+          ],
+          [
+            [
+              861,
+              146,
+              989,
+              181
+            ],
+            "시나리오",
+            22
+          ],
+          [
+            [
+              1084,
+              146,
+              1259,
+              181
+            ],
+            "프로필",
+            22
+          ],
+          [
+            [
+              778,
+              222,
+              847,
+              253
+            ],
+            "신애",
+            22
+          ],
+          [
+            [
+              1025,
+              222,
+              1231,
+              254
+            ],
+            "시나리오 해제 수",
+            16
+          ],
+          [
+            [
+              784,
+              306,
+              952,
+              346
+            ],
+            "새로운 한 걸음을",
+            21
+          ],
+          [
+            [
+              782,
+              428,
+              962,
+              467
+            ],
+            "신애도 Lv4 이상에서 해제",
+            13
+          ],
+          [
+            [
+              782,
+              546,
+              962,
+              583
+            ],
+            "신애도 Lv6 이상에서 해제",
+            13
+          ],
+          [
+            [
+              782,
+              660,
+              1023,
+              690
+            ],
+            "신애도 Lv8 이상에서 해제",
+            15
+          ],
+          [
+            [
+              333,
+              571,
+              413,
+              598
+            ],
+            "학예사",
+            21
+          ],
+          [
+            [
+              251,
+              602,
+              490,
+              638
+            ],
+            "산소비노",
+            31
+          ],
+          [
+            [
+              1189,
+              670,
+              1242,
+              690
+            ],
+            "열람",
+            15
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "e4a38163b89551fc920c6459852b032aeb25cdf4d7db6513f63ad00a1a210754",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              163,
+              0,
+              275,
+              32
+            ],
+            "집무실",
+            26
+          ],
+          [
+            [
+              28,
+              135,
+              109,
+              165
+            ],
+            "감상 모드",
+            12
+          ],
+          [
+            [
+              861,
+              146,
+              989,
+              181
+            ],
+            "시나리오",
+            22
+          ],
+          [
+            [
+              1084,
+              146,
+              1259,
+              181
+            ],
+            "프로필",
+            22
+          ],
+          [
+            [
+              778,
+              222,
+              847,
+              253
+            ],
+            "신애",
+            22
+          ],
+          [
+            [
+              1025,
+              222,
+              1231,
+              254
+            ],
+            "시나리오 해제 수",
+            16
+          ],
+          [
+            [
+              784,
+              306,
+              952,
+              346
+            ],
+            "새로운 한 걸음을",
+            21
+          ],
+          [
+            [
+              782,
+              428,
+              962,
+              467
+            ],
+            "신애도 Lv4 이상에서 해제",
+            13
+          ],
+          [
+            [
+              782,
+              546,
+              962,
+              583
+            ],
+            "신애도 Lv6 이상에서 해제",
+            13
+          ],
+          [
+            [
+              782,
+              660,
+              1023,
+              690
+            ],
+            "신애도 Lv8 이상에서 해제",
+            15
+          ],
+          [
+            [
+              333,
+              571,
+              413,
+              598
+            ],
+            "학예사",
+            21
+          ],
+          [
+            [
+              251,
+              602,
+              490,
+              638
+            ],
+            "산소비노",
+            31
+          ],
+          [
+            [
+              1189,
+              670,
+              1242,
+              690
+            ],
+            "열람",
+            15
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Profile_2:1460x736"
+      ]
+    },
+    {
+      "id": 10340,
+      "name": "Profile_3",
+      "source_sha256": "6ed78748eb0b4eb1f092ed9494a6989ddf5fe70d569f1d0301be9c2db6d99cca",
+      "final_sha256": "a7c93d80bd6e97251f07f24a8e7b8b112ed7f5237f381f5283ccb108937be014",
+      "generated_sha256": "4ccff56e4082aa4b10bb9eca49c12b16227d3d7ed0c051e3f416e48c23359846",
+      "mask_sha256": "d0333cd9b024209163cc0aaa01a23b115fd7fd05a21dbf70d467377deb887c10",
+      "edit_rects": [
+        [
+          5,
+          6,
+          349,
+          91
+        ],
+        [
+          375,
+          390,
+          900,
+          544
+        ],
+        [
+          983,
+          153,
+          1450,
+          268
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "프로필 설정",
+          "비품은\n이벤트 랭킹 등에서\n획득한 훈장과 교환 가능",
+          "즐겨찾기는\n최대 5명까지 등록 가능"
+        ],
+        "review": "Source and accepted current terms checked, unlock thresholds and sample profile values retained",
+        "ui_labels": [
+          [
+            [
+              241,
+              115,
+              288,
+              125
+            ],
+            "사용자명",
+            8
+          ],
+          [
+            [
+              241,
+              134,
+              288,
+              144
+            ],
+            "랭크",
+            8
+          ],
+          [
+            [
+              241,
+              153,
+              288,
+              163
+            ],
+            "종합 전투력",
+            7
+          ],
+          [
+            [
+              241,
+              171,
+              288,
+              181
+            ],
+            "읽지 않은 이야기 수",
+            6
+          ],
+          [
+            [
+              241,
+              189,
+              288,
+              199
+            ],
+            "생일",
+            8
+          ],
+          [
+            [
+              241,
+              226,
+              288,
+              236
+            ],
+            "시작일",
+            8
+          ],
+          [
+            [
+              241,
+              248,
+              288,
+              258
+            ],
+            "자기소개",
+            8
+          ],
+          [
+            [
+              375,
+              227,
+              426,
+              237
+            ],
+            "누적 로그인",
+            7
+          ],
+          [
+            [
+              366,
+              111,
+              423,
+              129
+            ],
+            "예프세이",
+            9
+          ],
+          [
+            [
+              369,
+              189,
+              414,
+              206
+            ],
+            "1월 1일",
+            8
+          ],
+          [
+            [
+              300,
+              226,
+              366,
+              243
+            ],
+            "2023년 9월 1일",
+            6
+          ],
+          [
+            [
+              444,
+              226,
+              467,
+              243
+            ],
+            "7일",
+            8
+          ],
+          [
+            [
+              237,
+              259,
+              443,
+              283
+            ],
+            "잘 부탁드립니다",
+            10
+          ],
+          [
+            [
+              411,
+              131,
+              451,
+              147
+            ],
+            "남음 1900",
+            6
+          ],
+          [
+            [
+              804,
+              207,
+              897,
+              230
+            ],
+            "탁상 장식품",
+            11
+          ],
+          [
+            [
+              752,
+              232,
+              946,
+              250
+            ],
+            "책상을 터치하면 비품을 배치할 수 있습니다",
+            7
+          ],
+          [
+            [
+              1098,
+              278,
+              1268,
+              301
+            ],
+            "즐겨찾기 등록",
+            12
+          ],
+          [
+            [
+              961,
+              294,
+              1067,
+              310
+            ],
+            "즐겨찾는 캐릭터",
+            8
+          ],
+          [
+            [
+              1117,
+              309,
+              1212,
+              326
+            ],
+            "예술가",
+            9
+          ],
+          [
+            [
+              1221,
+              309,
+              1303,
+              326
+            ],
+            "이마쥬",
+            9
+          ],
+          [
+            [
+              1334,
+              309,
+              1395,
+              326
+            ],
+            "레어도",
+            8
+          ],
+          [
+            [
+              985,
+              319,
+              1065,
+              335
+            ],
+            "망각의 팔레트",
+            7
+          ],
+          [
+            [
+              985,
+              334,
+              1060,
+              352
+            ],
+            "아르테",
+            8
+          ],
+          [
+            [
+              985,
+              357,
+              1066,
+              375
+            ],
+            "물어뜯는 고양이",
+            6
+          ],
+          [
+            [
+              985,
+              374,
+              1066,
+              392
+            ],
+            "미켈란젤로",
+            7
+          ],
+          [
+            [
+              1091,
+              327,
+              1148,
+              344
+            ],
+            "선택 중",
+            6
+          ],
+          [
+            [
+              1305,
+              327,
+              1359,
+              344
+            ],
+            "선택 중",
+            6
+          ],
+          [
+            [
+              1010,
+              480,
+              1067,
+              499
+            ],
+            "무작위 표시",
+            7
+          ],
+          [
+            [
+              951,
+              503,
+              996,
+              523
+            ],
+            "초기화",
+            8
+          ],
+          [
+            [
+              999,
+              503,
+              1092,
+              523
+            ],
+            "※1번째 슬롯은 초기화 제외",
+            5
+          ],
+          [
+            [
+              1096,
+              497,
+              1174,
+              523
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              1196,
+              497,
+              1270,
+              523
+            ],
+            "등록",
+            11
+          ],
+          [
+            [
+              1253,
+              454,
+              1284,
+              468
+            ],
+            "선택 불가",
+            6
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              1337,
+              499,
+              1385,
+              525
+            ],
+            "엔트런스\n커스텀",
+            7
+          ]
+        ]
+      },
+      "prompt_sha256": "960db9900c9ae5ec3a9e943c6a5cfa63f554667a50e5265316e9b86dceae331c",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              241,
+              115,
+              288,
+              125
+            ],
+            "사용자명",
+            8
+          ],
+          [
+            [
+              241,
+              134,
+              288,
+              144
+            ],
+            "랭크",
+            8
+          ],
+          [
+            [
+              241,
+              153,
+              288,
+              163
+            ],
+            "종합 전투력",
+            7
+          ],
+          [
+            [
+              241,
+              171,
+              288,
+              181
+            ],
+            "읽지 않은 이야기 수",
+            6
+          ],
+          [
+            [
+              241,
+              189,
+              288,
+              199
+            ],
+            "생일",
+            8
+          ],
+          [
+            [
+              241,
+              226,
+              288,
+              236
+            ],
+            "시작일",
+            8
+          ],
+          [
+            [
+              241,
+              248,
+              288,
+              258
+            ],
+            "자기소개",
+            8
+          ],
+          [
+            [
+              375,
+              227,
+              426,
+              237
+            ],
+            "누적 로그인",
+            7
+          ],
+          [
+            [
+              366,
+              111,
+              423,
+              129
+            ],
+            "예프세이",
+            9
+          ],
+          [
+            [
+              369,
+              189,
+              414,
+              206
+            ],
+            "1월 1일",
+            8
+          ],
+          [
+            [
+              300,
+              226,
+              366,
+              243
+            ],
+            "2023년 9월 1일",
+            6
+          ],
+          [
+            [
+              444,
+              226,
+              467,
+              243
+            ],
+            "7일",
+            8
+          ],
+          [
+            [
+              237,
+              259,
+              443,
+              283
+            ],
+            "잘 부탁드립니다",
+            10
+          ],
+          [
+            [
+              411,
+              131,
+              451,
+              147
+            ],
+            "남음 1900",
+            6
+          ],
+          [
+            [
+              804,
+              207,
+              897,
+              230
+            ],
+            "탁상 장식품",
+            11
+          ],
+          [
+            [
+              752,
+              232,
+              946,
+              250
+            ],
+            "책상을 터치하면 비품을 배치할 수 있습니다",
+            7
+          ],
+          [
+            [
+              1098,
+              278,
+              1268,
+              301
+            ],
+            "즐겨찾기 등록",
+            12
+          ],
+          [
+            [
+              961,
+              294,
+              1067,
+              310
+            ],
+            "즐겨찾는 캐릭터",
+            8
+          ],
+          [
+            [
+              1117,
+              309,
+              1212,
+              326
+            ],
+            "예술가",
+            9
+          ],
+          [
+            [
+              1221,
+              309,
+              1303,
+              326
+            ],
+            "이마쥬",
+            9
+          ],
+          [
+            [
+              1334,
+              309,
+              1395,
+              326
+            ],
+            "레어도",
+            8
+          ],
+          [
+            [
+              985,
+              319,
+              1065,
+              335
+            ],
+            "망각의 팔레트",
+            7
+          ],
+          [
+            [
+              985,
+              334,
+              1060,
+              352
+            ],
+            "아르테",
+            8
+          ],
+          [
+            [
+              985,
+              357,
+              1066,
+              375
+            ],
+            "물어뜯는 고양이",
+            6
+          ],
+          [
+            [
+              985,
+              374,
+              1066,
+              392
+            ],
+            "미켈란젤로",
+            7
+          ],
+          [
+            [
+              1091,
+              327,
+              1148,
+              344
+            ],
+            "선택 중",
+            6
+          ],
+          [
+            [
+              1305,
+              327,
+              1359,
+              344
+            ],
+            "선택 중",
+            6
+          ],
+          [
+            [
+              1010,
+              480,
+              1067,
+              499
+            ],
+            "무작위 표시",
+            7
+          ],
+          [
+            [
+              951,
+              503,
+              996,
+              523
+            ],
+            "초기화",
+            8
+          ],
+          [
+            [
+              999,
+              503,
+              1092,
+              523
+            ],
+            "※1번째 슬롯은 초기화 제외",
+            5
+          ],
+          [
+            [
+              1096,
+              497,
+              1174,
+              523
+            ],
+            "닫기",
+            11
+          ],
+          [
+            [
+              1196,
+              497,
+              1270,
+              523
+            ],
+            "등록",
+            11
+          ],
+          [
+            [
+              1253,
+              454,
+              1284,
+              468
+            ],
+            "선택 불가",
+            6
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              1337,
+              499,
+              1385,
+              525
+            ],
+            "엔트런스\n커스텀",
+            7
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Profile_3:1460x736"
+      ]
     }
   ],
   "index": {
-    "image_index": "948c1259794eb8bb6ef89e59cc9890e587b70bae369a875d7d7f06d390e55caf",
-    "entries": 244,
-    "unique_payloads": 243,
+    "image_index": "d246f4bf99b92297d1de00a79789b69b8d1a478a139aeaeccd36cb92570d0940",
+    "entries": 259,
+    "unique_payloads": 258,
     "prefetch": 31,
-    "revision": "ng03-e261cb4ad5a5bc026ca6b805"
+    "revision": "ng03-669a19bcccfb765e6a256920"
   },
   "native": "Dungeon_3 actual popup display and revisit PASS; other new guide pages not yet tested"
 }
