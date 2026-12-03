@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
+import struct
+import zlib
 from translation_update_fixture import ROOT, fixture, build
 from image_data import validate_images, validate_image_index, collect_image_files
 import gcmod_release as release
@@ -92,6 +95,27 @@ class ExtendedImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Conflicting image key'):
             merge(self.package,[{**self.entry,'bytes':self.entry['bytes']+1}])
         self.assertEqual(json.loads((self.package/'manifest.json').read_bytes())['image_index'],second['image_index'])
+        release.verify_repo(self.repo)
+
+    def test_reviewed_replacement_prunes_only_unreferenced_previous_payload(self):
+        def revision(tag):
+            chunk=b'tEXt'+b'Comment\0'+tag
+            png=self.png[:-12]+struct.pack('>I',len(chunk)-4)+chunk+struct.pack('>I',zlib.crc32(chunk))+self.png[-12:]
+            digest=sha(png);path='images/'+digest+'.png';(self.package/path).write_bytes(png)
+            return {**self.entry,'name':'isolated-guide','file':path,'sha256':digest,'bytes':len(png)}
+        old=revision(b'first');merge(self.package,[old])
+        new=revision(b'second');before=(self.package/'manifest.json').read_bytes()
+        with patch('build_image_index.build',side_effect=RuntimeError('simulated metadata failure')):
+            with self.assertRaisesRegex(RuntimeError,'simulated metadata failure'):
+                merge(self.package,[new],replace_keys=[self.key(old)])
+        self.assertEqual((self.package/'manifest.json').read_bytes(),before)
+        self.assertTrue((self.package/old['file']).exists())
+        old_index=json.loads(before)['image_index']
+        self.assertTrue((self.package/'image-indexes'/(old_index+'.json')).exists())
+        merge(self.package,[new],replace_keys=[self.key(old)])
+        self.assertFalse((self.package/old['file']).exists())
+        self.assertTrue((self.package/new['file']).exists())
+        self.assertEqual((self.package/self.entry['file']).read_bytes(),self.png)
         release.verify_repo(self.repo)
 
 

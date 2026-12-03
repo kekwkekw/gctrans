@@ -2,11 +2,13 @@
 
 Payload files must already exist under the translation root. Existing v1 and v2
 entries are carried forward; a conflicting exact key requires an explicit
---replace-key. No payload is removed by this command.
+--replace-key. Superseded payloads are removed only when they belonged to the
+previous verified index and no active v1/v2 entry still references them.
 """
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from build_manifests import build
@@ -22,7 +24,15 @@ def merge(root, entries, prefetch=None, replace_keys=()):
     manifest = json.loads((root / 'manifest.json').read_bytes())
     legacy = json.loads((root / 'images.json').read_bytes())
     previous_hash = manifest.get('image_index')
-    previous = json.loads((root / 'image-indexes' / (previous_hash + '.json')).read_bytes()) if previous_hash else None
+    previous = None
+    if previous_hash:
+        if not isinstance(previous_hash, str) or not re.fullmatch('[0-9a-f]{64}', previous_hash):
+            raise ValueError('Invalid previous index identity')
+        previous_raw = (root / 'image-indexes' / (previous_hash + '.json')).read_bytes()
+        if hashlib.sha256(previous_raw).hexdigest() != previous_hash:
+            raise ValueError('Previous index hash mismatch')
+        validate_image_index(previous_raw, lambda path: (root / path).read_bytes())
+        previous = json.loads(previous_raw)
     merged = {key(e): e for e in (previous or legacy)['entries']}
     legacy_entries = {key(e): e for e in legacy['entries']}
     for k, e in legacy_entries.items():
@@ -55,19 +65,25 @@ def merge(root, entries, prefetch=None, replace_keys=()):
     target.parent.mkdir(exist_ok=True)
     if target.exists() and target.read_bytes() != raw:
         raise ValueError('Immutable index path collision')
-    target.write_bytes(raw)
     remove = []
-    old_raw = None
+    saved = {}
     if previous_hash and previous_hash != digest:
         old_path = 'image-indexes/' + previous_hash + '.json'
-        old_raw = (root / old_path).read_bytes()
-        (root / old_path).unlink()
         remove.append(old_path)
+    if previous:
+        stale = {e['file'] for e in previous['entries']} - {e['file'] for e in index['entries']}
+        if not stale.issubset(registered):
+            raise ValueError('Previous image payload missing from release inventory')
+        remove.extend(sorted(stale))
+    saved = {old_path: (root / old_path).read_bytes() for old_path in remove}
     try:
+        target.write_bytes(raw)
+        for old_path in remove:
+            (root / old_path).unlink()
         result = build(root, added=add, removed=remove, image_index=digest)
     except Exception:
-        if old_raw is not None:
-            (root / remove[0]).write_bytes(old_raw)
+        for old_path, old_raw in saved.items():
+            (root / old_path).write_bytes(old_raw)
         if path not in registered:
             target.unlink(missing_ok=True)
         raise
