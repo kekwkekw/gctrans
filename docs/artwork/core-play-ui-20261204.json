@@ -2,7 +2,7 @@
   "date": "2026-12-04",
   "scope": "19 common play state and animation glyphs",
   "mapping_status": "198-entry v1 catalog assembled and validated",
-  "native_status": "NOT_RUN",
+  "native_status": "All 19 exact keys decoded during prefetch; source Sprite rects verified; actual event triggers not all reached",
   "publication": "NOT_PERFORMED",
   "entries": [
     {
@@ -30,7 +30,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -58,7 +58,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -86,7 +86,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -114,7 +114,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -142,7 +142,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -170,7 +170,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -198,7 +198,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -226,7 +226,7 @@
       },
       "corrected_primary_export_kind": true,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -254,7 +254,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -282,7 +282,7 @@
       },
       "corrected_primary_export_kind": true,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -310,7 +310,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -338,7 +338,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -366,7 +366,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -394,7 +394,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -422,7 +422,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -450,7 +450,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -478,7 +478,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -506,7 +506,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     },
     {
@@ -534,7 +534,7 @@
       },
       "corrected_primary_export_kind": false,
       "generation": "Reused existing reviewed pixels; no regeneration",
-      "native_status": "NOT_RUN",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
       "publication": "NOT_PERFORMED"
     }
   ]
