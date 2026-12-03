@@ -58,6 +58,13 @@ def verify_notices(files,prefix):
         raise ValueError('UNAPPROVED_DISTRIBUTION_ATTRIBUTION')
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def jb(value):return (json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
+
+def reconstruction_files():
+    # These imports must also work after extracting only sources-notices.zip.
+    root=Path(__file__).resolve().parent
+    return {'build_full_release.py':Path(__file__).read_bytes(),
+            **{name:(root/name).read_bytes() for name in
+               ('image_data.py','legacy_semantic.py','contract_validation.py')}}
 def safe(name):
     p=PurePosixPath(name)
     assert not p.is_absolute() and '..' not in p.parts and '\\' not in name
@@ -132,7 +139,7 @@ def main():
     for name in ['INSTALL_KO.txt','THIRD_PARTY_NOTICES_GCMod.txt','DATA_UPDATES_KO.txt','IMAGE_UPDATES_KO.txt','BUILD_INPUTS.txt']:
         sources[name]=(a.docs/name).read_bytes()
     sources['GCMod-source.zip']=a.gcmod_source.read_bytes()
-    sources['build_full_release.py']=Path(__file__).read_bytes()
+    sources.update(reconstruction_files())
     verify_notices(sources,'licenses/')
     a.output.mkdir(parents=True,exist_ok=True)
     full=a.output/f'GCMod-{VERSION}-ko-full-win-x64.zip';src=a.output/f'GCMod-{VERSION}-sources-notices.zip'
