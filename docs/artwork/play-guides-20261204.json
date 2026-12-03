@@ -2,7 +2,7 @@
   "schema": "gc-reviewed-play-guide-artwork-v1",
   "date": "2026-12-04",
   "scope": "82 general gameplay help and 7 current/planned event help; phased checkpoints",
-  "completed": 59,
+  "completed": 77,
   "planned": 89,
   "consumer": "Popup tutorial -> common_prefab LazyImage.rawImage; full UV Texture2D",
   "source_preservation": "Exact original + generation + masks + per-page QA retained in private working artifacts",
@@ -11368,7 +11368,7 @@
       "id": 10217,
       "name": "AthenesRecord_1",
       "source_sha256": "203032ce169eb34c4a0fe01f9c5d40c6b4d7542f72ffbb042b4d550fb975af38",
-      "final_sha256": "3ee6c5d27f79370d3f56947a31024a9f875e4b47c402688a67731b023ce9feee",
+      "final_sha256": "f4199b8d34244de67c48c6950b7e5188952c30d3750a26c1ecdc782171ba66db",
       "generated_sha256": "a87ab9470e864901ee87faf7e0442d53f7f846dea43bd29a60fe9cebb4acade7",
       "mask_sha256": "ed95f715c05a6a60b316d6318b7fd56e6c8b0043158edca2fb29d706d7e44fcd",
       "edit_rects": [
@@ -11396,7 +11396,7 @@
       "native": "NOT_RUN",
       "text": {
         "korean": [
-          "선호 음식마다\n맵의 대상 예술가가 다르다!",
+          "선호 선물마다\n맵의 대상 예술가가 다르다!",
           "노드를 개방해\n효과를 획득하자!",
           "키 퍼슨으로 설정한\n예술가는 효과 증가!"
         ],
@@ -11531,7 +11531,19 @@
       },
       "caption_generation_sha256": null,
       "caption_source_sha256": null,
-      "auxiliary_generations": [],
+      "auxiliary_generations": [
+        {
+          "sha256": "4481643fc0bbad311cfd9d19d4c05bf3cb318be90f30c80f741dbc7d16117ba3",
+          "region": [
+            0,
+            176,
+            434,
+            294
+          ],
+          "purpose": "Align 好物 with accepted 선호 선물",
+          "prompt_sha256": "75c89e463ccc5746947719964b334c6874e0f1be552a6689ea352d2019ac813d"
+        }
+      ],
       "intentional_original_text": null,
       "method": "built-in image_gen + explicit text-region-only compositing",
       "keys": [
@@ -17968,14 +17980,4471 @@
       "keys": [
         "texture:Profile_3:1460x736"
       ]
+    },
+    {
+      "id": 10354,
+      "name": "Quest_1",
+      "source_sha256": "6fc890ce2fe48ad332d9d7debe54ad255eb8fc2420bfbfa3ef6536663a447d94",
+      "final_sha256": "938428bab04ffde8d486d461c61e030e898e88b78ced01e1db2e35eb1eeba7dc",
+      "generated_sha256": "7d0277b6956f02e3504ecdbff0ff0a08da2e96c8080c505ca10593656f37d18e",
+      "mask_sha256": "34e31611bd1bd0767883edffd3c17ce0bb933384f37fe0d7a4f28fe59ce87d97",
+      "edit_rects": [
+        [
+          302,
+          31,
+          1151,
+          125
+        ],
+        [
+          22,
+          134,
+          431,
+          249
+        ],
+        [
+          1065,
+          459,
+          1423,
+          571
+        ],
+        [
+          149,
+          491,
+          542,
+          548
+        ],
+        [
+          703,
+          320,
+          1000,
+          388
+        ],
+        [
+          1036,
+          320,
+          1335,
+          388
+        ],
+        [
+          690,
+          412,
+          1227,
+          449
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "우선 메인 퀘스트부터 진행하자!!",
+          "스토리를 진행해\n보상 GET!",
+          "퀘스트 출격에는\nAP or BP 소비",
+          "메인 퀘스트",
+          "6분마다 1 회복",
+          "60분마다 1 회복",
+          "※ 상한을 넘어 회복되지는 않습니다"
+        ],
+        "review": "Source and accepted terminology checked; screenshot numerical values retained"
+      },
+      "prompt_sha256": "13759d7b5ea77c4f086fb8d7754aeae15e542440de25950c472156f3eb8e5e6a",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Quest_1:1460x736"
+      ]
+    },
+    {
+      "id": 10359,
+      "name": "Ranking_1",
+      "source_sha256": "5ac73904e160cb7194b5f73f49816786452a7731b10658f943ff72f0771fa2a8",
+      "final_sha256": "aec3c78c14580579f5e544a8766312e004260785789883d2926b1ff1f595aee7",
+      "generated_sha256": "11b821692e50e503666ff3862ae37a09f30a3aefd704ae58841f1d325ac15831",
+      "mask_sha256": "033dadac9eea02822511eb4d321dde91c8179f255645dc6cda73614f91a31ba3",
+      "edit_rects": [
+        [
+          253,
+          27,
+          1205,
+          125
+        ],
+        [
+          3,
+          443,
+          487,
+          573
+        ],
+        [
+          1025,
+          448,
+          1428,
+          571
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "랭킹에서 종합 전투력을 겨루자!!",
+          "종합 전투력은\n모든 예술가의 전투력 합계",
+          "모든 예술가를\n고루 육성하자!"
+        ],
+        "review": "Source and accepted terminology checked; screenshot numerical values retained",
+        "ui_labels": [
+          [
+            [
+              91,
+              219,
+              130,
+              235
+            ],
+            "예술가",
+            10
+          ],
+          [
+            [
+              157,
+              250,
+              193,
+              259
+            ],
+            "팔레트",
+            6
+          ],
+          [
+            [
+              265,
+              250,
+              287,
+              259
+            ],
+            "강화",
+            6
+          ],
+          [
+            [
+              363,
+              250,
+              383,
+              259
+            ],
+            "교류",
+            6
+          ],
+          [
+            [
+              460,
+              250,
+              480,
+              259
+            ],
+            "명부",
+            6
+          ],
+          [
+            [
+              62,
+              276,
+              129,
+              284
+            ],
+            "스타일 / 절기 / 이마쥬",
+            4
+          ],
+          [
+            [
+              129,
+              324,
+              150,
+              334
+            ],
+            "미아누",
+            6
+          ],
+          [
+            [
+              92,
+              351,
+              106,
+              360
+            ],
+            "기법",
+            5
+          ],
+          [
+            [
+              86,
+              392,
+              115,
+              401
+            ],
+            "액세서리",
+            5
+          ],
+          [
+            [
+              78,
+              432,
+              123,
+              442
+            ],
+            "영감",
+            6
+          ],
+          [
+            [
+              484,
+              290,
+              527,
+              307
+            ],
+            "전투력",
+            8
+          ],
+          [
+            [
+              494,
+              309,
+              523,
+              320
+            ],
+            "레벨",
+            7
+          ],
+          [
+            [
+              500,
+              323,
+              530,
+              334
+            ],
+            "체력",
+            7
+          ],
+          [
+            [
+              500,
+              337,
+              530,
+              347
+            ],
+            "공격",
+            7
+          ],
+          [
+            [
+              500,
+              350,
+              530,
+              360
+            ],
+            "방어",
+            7
+          ],
+          [
+            [
+              500,
+              363,
+              530,
+              374
+            ],
+            "정신",
+            7
+          ],
+          [
+            [
+              500,
+              376,
+              530,
+              386
+            ],
+            "기교",
+            7
+          ],
+          [
+            [
+              500,
+              389,
+              530,
+              400
+            ],
+            "민첩",
+            7
+          ],
+          [
+            [
+              500,
+              402,
+              530,
+              413
+            ],
+            "행운",
+            7
+          ],
+          [
+            [
+              500,
+              415,
+              530,
+              426
+            ],
+            "열정",
+            7
+          ],
+          [
+            [
+              484,
+              428,
+              532,
+              439
+            ],
+            "일반 공격",
+            6
+          ],
+          [
+            [
+              548,
+              428,
+              577,
+              441
+            ],
+            "물리",
+            7
+          ],
+          [
+            [
+              548,
+              444,
+              582,
+              453
+            ],
+            "이동",
+            6
+          ],
+          [
+            [
+              560,
+              454,
+              580,
+              466
+            ],
+            "보행",
+            5
+          ],
+          [
+            [
+              544,
+              466,
+              603,
+              476
+            ],
+            "엘리먼트 보정",
+            6
+          ],
+          [
+            [
+              563,
+              477,
+              589,
+              489
+            ],
+            "바람 1",
+            6
+          ],
+          [
+            [
+              482,
+              509,
+              536,
+              522
+            ],
+            "포텐셜",
+            7
+          ],
+          [
+            [
+              641,
+              124,
+              798,
+              147
+            ],
+            "자신의 순위",
+            14
+          ],
+          [
+            [
+              704,
+              169,
+              841,
+              190
+            ],
+            "Rank10급 / 상위20%",
+            12
+          ],
+          [
+            [
+              681,
+              204,
+              755,
+              225
+            ],
+            "종합 전투력",
+            10
+          ],
+          [
+            [
+              633,
+              251,
+              692,
+              268
+            ],
+            "전체 순위",
+            9
+          ],
+          [
+            [
+              771,
+              251,
+              797,
+              268
+            ],
+            "순위",
+            9
+          ],
+          [
+            [
+              744,
+              342,
+              826,
+              358
+            ],
+            "전체 상위65%",
+            9
+          ],
+          [
+            [
+              627,
+              368,
+              651,
+              382
+            ],
+            "이하",
+            8
+          ],
+          [
+            [
+              1051,
+              122,
+              1274,
+              148
+            ],
+            "종합 전투력 랭킹",
+            14
+          ],
+          [
+            [
+              893,
+              157,
+              992,
+              175
+            ],
+            "매일 04:00 갱신",
+            10
+          ],
+          [
+            [
+              1019,
+              154,
+              1302,
+              180
+            ],
+            "1계급당 100위까지 표시합니다",
+            13
+          ],
+          [
+            [
+              1335,
+              146,
+              1413,
+              166
+            ],
+            "전체 등급",
+            12
+          ],
+          [
+            [
+              1166,
+              224,
+              1228,
+              241
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              224,
+              1398,
+              244
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              297,
+              1228,
+              314
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              297,
+              1398,
+              317
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              369,
+              1228,
+              386
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              369,
+              1398,
+              389
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              441,
+              1228,
+              458
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              441,
+              1398,
+              461
+            ],
+            "상세",
+            12
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              482,
+              465,
+              535,
+              486
+            ],
+            "스타일\n패시브",
+            5
+          ]
+        ]
+      },
+      "prompt_sha256": "369376a9c1fc1b10aefabc4851db0f176a30fbb34068a59ab3b227b95f818f3c",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              91,
+              219,
+              130,
+              235
+            ],
+            "예술가",
+            10
+          ],
+          [
+            [
+              157,
+              250,
+              193,
+              259
+            ],
+            "팔레트",
+            6
+          ],
+          [
+            [
+              265,
+              250,
+              287,
+              259
+            ],
+            "강화",
+            6
+          ],
+          [
+            [
+              363,
+              250,
+              383,
+              259
+            ],
+            "교류",
+            6
+          ],
+          [
+            [
+              460,
+              250,
+              480,
+              259
+            ],
+            "명부",
+            6
+          ],
+          [
+            [
+              62,
+              276,
+              129,
+              284
+            ],
+            "스타일 / 절기 / 이마쥬",
+            4
+          ],
+          [
+            [
+              129,
+              324,
+              150,
+              334
+            ],
+            "미아누",
+            6
+          ],
+          [
+            [
+              92,
+              351,
+              106,
+              360
+            ],
+            "기법",
+            5
+          ],
+          [
+            [
+              86,
+              392,
+              115,
+              401
+            ],
+            "액세서리",
+            5
+          ],
+          [
+            [
+              78,
+              432,
+              123,
+              442
+            ],
+            "영감",
+            6
+          ],
+          [
+            [
+              484,
+              290,
+              527,
+              307
+            ],
+            "전투력",
+            8
+          ],
+          [
+            [
+              494,
+              309,
+              523,
+              320
+            ],
+            "레벨",
+            7
+          ],
+          [
+            [
+              500,
+              323,
+              530,
+              334
+            ],
+            "체력",
+            7
+          ],
+          [
+            [
+              500,
+              337,
+              530,
+              347
+            ],
+            "공격",
+            7
+          ],
+          [
+            [
+              500,
+              350,
+              530,
+              360
+            ],
+            "방어",
+            7
+          ],
+          [
+            [
+              500,
+              363,
+              530,
+              374
+            ],
+            "정신",
+            7
+          ],
+          [
+            [
+              500,
+              376,
+              530,
+              386
+            ],
+            "기교",
+            7
+          ],
+          [
+            [
+              500,
+              389,
+              530,
+              400
+            ],
+            "민첩",
+            7
+          ],
+          [
+            [
+              500,
+              402,
+              530,
+              413
+            ],
+            "행운",
+            7
+          ],
+          [
+            [
+              500,
+              415,
+              530,
+              426
+            ],
+            "열정",
+            7
+          ],
+          [
+            [
+              484,
+              428,
+              532,
+              439
+            ],
+            "일반 공격",
+            6
+          ],
+          [
+            [
+              548,
+              428,
+              577,
+              441
+            ],
+            "물리",
+            7
+          ],
+          [
+            [
+              548,
+              444,
+              582,
+              453
+            ],
+            "이동",
+            6
+          ],
+          [
+            [
+              560,
+              454,
+              580,
+              466
+            ],
+            "보행",
+            5
+          ],
+          [
+            [
+              544,
+              466,
+              603,
+              476
+            ],
+            "엘리먼트 보정",
+            6
+          ],
+          [
+            [
+              563,
+              477,
+              589,
+              489
+            ],
+            "바람 1",
+            6
+          ],
+          [
+            [
+              482,
+              509,
+              536,
+              522
+            ],
+            "포텐셜",
+            7
+          ],
+          [
+            [
+              641,
+              124,
+              798,
+              147
+            ],
+            "자신의 순위",
+            14
+          ],
+          [
+            [
+              704,
+              169,
+              841,
+              190
+            ],
+            "Rank10급 / 상위20%",
+            12
+          ],
+          [
+            [
+              681,
+              204,
+              755,
+              225
+            ],
+            "종합 전투력",
+            10
+          ],
+          [
+            [
+              633,
+              251,
+              692,
+              268
+            ],
+            "전체 순위",
+            9
+          ],
+          [
+            [
+              771,
+              251,
+              797,
+              268
+            ],
+            "순위",
+            9
+          ],
+          [
+            [
+              744,
+              342,
+              826,
+              358
+            ],
+            "전체 상위65%",
+            9
+          ],
+          [
+            [
+              627,
+              368,
+              651,
+              382
+            ],
+            "이하",
+            8
+          ],
+          [
+            [
+              1051,
+              122,
+              1274,
+              148
+            ],
+            "종합 전투력 랭킹",
+            14
+          ],
+          [
+            [
+              893,
+              157,
+              992,
+              175
+            ],
+            "매일 04:00 갱신",
+            10
+          ],
+          [
+            [
+              1019,
+              154,
+              1302,
+              180
+            ],
+            "1계급당 100위까지 표시합니다",
+            13
+          ],
+          [
+            [
+              1335,
+              146,
+              1413,
+              166
+            ],
+            "전체 등급",
+            12
+          ],
+          [
+            [
+              1166,
+              224,
+              1228,
+              241
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              224,
+              1398,
+              244
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              297,
+              1228,
+              314
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              297,
+              1398,
+              317
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              369,
+              1228,
+              386
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              369,
+              1398,
+              389
+            ],
+            "상세",
+            12
+          ],
+          [
+            [
+              1166,
+              441,
+              1228,
+              458
+            ],
+            "종합 전투력",
+            9
+          ],
+          [
+            [
+              1358,
+              441,
+              1398,
+              461
+            ],
+            "상세",
+            12
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              482,
+              465,
+              535,
+              486
+            ],
+            "스타일\n패시브",
+            5
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Ranking example player names and fixed attribute pictograms are retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Ranking_1:1460x736"
+      ]
+    },
+    {
+      "id": 10361,
+      "name": "Ranking_2",
+      "source_sha256": "b988bda8f4af824dfd3d95bcafc9d16917640468e33266c3bdf735ef0506d04a",
+      "final_sha256": "cb37cd83671d641f5d3c42abf448e58c30f264a6d194e2b2f515f4be298ab22d",
+      "generated_sha256": "f39f172ed539a1cd49fa7ab2b684e9dc097c6fa9da7209a048feb156de1ec33a",
+      "mask_sha256": "16147013e6447e945174481a04b1f889670b2829f0720829aac75a28a66a2800",
+      "edit_rects": [
+        [
+          472,
+          224,
+          881,
+          376
+        ],
+        [
+          951,
+          407,
+          1450,
+          574
+        ],
+        [
+          341,
+          272,
+          463,
+          550
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "전체 등급\n모든 플레이어를 대상으로 한\n랭킹",
+          "Rank별\n관장 랭크가 비슷한\n플레이어끼리의 랭킹",
+          "저희와 함께\n상위권을 노려요!"
+        ],
+        "review": "Source and accepted terminology checked; screenshot numerical values retained",
+        "ui_labels": [
+          [
+            [
+              65,
+              0,
+              216,
+              27
+            ],
+            "사용자명",
+            20
+          ],
+          [
+            [
+              355,
+              0,
+              424,
+              28
+            ],
+            "관장",
+            20
+          ],
+          [
+            [
+              65,
+              34,
+              216,
+              70
+            ],
+            "랭크",
+            22
+          ],
+          [
+            [
+              444,
+              36,
+              532,
+              62
+            ],
+            "남음 1330",
+            16
+          ],
+          [
+            [
+              65,
+              79,
+              216,
+              111
+            ],
+            "종합 전투력",
+            18
+          ],
+          [
+            [
+              65,
+              118,
+              216,
+              153
+            ],
+            "방문자 수",
+            20
+          ],
+          [
+            [
+              0,
+              185,
+              102,
+              222
+            ],
+            "부탁드립니다",
+            17
+          ],
+          [
+            [
+              613,
+              0,
+              805,
+              28
+            ],
+            "이벤트 실적",
+            21
+          ],
+          [
+            [
+              887,
+              0,
+              1060,
+              28
+            ],
+            "랭킹",
+            21
+          ],
+          [
+            [
+              1168,
+              0,
+              1367,
+              28
+            ],
+            "전력 목록",
+            21
+          ],
+          [
+            [
+              823,
+              86,
+              1159,
+              124
+            ],
+            "Rank10급:Rank0-10",
+            28
+          ],
+          [
+            [
+              724,
+              154,
+              883,
+              182
+            ],
+            "전체 Rank10급",
+            19
+          ],
+          [
+            [
+              1063,
+              154,
+              1269,
+              181
+            ],
+            "Rank급 내 상위50%",
+            19
+          ],
+          [
+            [
+              1107,
+              352,
+              1279,
+              381
+            ],
+            "Rank10급 내 순위",
+            18
+          ],
+          [
+            [
+              1113,
+              388,
+              1267,
+              420
+            ],
+            "상위50%",
+            22
+          ],
+          [
+            [
+              563,
+              590,
+              686,
+              637
+            ],
+            "닫기",
+            26
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              613,
+              471,
+              695,
+              532
+            ],
+            "Rank급\n10",
+            20
+          ]
+        ]
+      },
+      "prompt_sha256": "df541ab064adc783122a13f9c2844fa8851732cb0a6b1caaf8faf539afa799b1",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              65,
+              0,
+              216,
+              27
+            ],
+            "사용자명",
+            20
+          ],
+          [
+            [
+              355,
+              0,
+              424,
+              28
+            ],
+            "관장",
+            20
+          ],
+          [
+            [
+              65,
+              34,
+              216,
+              70
+            ],
+            "랭크",
+            22
+          ],
+          [
+            [
+              444,
+              36,
+              532,
+              62
+            ],
+            "남음 1330",
+            16
+          ],
+          [
+            [
+              65,
+              79,
+              216,
+              111
+            ],
+            "종합 전투력",
+            18
+          ],
+          [
+            [
+              65,
+              118,
+              216,
+              153
+            ],
+            "방문자 수",
+            20
+          ],
+          [
+            [
+              0,
+              185,
+              102,
+              222
+            ],
+            "부탁드립니다",
+            17
+          ],
+          [
+            [
+              613,
+              0,
+              805,
+              28
+            ],
+            "이벤트 실적",
+            21
+          ],
+          [
+            [
+              887,
+              0,
+              1060,
+              28
+            ],
+            "랭킹",
+            21
+          ],
+          [
+            [
+              1168,
+              0,
+              1367,
+              28
+            ],
+            "전력 목록",
+            21
+          ],
+          [
+            [
+              823,
+              86,
+              1159,
+              124
+            ],
+            "Rank10급:Rank0-10",
+            28
+          ],
+          [
+            [
+              724,
+              154,
+              883,
+              182
+            ],
+            "전체 Rank10급",
+            19
+          ],
+          [
+            [
+              1063,
+              154,
+              1269,
+              181
+            ],
+            "Rank급 내 상위50%",
+            19
+          ],
+          [
+            [
+              1107,
+              352,
+              1279,
+              381
+            ],
+            "Rank10급 내 순위",
+            18
+          ],
+          [
+            [
+              1113,
+              388,
+              1267,
+              420
+            ],
+            "상위50%",
+            22
+          ],
+          [
+            [
+              563,
+              590,
+              686,
+              637
+            ],
+            "닫기",
+            26
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              613,
+              471,
+              695,
+              532
+            ],
+            "Rank급\n10",
+            20
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "7b19544dfeacfb58f483ce9bfaf8bff80c5872a94f6238ceeb3afdbded43c6c4",
+          "region": [
+            476,
+            221,
+            648,
+            280
+          ],
+          "purpose": "Match 無差別級 to accepted 전체 등급",
+          "prompt_sha256": "ee38e84f5e6a9cdaa5a070c0b58f450de947149bee0f35758315ecae83622ad5"
+        },
+        {
+          "sha256": "a0316538c61f3c11ccab84adff3e9a3f0676c43014c3bbcdf30df8b1e0630e00",
+          "region": [
+            1100,
+            349,
+            1290,
+            423
+          ],
+          "purpose": "Restore outlined chart labels without flat background patches",
+          "prompt_sha256": "cc49e9d8c94e6c1e22a455f86c0da00ceefbe96b943534b2cb0e18dd17a3b03c"
+        },
+        {
+          "sha256": "a0316538c61f3c11ccab84adff3e9a3f0676c43014c3bbcdf30df8b1e0630e00",
+          "region": [
+            611,
+            469,
+            698,
+            535
+          ],
+          "purpose": "Restore outlined chart labels without flat background patches",
+          "prompt_sha256": "cc49e9d8c94e6c1e22a455f86c0da00ceefbe96b943534b2cb0e18dd17a3b03c"
+        }
+      ],
+      "intentional_original_text": [
+        "Ranking example player names and fixed attribute pictograms are retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Ranking_2:1460x736"
+      ]
+    },
+    {
+      "id": 10365,
+      "name": "Shop_1",
+      "source_sha256": "05b7faca2f91025fe50f8b291fa06feac63733a6d88c101e744c6d7478d4cd82",
+      "final_sha256": "85157a899fe1822c3661970e1fd85e81142f6f8002df0cf17b95ffb50e015450",
+      "generated_sha256": "3cdfb435099e32f30d10be3809ee269c6bc2a12dca00be7cf0d8b5d771b50f0c",
+      "mask_sha256": "fa5c2280c119f93086e57f7eb6fbdc922b732175f6d0beae4855cad83b80f329",
+      "edit_rects": [
+        [
+          265,
+          35,
+          1153,
+          132
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "상점에는 상품이 가득!!"
+        ],
+        "review": "Source and accepted terminology checked; screenshot numerical values retained"
+      },
+      "prompt_sha256": "a77bfa4b42226cf7d7559721fcdd4ab5da2cb67df761befc83c0dbba16a61082",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Shop_1:1460x736"
+      ]
+    },
+    {
+      "id": 10366,
+      "name": "Shop_2",
+      "source_sha256": "85c2c662d268662a8ad3c4cc96763898af615a8c1d34bc50ceaf18fc1e8791cd",
+      "final_sha256": "3210053d8c82780949c8b61560feca2dd57c8a0a5006d35c0af6593afefaf51e",
+      "generated_sha256": "a22ff6547f65dfa867a108e17cced76599a32b631b935a4441f09d50947413a5",
+      "mask_sha256": "0d7c13a674ef49e81d9d60fc5f07d925dc92c1344514ca06a7bf562dc069b38b",
+      "edit_rects": [
+        [
+          23,
+          20,
+          1438,
+          182
+        ],
+        [
+          618,
+          304,
+          679,
+          487
+        ],
+        [
+          686,
+          286,
+          788,
+          380
+        ],
+        [
+          968,
+          478,
+          1435,
+          570
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "예정석 상점에서 탐구의 크로노미터와\nAP/BP 회복약 등을 구매하자!!",
+          "저게 갖고 싶어!",
+          "구매",
+          "추천 상품도 다양!!"
+        ],
+        "review": "Source and accepted terminology checked; screenshot numerical values retained"
+      },
+      "prompt_sha256": "df4edfe269e609948a6a6dd9cc37c7d00e6e85de936dab119d714261a70fa0eb",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Shop_2:1460x736"
+      ]
+    },
+    {
+      "id": 10369,
+      "name": "Shop_3",
+      "source_sha256": "1a8869e0c8bad109853cfdb78cf257d3da1186f44cc9fa5388b6e92f64ae074d",
+      "final_sha256": "0d00024e856f0c84cde094b957b47a49fe7dff4eb6b3323761cefd1dd0139b74",
+      "generated_sha256": "4e6f8ea655b143717af0d95b987d32cdfcf0b07f6b2f69fc2f93e763f83150e9",
+      "mask_sha256": "195a983b3f7b30901e2d6954c2f3890a629fc936735fcf794d3c020183c10dbe",
+      "edit_rects": [
+        [
+          110,
+          31,
+          1357,
+          133
+        ],
+        [
+          465,
+          326,
+          550,
+          479
+        ],
+        [
+          853,
+          330,
+          895,
+          472
+        ],
+        [
+          656,
+          285,
+          753,
+          376
+        ],
+        [
+          873,
+          455,
+          1434,
+          563
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "은화 상점에서 자재나 신애 아이템 등을 구매하자!!",
+          "그림 도구를 주세요",
+          "여기 있어요",
+          "구매",
+          "구매할 수 있는 상품이 가득!!"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset"
+      },
+      "prompt_sha256": "6a837a74309ed1f306d11c3421a0ae66b165ce474852271e89c0f60698645c71",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Shop_3:1460x736"
+      ]
+    },
+    {
+      "id": 10370,
+      "name": "Shop_4",
+      "source_sha256": "9fd1bc64ac0c95c11d74e21b38c7e7e841e213c13c1c1761a05eda5ff25f8601",
+      "final_sha256": "092a578451450fe936fa921aa22ca7883bf9ebbe259ccf988648c29872d5d2f4",
+      "generated_sha256": "5cf0f3cefabf27d12c895d7ff7d8af2e9b11d2b6d273a3d81ee8a3db2009004d",
+      "mask_sha256": "72846b754706374cb8e1704d59bd5d8ec4ee5567198c374e13f6e32999646d7f",
+      "edit_rects": [
+        [
+          112,
+          30,
+          1317,
+          142
+        ],
+        [
+          350,
+          145,
+          735,
+          217
+        ],
+        [
+          1025,
+          145,
+          1405,
+          217
+        ],
+        [
+          321,
+          277,
+          450,
+          384
+        ],
+        [
+          992,
+          274,
+          1126,
+          384
+        ],
+        [
+          112,
+          494,
+          1273,
+          588
+        ],
+        [
+          1390,
+          380,
+          1444,
+          541
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "교환소에서 높은 레어도의 아이템을 모으자!!",
+          "높은 레어도의 비석 GET!",
+          "높은 레어도의 명경 GET!",
+          "변환",
+          "변환",
+          "강화 소재와 비품, 전용 액세서리 등을 교환할 수 있습니다.",
+          "이건 귀중하군"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset"
+      },
+      "prompt_sha256": "487efbeeda70bbb9a5c54b588dae36d2fc2e857d6f2c76210649431d6db832a1",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Shop_4:1460x736"
+      ]
+    },
+    {
+      "id": 10373,
+      "name": "Shop_5",
+      "source_sha256": "5717cd2525535e5ed407ccc77010fb2bc4bffda3f9ac412596808cce5d27e9d8",
+      "final_sha256": "84d16d5288bd66c34701ef78887f7e479a4eee8d699cca1456cd585086119b01",
+      "generated_sha256": "86ae2367010690fe4954505cc0893994868c9236f24f463039ce2fdad946b3fc",
+      "mask_sha256": "b6f5ffe8e9b6fc09b36fa1f418c2a97bce387b288fb2e666c047eb4d148e9969",
+      "edit_rects": [
+        [
+          104,
+          31,
+          1350,
+          133
+        ],
+        [
+          214,
+          285,
+          674,
+          385
+        ],
+        [
+          194,
+          370,
+          611,
+          458
+        ],
+        [
+          44,
+          435,
+          443,
+          591
+        ],
+        [
+          390,
+          440,
+          738,
+          535
+        ],
+        [
+          826,
+          285,
+          1320,
+          383
+        ],
+        [
+          826,
+          371,
+          1234,
+          456
+        ],
+        [
+          824,
+          438,
+          1198,
+          580
+        ],
+        [
+          1092,
+          437,
+          1437,
+          520
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "패스를 구매해 매일 아이템과 예정석을 받자!!",
+          "먼슬리 패스 1500",
+          "즉시 지급",
+          "유료 예정석 ×1350개",
+          "유효 기간 중",
+          "AP 상한 +120",
+          "BP 상한 +12",
+          "아틀리에 연속 창작 슬롯 +3",
+          "매일 지급",
+          "AP/BP 회복약 ×1개",
+          "먼슬리 패스 3000",
+          "즉시 지급",
+          "유료 예정석 ×2700개",
+          "유효 기간 중",
+          "아틀리에 3 해제",
+          "아틀리에 연속 창작 슬롯 +3",
+          "매일 지급",
+          "무료 예정석 ×200개"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset"
+      },
+      "prompt_sha256": "9e05a3c41d2227e0c9f0b71a622bec060be816b90cbcbe23820c1c4e0bda3373",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:Shop_5:1460x736"
+      ]
+    },
+    {
+      "id": 10374,
+      "name": "SpMission_1",
+      "source_sha256": "ea878b90e257acaad5aefe272c7e975511a6b44c37fc145ec92f84e7445fcf6d",
+      "final_sha256": "e3ed6650d20f767c8cc90b3ccdf78c6320bcfc31a96d6aaa9d3d22251c3b20cd",
+      "generated_sha256": "0ae2e20977d6ad4f33c444532a011a62ed488ff5b784edce33d800e2323d992a",
+      "mask_sha256": "607bdd1a593466203388870d7327ab054ee2d7c87bea033edbc39d59afccde47",
+      "edit_rects": [
+        [
+          266,
+          28,
+          1207,
+          135
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "아이템을 모아 수집 점수를 획득!!"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset"
+      },
+      "prompt_sha256": "0d4e237c3e5e2ac9835d121ed1c5807e94e78d5e80ad5be05b07f28985bd487e",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SpMission_1:1460x736"
+      ]
+    },
+    {
+      "id": 10377,
+      "name": "SpMission_2",
+      "source_sha256": "26962f4f57ba4a7c7d6b3ff6204357029161cd467d508e32cc901d3cc0a6a0b4",
+      "final_sha256": "ac00982d62d50945947d475cc4b02c78d2c858348c7729773ead1dafb22748bd",
+      "generated_sha256": "ab2c5d7a9010a5377b7a94a395efd4985321c6683e84b859ff62d93e1437a1c2",
+      "mask_sha256": "256ba9d90131ae350217e01fec3d13a105521b6cb36c72cdd997a7a3276b3e9b",
+      "edit_rects": [
+        [
+          273,
+          29,
+          1205,
+          126
+        ],
+        [
+          1056,
+          481,
+          1451,
+          578
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "누적 수집 점수에 따라 보상 획득!!",
+          "획득 점수로 랭킹 도전!"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              44,
+              411,
+              192,
+              435
+            ],
+            "개최 기간:2023년 10월 3일",
+            10
+          ],
+          [
+            [
+              94,
+              446,
+              183,
+              472
+            ],
+            "랭킹",
+            18
+          ],
+          [
+            [
+              1038,
+              231,
+              1225,
+              252
+            ],
+            "수집 활동: 신애 선물",
+            11
+          ],
+          [
+            [
+              929,
+              261,
+              1087,
+              279
+            ],
+            "개최 기간:2023년 10월 31일까지",
+            9
+          ],
+          [
+            [
+              966,
+              309,
+              1024,
+              327
+            ],
+            "누적 점수",
+            8
+          ],
+          [
+            [
+              917,
+              352,
+              979,
+              370
+            ],
+            "현재 Tier 7",
+            8
+          ],
+          [
+            [
+              1031,
+              440,
+              1100,
+              456
+            ],
+            "상위66% 이하",
+            7
+          ],
+          [
+            [
+              920,
+              461,
+              1120,
+              478
+            ],
+            "4,744포인트 이상으로 랭킹 대상",
+            9
+          ],
+          [
+            [
+              1100,
+              489,
+              1157,
+              509
+            ],
+            "닫기",
+            13
+          ],
+          [
+            [
+              528,
+              451,
+              621,
+              478
+            ],
+            "모두 받기",
+            19
+          ],
+          [
+            [
+              314,
+              179,
+              355,
+              196
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              314,
+              254,
+              355,
+              271
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              314,
+              329,
+              355,
+              346
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              904,
+              439,
+              942,
+              458
+            ],
+            "66% 이하",
+            6
+          ],
+          [
+            [
+              786,
+              157,
+              843,
+              175
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              234,
+              843,
+              252
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              310,
+              843,
+              328
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              385,
+              843,
+              403
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              182,
+              329,
+              195,
+              347
+            ],
+            "점",
+            9
+          ],
+          [
+            [
+              182,
+              352,
+              195,
+              370
+            ],
+            "점",
+            9
+          ],
+          [
+            [
+              182,
+              376,
+              195,
+              394
+            ],
+            "점",
+            9
+          ]
+        ]
+      },
+      "prompt_sha256": "c4839b0b86c41da8e0743c32f1a774bac8393b5c5c32ef66551be8456cf911cb",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              44,
+              411,
+              192,
+              435
+            ],
+            "개최 기간:2023년 10월 3일",
+            10
+          ],
+          [
+            [
+              94,
+              446,
+              183,
+              472
+            ],
+            "랭킹",
+            18
+          ],
+          [
+            [
+              1038,
+              231,
+              1225,
+              252
+            ],
+            "수집 활동: 신애 선물",
+            11
+          ],
+          [
+            [
+              929,
+              261,
+              1087,
+              279
+            ],
+            "개최 기간:2023년 10월 31일까지",
+            9
+          ],
+          [
+            [
+              966,
+              309,
+              1024,
+              327
+            ],
+            "누적 점수",
+            8
+          ],
+          [
+            [
+              917,
+              352,
+              979,
+              370
+            ],
+            "현재 Tier 7",
+            8
+          ],
+          [
+            [
+              1031,
+              440,
+              1100,
+              456
+            ],
+            "상위66% 이하",
+            7
+          ],
+          [
+            [
+              920,
+              461,
+              1120,
+              478
+            ],
+            "4,744포인트 이상으로 랭킹 대상",
+            9
+          ],
+          [
+            [
+              1100,
+              489,
+              1157,
+              509
+            ],
+            "닫기",
+            13
+          ],
+          [
+            [
+              528,
+              451,
+              621,
+              478
+            ],
+            "모두 받기",
+            19
+          ],
+          [
+            [
+              314,
+              179,
+              355,
+              196
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              314,
+              254,
+              355,
+              271
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              314,
+              329,
+              355,
+              346
+            ],
+            "필요 점수",
+            8
+          ],
+          [
+            [
+              904,
+              439,
+              942,
+              458
+            ],
+            "66% 이하",
+            6
+          ],
+          [
+            [
+              786,
+              157,
+              843,
+              175
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              234,
+              843,
+              252
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              310,
+              843,
+              328
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              786,
+              385,
+              843,
+              403
+            ],
+            "달성도 0%",
+            9
+          ],
+          [
+            [
+              182,
+              329,
+              195,
+              347
+            ],
+            "점",
+            9
+          ],
+          [
+            [
+              182,
+              352,
+              195,
+              370
+            ],
+            "점",
+            9
+          ],
+          [
+            [
+              182,
+              376,
+              195,
+              394
+            ],
+            "점",
+            9
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "d84757205aef0800c237e4fc9d0a2b6d2b7ff6b4b2529957244d76a670128b4a",
+          "region": [
+            43,
+            95,
+            238,
+            190
+          ],
+          "purpose": "Translate embedded collection activity banner",
+          "prompt_sha256": "77a3f24310771a6a53e95dd4940fc814ae9f36457cedbc31b9fb8e5d50e4cf6a"
+        },
+        {
+          "sha256": "d84757205aef0800c237e4fc9d0a2b6d2b7ff6b4b2529957244d76a670128b4a",
+          "region": [
+            35,
+            300,
+            247,
+            331
+          ],
+          "purpose": "Translate embedded collection activity banner",
+          "prompt_sha256": "77a3f24310771a6a53e95dd4940fc814ae9f36457cedbc31b9fb8e5d50e4cf6a"
+        }
+      ],
+      "intentional_original_text": [
+        "Item artwork book-spine glyphs and star icons retained as original illustrations; tutorial example dates retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SpMission_2:1460x736"
+      ]
+    },
+    {
+      "id": 10381,
+      "name": "SpecialQuest_1",
+      "source_sha256": "4a7ef2fc5120713cddfdaf47bae157aa8d71f13c645355e62d2065b9f411711d",
+      "final_sha256": "f8b86eb1e1cdb8e3f17dc0776cf428c01662b8596b11ced029eab350bb91b3d6",
+      "generated_sha256": "b990dc5785d73cc8b2de1ed8465316adbcf293fe1c6d2548dfbb88c11347f708",
+      "mask_sha256": "46df1b8b2955a0a0955d9427af9aa783ef5c4522b8b38c767cd25f194ef3f523",
+      "edit_rects": [
+        [
+          124,
+          29,
+          1311,
+          184
+        ],
+        [
+          232,
+          465,
+          1286,
+          578
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "기간 한정 특별 퀘스트 진행 중!",
+          "모든 스테이지 클리어를 노리자",
+          "클리어 랭크로 ★을 모아 보상 획득!!"
+        ],
+        "review": "Source benefit types and counts checked; small UI separately typeset"
+      },
+      "prompt_sha256": "6051550d664bd9e04799ec429afc228d344d04d341a04112681a1da18d392bb3",
+      "manual_ui_overrides": null,
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": null,
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SpecialQuest_1:1460x736"
+      ]
+    },
+    {
+      "id": 10383,
+      "name": "SubunitDetail_1",
+      "source_sha256": "bbc80c21009b58cc2fbb849d5912952423f4b24223ce59e3ddc9be9d22d97b66",
+      "final_sha256": "0cef008e26309f4c039d42b110b8c3af8581ce0520093078a6190fe23e97da26",
+      "generated_sha256": "f713cb690d84181f8e05c32650e13056420000e9bc06578735548beab7964c44",
+      "mask_sha256": "938468dca9fa9734cc31ce8e221d1023a0fa40be341e2fbba4ed02f9cdd1de48",
+      "edit_rects": [
+        [
+          104,
+          40,
+          1360,
+          135
+        ],
+        [
+          1234,
+          248,
+          1361,
+          310
+        ],
+        [
+          1124,
+          504,
+          1365,
+          566
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이마쥬의 능력과 프로필을 확인하자!!",
+          "능력",
+          "프로필",
+          "다 보이게 되는군요"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              968,
+              180,
+              1048,
+              207
+            ],
+            "한계돌파",
+            14
+          ],
+          [
+            [
+              968,
+              215,
+              1048,
+              241
+            ],
+            "입혼 보정",
+            12
+          ],
+          [
+            [
+              1174,
+              215,
+              1250,
+              241
+            ],
+            "입혼 유지",
+            11
+          ],
+          [
+            [
+              1260,
+              213,
+              1334,
+              242
+            ],
+            "3턴",
+            20
+          ],
+          [
+            [
+              962,
+              253,
+              1120,
+              275
+            ],
+            "입혼 중 일반 공격",
+            13
+          ],
+          [
+            [
+              1204,
+              250,
+              1244,
+              279
+            ],
+            "불",
+            20
+          ],
+          [
+            [
+              801,
+              252,
+              863,
+              279
+            ],
+            "예상 보완",
+            10
+          ],
+          [
+            [
+              843,
+              310,
+              902,
+              338
+            ],
+            "체력",
+            17
+          ],
+          [
+            [
+              843,
+              343,
+              902,
+              371
+            ],
+            "공격",
+            17
+          ],
+          [
+            [
+              843,
+              375,
+              902,
+              403
+            ],
+            "방어",
+            17
+          ],
+          [
+            [
+              843,
+              407,
+              902,
+              435
+            ],
+            "정신",
+            17
+          ],
+          [
+            [
+              950,
+              344,
+              1014,
+              361
+            ],
+            "신장",
+            12
+          ],
+          [
+            [
+              950,
+              378,
+              1014,
+              396
+            ],
+            "사이즈",
+            12
+          ],
+          [
+            [
+              950,
+              412,
+              1014,
+              430
+            ],
+            "유래",
+            12
+          ],
+          [
+            [
+              1047,
+              410,
+              1285,
+              437
+            ],
+            "유스티니아누스 황제와 궁정 신하들",
+            10
+          ],
+          [
+            [
+              115,
+              149,
+              196,
+              173
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              688,
+              150,
+              758,
+              173
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              116,
+              341,
+              196,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              307,
+              341,
+              387,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              498,
+              341,
+              578,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              689,
+              341,
+              758,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              115,
+              532,
+              196,
+              555
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              498,
+              532,
+              578,
+              555
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              688,
+              532,
+              769,
+              555
+            ],
+            "미보유",
+            13
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              963,
+              447,
+              1282,
+              542
+            ],
+            "겉으로는 독실한 성직자처럼 조신하게 꾸미지만\n사실 거만하고 자기 과시욕 넘치는 속이 검은 아가씨.\n하찮게 대하면 화낸다. 화려한 것을 무척 좋아하며\n상대의 권위와 영향력 등을 관찰해 가늠하려 한다.\n부끄러우면 날개로 얼굴을 가리는 소녀다운 면도 있다.",
+            10
+          ]
+        ]
+      },
+      "prompt_sha256": "49df3f92392c4a525b3cfb25553917ce37a21e6c6094087558c14ecbb7595a97",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              968,
+              180,
+              1048,
+              207
+            ],
+            "한계돌파",
+            14
+          ],
+          [
+            [
+              968,
+              215,
+              1048,
+              241
+            ],
+            "입혼 보정",
+            12
+          ],
+          [
+            [
+              1174,
+              215,
+              1250,
+              241
+            ],
+            "입혼 유지",
+            11
+          ],
+          [
+            [
+              1260,
+              213,
+              1334,
+              242
+            ],
+            "3턴",
+            20
+          ],
+          [
+            [
+              962,
+              253,
+              1120,
+              275
+            ],
+            "입혼 중 일반 공격",
+            13
+          ],
+          [
+            [
+              1204,
+              250,
+              1244,
+              279
+            ],
+            "불",
+            20
+          ],
+          [
+            [
+              801,
+              252,
+              863,
+              279
+            ],
+            "예상 보완",
+            10
+          ],
+          [
+            [
+              843,
+              310,
+              902,
+              338
+            ],
+            "체력",
+            17
+          ],
+          [
+            [
+              843,
+              343,
+              902,
+              371
+            ],
+            "공격",
+            17
+          ],
+          [
+            [
+              843,
+              375,
+              902,
+              403
+            ],
+            "방어",
+            17
+          ],
+          [
+            [
+              843,
+              407,
+              902,
+              435
+            ],
+            "정신",
+            17
+          ],
+          [
+            [
+              950,
+              344,
+              1014,
+              361
+            ],
+            "신장",
+            12
+          ],
+          [
+            [
+              950,
+              378,
+              1014,
+              396
+            ],
+            "사이즈",
+            12
+          ],
+          [
+            [
+              950,
+              412,
+              1014,
+              430
+            ],
+            "유래",
+            12
+          ],
+          [
+            [
+              1047,
+              410,
+              1285,
+              437
+            ],
+            "유스티니아누스 황제와 궁정 신하들",
+            10
+          ],
+          [
+            [
+              115,
+              149,
+              196,
+              173
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              688,
+              150,
+              758,
+              173
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              116,
+              341,
+              196,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              307,
+              341,
+              387,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              498,
+              341,
+              578,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              689,
+              341,
+              758,
+              364
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              115,
+              532,
+              196,
+              555
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              498,
+              532,
+              578,
+              555
+            ],
+            "미보유",
+            13
+          ],
+          [
+            [
+              688,
+              532,
+              769,
+              555
+            ],
+            "미보유",
+            13
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              963,
+              447,
+              1282,
+              542
+            ],
+            "겉으로는 독실한 성직자처럼 조신하게 꾸미지만\n사실 거만하고 자기 과시욕 넘치는 속이 검은 아가씨.\n하찮게 대하면 화낸다. 화려한 것을 무척 좋아하며\n상대의 권위와 영향력 등을 관찰해 가늠하려 한다.\n부끄러우면 날개로 얼굴을 가리는 소녀다운 면도 있다.",
+            10
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "361e470d8913dd7cd2237f8701aa8f0af849bbd50d638f1bdc9d54113c030cfc",
+          "region": [
+            1387,
+            363,
+            1443,
+            558
+          ],
+          "purpose": "Translate visible profile speech correctly; card badges remain 미보유",
+          "prompt_sha256": "f1f5270183e99643c31949a187174dd92441647db1a8a4d3ca3277c5c06b435b"
+        }
+      ],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitDetail_1:1460x736"
+      ]
+    },
+    {
+      "id": 10384,
+      "name": "SubunitEnhance_1",
+      "source_sha256": "159914a7c5c6732c6d54a5c0f81aeab3af81f9845acc56ec08c7988e6b002158",
+      "final_sha256": "a6911909cc1217b1b932f2ed294fdd86a61bc0dea7e0e504440c56bd7c939eef",
+      "generated_sha256": "a88ae74e1b55918b63d99498e331a5bbff628660c6da26ce08fe06a216e6492e",
+      "mask_sha256": "6f0fceaeeceb5fff5ea5cb52e53ac1b4b774ba188e47ac7127eedbb783e9b99f",
+      "edit_rects": [
+        [
+          106,
+          35,
+          1340,
+          142
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이마쥬의 서를 사용해 레벨 UP!!"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              241,
+              246,
+              449,
+              282
+            ],
+            "이마쥬의 서Ⅲ",
+            21
+          ],
+          [
+            [
+              241,
+              370,
+              449,
+              407
+            ],
+            "이마쥬의 서Ⅳ",
+            21
+          ],
+          [
+            [
+              241,
+              494,
+              449,
+              530
+            ],
+            "이마쥬의 서Ⅴ",
+            21
+          ],
+          [
+            [
+              309,
+              636,
+              436,
+              678
+            ],
+            "자동 선택",
+            26
+          ],
+          [
+            [
+              574,
+              635,
+              750,
+              678
+            ],
+            "레벨 UP",
+            26
+          ],
+          [
+            [
+              235,
+              169,
+              316,
+              200
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              294,
+              316,
+              325
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              419,
+              316,
+              450
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              542,
+              316,
+              573
+            ],
+            "보유 수",
+            18
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "10f4b19eed338793d1366a5821b02ac0d36947ff43f770ab1e1674a91dc4e4c1",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              241,
+              246,
+              449,
+              282
+            ],
+            "이마쥬의 서Ⅲ",
+            21
+          ],
+          [
+            [
+              241,
+              370,
+              449,
+              407
+            ],
+            "이마쥬의 서Ⅳ",
+            21
+          ],
+          [
+            [
+              241,
+              494,
+              449,
+              530
+            ],
+            "이마쥬의 서Ⅴ",
+            21
+          ],
+          [
+            [
+              309,
+              636,
+              436,
+              678
+            ],
+            "자동 선택",
+            26
+          ],
+          [
+            [
+              574,
+              635,
+              750,
+              678
+            ],
+            "레벨 UP",
+            26
+          ],
+          [
+            [
+              235,
+              169,
+              316,
+              200
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              294,
+              316,
+              325
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              419,
+              316,
+              450
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              235,
+              542,
+              316,
+              573
+            ],
+            "보유 수",
+            18
+          ],
+          [
+            [
+              123,
+              83,
+              177,
+              109
+            ],
+            "레벨",
+            17
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [
+        {
+          "sha256": "3d20d7a362b9e440e0edf667540a30899f38df9cd04accbb1bb25e4e9b522df1",
+          "region": [
+            106,
+            35,
+            1340,
+            142
+          ],
+          "purpose": "Clarify use of 이마쥬의 서 rather than ambiguous 서로",
+          "prompt_sha256": "3a5862da129a2e2c2b44b4147a65357b11f5155f8861e50be0702132dbdcb28e"
+        }
+      ],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitEnhance_1:1460x736"
+      ]
+    },
+    {
+      "id": 10387,
+      "name": "SubunitEnhance_2",
+      "source_sha256": "c742d3d33b4d3b4364f083f6243c9b0cfb5285a05686acaf77e29a27263266cc",
+      "final_sha256": "f076ad06bea6e021be937b8c532a6dc40995953c6f6b18678830a17f0c18dfe8",
+      "generated_sha256": "670e5e26c92454c1e2aaec9365f7430020fe48c9a2f6f386d43a034a5058cb93",
+      "mask_sha256": "6bf2a4fa37f070ee4097d6badb2b8987fa9027115bf4b4186c5e930d6620189e",
+      "edit_rects": [
+        [
+          25,
+          35,
+          1150,
+          128
+        ],
+        [
+          10,
+          452,
+          671,
+          577
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이마쥬를 소비해 레벨 UP!!",
+          "재료 이마쥬의 포텐셜에 따라\n포텐셜 경험치도 UP!"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              282,
+              132,
+              709,
+              155
+            ],
+            "선택한 이마쥬를 소비해 강화 합성을 진행합니다",
+            13
+          ],
+          [
+            [
+              361,
+              156,
+              634,
+              173
+            ],
+            "재료로 사용한 이마쥬는 사라집니다",
+            10
+          ],
+          [
+            [
+              361,
+              173,
+              634,
+              190
+            ],
+            "일괄 합성에서는 포텐셜을 계승할 수 없습니다",
+            10
+          ],
+          [
+            [
+              229,
+              193,
+              350,
+              211
+            ],
+            "강화 이마쥬",
+            11
+          ],
+          [
+            [
+              645,
+              193,
+              730,
+              211
+            ],
+            "소비 이마쥬",
+            11
+          ],
+          [
+            [
+              235,
+              219,
+              277,
+              241
+            ],
+            "미아누",
+            15
+          ],
+          [
+            [
+              227,
+              249,
+              277,
+              266
+            ],
+            "레벨",
+            10
+          ],
+          [
+            [
+              226,
+              274,
+              277,
+              292
+            ],
+            "한계돌파",
+            9
+          ],
+          [
+            [
+              374,
+              247,
+              432,
+              267
+            ],
+            "남음 1172",
+            9
+          ],
+          [
+            [
+              228,
+              302,
+              365,
+              322
+            ],
+            "강화 포텐셜",
+            12
+          ],
+          [
+            [
+              141,
+              363,
+              263,
+              389
+            ],
+            "감전 부여",
+            17
+          ],
+          [
+            [
+              346,
+              363,
+              457,
+              387
+            ],
+            "공격 증가(대)",
+            16
+          ],
+          [
+            [
+              146,
+              431,
+              263,
+              455
+            ],
+            "지원: 신뢰",
+            16
+          ],
+          [
+            [
+              309,
+              423,
+              457,
+              452
+            ],
+            "포텐셜 미획득",
+            13
+          ],
+          [
+            [
+              236,
+              346,
+              271,
+              364
+            ],
+            "남음14",
+            8
+          ],
+          [
+            [
+              435,
+              346,
+              471,
+              364
+            ],
+            "남음30",
+            8
+          ],
+          [
+            [
+              239,
+              415,
+              272,
+              433
+            ],
+            "남음30",
+            8
+          ],
+          [
+            [
+              140,
+              216,
+              193,
+              233
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              508,
+              219,
+              561,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              585,
+              219,
+              638,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              668,
+              219,
+              721,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              508,
+              303,
+              561,
+              320
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              585,
+              303,
+              638,
+              320
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              670,
+              303,
+              707,
+              320
+            ],
+            "강화 완료",
+            6
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "0b6fe2447b7b6721a579765c75ce8ee805cc0f2b6bdc5507414e22388046b342",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              282,
+              132,
+              709,
+              155
+            ],
+            "선택한 이마쥬를 소비해 강화 합성을 진행합니다",
+            13
+          ],
+          [
+            [
+              361,
+              156,
+              634,
+              173
+            ],
+            "재료로 사용한 이마쥬는 사라집니다",
+            10
+          ],
+          [
+            [
+              361,
+              173,
+              634,
+              190
+            ],
+            "일괄 합성에서는 포텐셜을 계승할 수 없습니다",
+            10
+          ],
+          [
+            [
+              229,
+              193,
+              350,
+              211
+            ],
+            "강화 이마쥬",
+            11
+          ],
+          [
+            [
+              645,
+              193,
+              730,
+              211
+            ],
+            "소비 이마쥬",
+            11
+          ],
+          [
+            [
+              235,
+              219,
+              277,
+              241
+            ],
+            "미아누",
+            15
+          ],
+          [
+            [
+              227,
+              249,
+              277,
+              266
+            ],
+            "레벨",
+            10
+          ],
+          [
+            [
+              226,
+              274,
+              277,
+              292
+            ],
+            "한계돌파",
+            9
+          ],
+          [
+            [
+              374,
+              247,
+              432,
+              267
+            ],
+            "남음 1172",
+            9
+          ],
+          [
+            [
+              228,
+              302,
+              365,
+              322
+            ],
+            "강화 포텐셜",
+            12
+          ],
+          [
+            [
+              141,
+              363,
+              263,
+              389
+            ],
+            "감전 부여",
+            17
+          ],
+          [
+            [
+              346,
+              363,
+              457,
+              387
+            ],
+            "공격 증가(대)",
+            16
+          ],
+          [
+            [
+              146,
+              431,
+              263,
+              455
+            ],
+            "지원: 신뢰",
+            16
+          ],
+          [
+            [
+              309,
+              423,
+              457,
+              452
+            ],
+            "포텐셜 미획득",
+            13
+          ],
+          [
+            [
+              236,
+              346,
+              271,
+              364
+            ],
+            "남음14",
+            8
+          ],
+          [
+            [
+              435,
+              346,
+              471,
+              364
+            ],
+            "남음30",
+            8
+          ],
+          [
+            [
+              239,
+              415,
+              272,
+              433
+            ],
+            "남음30",
+            8
+          ],
+          [
+            [
+              140,
+              216,
+              193,
+              233
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              508,
+              219,
+              561,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              585,
+              219,
+              638,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              668,
+              219,
+              721,
+              236
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              508,
+              303,
+              561,
+              320
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              585,
+              303,
+              638,
+              320
+            ],
+            "강화 완료",
+            8
+          ],
+          [
+            [
+              670,
+              303,
+              707,
+              320
+            ],
+            "강화 완료",
+            6
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitEnhance_2:1460x736"
+      ]
+    },
+    {
+      "id": 10389,
+      "name": "SubunitEnhance_3",
+      "source_sha256": "4304efff33ed81a94e518893f2e34bab0f3031675de213f99fe09262eef63060",
+      "final_sha256": "7b51cde6ee39b9227e932d3ef7a18312d3221ea6c3244cf9b15f90c9f1d12df1",
+      "generated_sha256": "420c70da8b6f04762934406961177570522d386d98a4d0b4f162f6cdaafd5400",
+      "mask_sha256": "50c53ded578d1ea33f64a9df58012d385210bd667e942ceb93fd7179e3e1aecd",
+      "edit_rects": [
+        [
+          130,
+          31,
+          1345,
+          179
+        ],
+        [
+          10,
+          450,
+          586,
+          562
+        ],
+        [
+          789,
+          442,
+          1346,
+          566
+        ],
+        [
+          291,
+          333,
+          400,
+          421
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이마쥬나 포텐셜 젬을 소비해\n포텐셜을 계승하자!!",
+          "계승",
+          "포텐셜을 지닌 이마쥬나\n포텐셜 젬에서 계승!!",
+          "계승되지 않은\n포텐셜은 경험치로!!"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              866,
+              275,
+              1043,
+              311
+            ],
+            "체력 증가(소)",
+            21
+          ],
+          [
+            [
+              1185,
+              275,
+              1366,
+              311
+            ],
+            "방어 증가(소)",
+            21
+          ],
+          [
+            [
+              1008,
+              246,
+              1066,
+              273
+            ],
+            "남음10",
+            13
+          ],
+          [
+            [
+              1336,
+              246,
+              1395,
+              273
+            ],
+            "남음10",
+            13
+          ],
+          [
+            [
+              804,
+              378,
+              1043,
+              413
+            ],
+            "포텐셜 미획득",
+            19
+          ],
+          [
+            [
+              1129,
+              378,
+              1282,
+              413
+            ],
+            "포텐셜 미획득",
+            16
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "09ed0bb47d8b583a1ac67c42b57b6aed5130bd63332427bb26c590a2668dd611",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              866,
+              275,
+              1043,
+              311
+            ],
+            "체력 증가(소)",
+            21
+          ],
+          [
+            [
+              1185,
+              275,
+              1366,
+              311
+            ],
+            "방어 증가(소)",
+            21
+          ],
+          [
+            [
+              1008,
+              246,
+              1066,
+              273
+            ],
+            "남음10",
+            13
+          ],
+          [
+            [
+              1336,
+              246,
+              1395,
+              273
+            ],
+            "남음10",
+            13
+          ],
+          [
+            [
+              804,
+              378,
+              1043,
+              413
+            ],
+            "포텐셜 미획득",
+            19
+          ],
+          [
+            [
+              1129,
+              378,
+              1282,
+              413
+            ],
+            "포텐셜 미획득",
+            16
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitEnhance_3:1460x736"
+      ]
+    },
+    {
+      "id": 10390,
+      "name": "SubunitEnhance_4",
+      "source_sha256": "1f463c10ae577d83f8c9b7feda862123b14649dd526c4a47e040721588b7f39f",
+      "final_sha256": "2bca14895944c1632e58b3de38047f1022e2d4b00ba8e6b5bfd6f4c13718b406",
+      "generated_sha256": "9611d5dde87e4941b75381e2ae4319663e626699e47dfbdf692bae742d5bb7e2",
+      "mask_sha256": "eacb71f2ce39df1d4792a2955706db2bd22abcc0ded1b419e79073d28d8be56b",
+      "edit_rects": [
+        [
+          24,
+          28,
+          1165,
+          187
+        ],
+        [
+          20,
+          506,
+          684,
+          588
+        ],
+        [
+          524,
+          390,
+          950,
+          474
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "같은 레어도의 이마쥬를 소비해 한계돌파하자!!",
+          "같은 이마쥬라면 획득 경험치 UP!!",
+          "★5 이마쥬는\n이마쥬의 혼정으로도 돌파 가능!",
+          "한계돌파는 같은 이마쥬끼리 공유됩니다."
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              267,
+              249,
+              378,
+              282
+            ],
+            "한계돌파",
+            22
+          ],
+          [
+            [
+              267,
+              321,
+              379,
+              354
+            ],
+            "입혼 보정",
+            22
+          ],
+          [
+            [
+              526,
+              285,
+              568,
+              318
+            ],
+            "남음",
+            16
+          ],
+          [
+            [
+              215,
+              384,
+              374,
+              417
+            ],
+            "스쳐 지나가기 버프",
+            13
+          ],
+          [
+            [
+              295,
+              459,
+              356,
+              491
+            ],
+            "체력",
+            22
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "e0826ea5e4811b511a4a8f4d9a701511701db65d04c5cbbe3013e60546cea154",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              267,
+              249,
+              378,
+              282
+            ],
+            "한계돌파",
+            22
+          ],
+          [
+            [
+              267,
+              321,
+              379,
+              354
+            ],
+            "입혼 보정",
+            22
+          ],
+          [
+            [
+              526,
+              285,
+              568,
+              318
+            ],
+            "남음",
+            16
+          ],
+          [
+            [
+              215,
+              384,
+              374,
+              417
+            ],
+            "스쳐 지나가기 버프",
+            13
+          ],
+          [
+            [
+              295,
+              459,
+              356,
+              491
+            ],
+            "체력",
+            22
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitEnhance_4:1460x736"
+      ]
+    },
+    {
+      "id": 10392,
+      "name": "SubunitList_1",
+      "source_sha256": "29d73a2700363e0c456c27566737157d4c01df3e4359c69ac49311958ee1a9a4",
+      "final_sha256": "fc4b94a0735da159df8db5b5302aaddc07c8f00eb819a95550415c6c4f68be88",
+      "generated_sha256": "138a727d146dd78d232ebbd74d31193a2460fd394a073d0cc446c4f430e8c45b",
+      "mask_sha256": "9f3a99fce0dcd0f10febe3e4de2c385c7f5eeb7d36e052a09a8756089abdf9b1",
+      "edit_rects": [
+        [
+          169,
+          30,
+          1279,
+          135
+        ],
+        [
+          468,
+          333,
+          661,
+          459
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "이마쥬와 작별하면 소량의 은화를 획득할 수 있습니다",
+          "작별"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              921,
+              179,
+              1066,
+              218
+            ],
+            "이별 확인",
+            27
+          ],
+          [
+            [
+              665,
+              243,
+              1326,
+              285
+            ],
+            "선택한 이마쥬와 작별하고 은화를 획득합니다",
+            24
+          ],
+          [
+            [
+              760,
+              527,
+              816,
+              561
+            ],
+            "은화",
+            22
+          ],
+          [
+            [
+              751,
+              605,
+              923,
+              650
+            ],
+            "취소",
+            30
+          ],
+          [
+            [
+              1059,
+              605,
+              1227,
+              650
+            ],
+            "작별하기",
+            30
+          ],
+          [
+            [
+              351,
+              177,
+              432,
+              208
+            ],
+            "선택 중",
+            20
+          ],
+          [
+            [
+              131,
+              84,
+              191,
+              115
+            ],
+            "보유 수",
+            13
+          ]
+        ],
+        "ui_paragraphs": []
+      },
+      "prompt_sha256": "ca865d0abe8caba9cffcf26aa8483c2155e1cbc01390180610b8fff937310860",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              921,
+              179,
+              1066,
+              218
+            ],
+            "이별 확인",
+            27
+          ],
+          [
+            [
+              665,
+              243,
+              1326,
+              285
+            ],
+            "선택한 이마쥬와 작별하고 은화를 획득합니다",
+            24
+          ],
+          [
+            [
+              760,
+              527,
+              816,
+              561
+            ],
+            "은화",
+            22
+          ],
+          [
+            [
+              751,
+              605,
+              923,
+              650
+            ],
+            "취소",
+            30
+          ],
+          [
+            [
+              1059,
+              605,
+              1227,
+              650
+            ],
+            "작별하기",
+            30
+          ],
+          [
+            [
+              351,
+              177,
+              432,
+              208
+            ],
+            "선택 중",
+            20
+          ],
+          [
+            [
+              131,
+              84,
+              191,
+              115
+            ],
+            "보유 수",
+            13
+          ]
+        ],
+        "paragraphs": []
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitList_1:1460x736"
+      ]
+    },
+    {
+      "id": 10394,
+      "name": "SubunitPresent_1",
+      "source_sha256": "dfdeefd9bbde41b4031d98996cb80a8e48c4714ef2c1fcaf6a176a4770da5f81",
+      "final_sha256": "f0640782918256ab79a88a0bc8fa273096e60f1eaf3870f02c2eb869bcc0a8fb",
+      "generated_sha256": "4a626a853c714cf9e4c15fcdd4416961663c3fab4d00a430d2e8c1a242cc6695",
+      "mask_sha256": "52d3448cf3fe5133697d33ab7bbf14f4ae08c92902e22fc92c8c7865af48f943",
+      "edit_rects": [
+        [
+          130,
+          30,
+          1334,
+          137
+        ],
+        [
+          580,
+          459,
+          670,
+          555
+        ],
+        [
+          907,
+          478,
+          1439,
+          579
+        ]
+      ],
+      "outside_edit_region_changed_pixels": 0,
+      "visual_review": "PASS",
+      "native": "NOT_RUN",
+      "text": {
+        "korean": [
+          "선물로 이마쥬의 에피소드를 해제하자!!",
+          "해제",
+          "이마쥬 에피소드 해제!!"
+        ],
+        "review": "Original consumption/inheritance/limit break requirements checked; small UI separately typeset",
+        "ui_labels": [
+          [
+            [
+              283,
+              437,
+              382,
+              467
+            ],
+            "획득 연출",
+            17
+          ],
+          [
+            [
+              282,
+              487,
+              489,
+              515
+            ],
+            "오트밀 22개로 해제",
+            17
+          ],
+          [
+            [
+              282,
+              535,
+              543,
+              564
+            ],
+            "미술관의 딸 열람 필요",
+            15
+          ],
+          [
+            [
+              777,
+              412,
+              836,
+              435
+            ],
+            "미아누",
+            17
+          ]
+        ],
+        "ui_paragraphs": [
+          [
+            [
+              700,
+              450,
+              1220,
+              506
+            ],
+            "「어머 관장님, 안녕하신가요.\n　그런 곳에 우두커니 서서 무엇을 하고 계시는지요?」",
+            17
+          ]
+        ]
+      },
+      "prompt_sha256": "7300064d2894c9056254351b513e28857b59b2bcdae1d10221d2ffbcc2179bca",
+      "manual_ui_overrides": {
+        "labels": [
+          [
+            [
+              283,
+              437,
+              382,
+              467
+            ],
+            "획득 연출",
+            17
+          ],
+          [
+            [
+              282,
+              487,
+              489,
+              515
+            ],
+            "오트밀 22개로 해제",
+            17
+          ],
+          [
+            [
+              282,
+              535,
+              543,
+              564
+            ],
+            "미술관의 딸 열람 필요",
+            15
+          ],
+          [
+            [
+              777,
+              412,
+              836,
+              435
+            ],
+            "미아누",
+            17
+          ]
+        ],
+        "paragraphs": [
+          [
+            [
+              700,
+              450,
+              1220,
+              506
+            ],
+            "「어머 관장님, 안녕하신가요.\n　그런 곳에 우두커니 서서 무엇을 하고 계시는지요?」",
+            17
+          ]
+        ]
+      },
+      "caption_generation_sha256": null,
+      "caption_source_sha256": null,
+      "auxiliary_generations": [],
+      "intentional_original_text": [
+        "Original artwork book glyphs and fixed item/attribute pictograms retained"
+      ],
+      "method": "built-in image_gen + explicit text-region-only compositing",
+      "keys": [
+        "texture:SubunitPresent_1:1460x736"
+      ]
     }
   ],
   "index": {
-    "image_index": "d246f4bf99b92297d1de00a79789b69b8d1a478a139aeaeccd36cb92570d0940",
-    "entries": 259,
-    "unique_payloads": 258,
+    "image_index": "cf018bfe2b0a1add209a37016ee196e352484869bd6c8831b1aee54962378e19",
+    "entries": 277,
+    "unique_payloads": 276,
     "prefetch": 31,
-    "revision": "ng03-669a19bcccfb765e6a256920"
+    "revision": "ng03-4b982937ec10b1210a89116e"
   },
   "native": "Dungeon_3 actual popup display and revisit PASS; other new guide pages not yet tested"
 }

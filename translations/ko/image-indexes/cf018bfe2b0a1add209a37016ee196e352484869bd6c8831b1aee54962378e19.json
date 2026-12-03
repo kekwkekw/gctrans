@@ -343,12 +343,12 @@
       "width": 1460
     },
     {
-      "bytes": 1137833,
-      "file": "images/3ee6c5d27f79370d3f56947a31024a9f875e4b47c402688a67731b023ce9feee.png",
+      "bytes": 1137105,
+      "file": "images/f4199b8d34244de67c48c6950b7e5188952c30d3750a26c1ecdc782171ba66db.png",
       "height": 736,
       "kind": "texture",
       "name": "AthenesRecord_1",
-      "sha256": "3ee6c5d27f79370d3f56947a31024a9f875e4b47c402688a67731b023ce9feee",
+      "sha256": "f4199b8d34244de67c48c6950b7e5188952c30d3750a26c1ecdc782171ba66db",
       "width": 1460
     },
     {
@@ -781,6 +781,168 @@
       "kind": "texture",
       "name": "QuestSortie_3",
       "sha256": "032b501ad1f541b0dd0b44f91972e0d257840186f46c77aceb0560f13a07f76f",
+      "width": 1460
+    },
+    {
+      "bytes": 1072340,
+      "file": "images/938428bab04ffde8d486d461c61e030e898e88b78ced01e1db2e35eb1eeba7dc.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Quest_1",
+      "sha256": "938428bab04ffde8d486d461c61e030e898e88b78ced01e1db2e35eb1eeba7dc",
+      "width": 1460
+    },
+    {
+      "bytes": 1006407,
+      "file": "images/aec3c78c14580579f5e544a8766312e004260785789883d2926b1ff1f595aee7.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Ranking_1",
+      "sha256": "aec3c78c14580579f5e544a8766312e004260785789883d2926b1ff1f595aee7",
+      "width": 1460
+    },
+    {
+      "bytes": 657523,
+      "file": "images/cb37cd83671d641f5d3c42abf448e58c30f264a6d194e2b2f515f4be298ab22d.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Ranking_2",
+      "sha256": "cb37cd83671d641f5d3c42abf448e58c30f264a6d194e2b2f515f4be298ab22d",
+      "width": 1460
+    },
+    {
+      "bytes": 965790,
+      "file": "images/85157a899fe1822c3661970e1fd85e81142f6f8002df0cf17b95ffb50e015450.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Shop_1",
+      "sha256": "85157a899fe1822c3661970e1fd85e81142f6f8002df0cf17b95ffb50e015450",
+      "width": 1460
+    },
+    {
+      "bytes": 1045982,
+      "file": "images/3210053d8c82780949c8b61560feca2dd57c8a0a5006d35c0af6593afefaf51e.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Shop_2",
+      "sha256": "3210053d8c82780949c8b61560feca2dd57c8a0a5006d35c0af6593afefaf51e",
+      "width": 1460
+    },
+    {
+      "bytes": 1021500,
+      "file": "images/0d00024e856f0c84cde094b957b47a49fe7dff4eb6b3323761cefd1dd0139b74.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Shop_3",
+      "sha256": "0d00024e856f0c84cde094b957b47a49fe7dff4eb6b3323761cefd1dd0139b74",
+      "width": 1460
+    },
+    {
+      "bytes": 1073762,
+      "file": "images/092a578451450fe936fa921aa22ca7883bf9ebbe259ccf988648c29872d5d2f4.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Shop_4",
+      "sha256": "092a578451450fe936fa921aa22ca7883bf9ebbe259ccf988648c29872d5d2f4",
+      "width": 1460
+    },
+    {
+      "bytes": 1266436,
+      "file": "images/84d16d5288bd66c34701ef78887f7e479a4eee8d699cca1456cd585086119b01.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "Shop_5",
+      "sha256": "84d16d5288bd66c34701ef78887f7e479a4eee8d699cca1456cd585086119b01",
+      "width": 1460
+    },
+    {
+      "bytes": 803703,
+      "file": "images/e3ed6650d20f767c8cc90b3ccdf78c6320bcfc31a96d6aaa9d3d22251c3b20cd.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SpMission_1",
+      "sha256": "e3ed6650d20f767c8cc90b3ccdf78c6320bcfc31a96d6aaa9d3d22251c3b20cd",
+      "width": 1460
+    },
+    {
+      "bytes": 621251,
+      "file": "images/ac00982d62d50945947d475cc4b02c78d2c858348c7729773ead1dafb22748bd.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SpMission_2",
+      "sha256": "ac00982d62d50945947d475cc4b02c78d2c858348c7729773ead1dafb22748bd",
+      "width": 1460
+    },
+    {
+      "bytes": 1375780,
+      "file": "images/f8b86eb1e1cdb8e3f17dc0776cf428c01662b8596b11ced029eab350bb91b3d6.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SpecialQuest_1",
+      "sha256": "f8b86eb1e1cdb8e3f17dc0776cf428c01662b8596b11ced029eab350bb91b3d6",
+      "width": 1460
+    },
+    {
+      "bytes": 884137,
+      "file": "images/0cef008e26309f4c039d42b110b8c3af8581ce0520093078a6190fe23e97da26.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitDetail_1",
+      "sha256": "0cef008e26309f4c039d42b110b8c3af8581ce0520093078a6190fe23e97da26",
+      "width": 1460
+    },
+    {
+      "bytes": 785170,
+      "file": "images/a6911909cc1217b1b932f2ed294fdd86a61bc0dea7e0e504440c56bd7c939eef.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitEnhance_1",
+      "sha256": "a6911909cc1217b1b932f2ed294fdd86a61bc0dea7e0e504440c56bd7c939eef",
+      "width": 1460
+    },
+    {
+      "bytes": 996468,
+      "file": "images/f076ad06bea6e021be937b8c532a6dc40995953c6f6b18678830a17f0c18dfe8.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitEnhance_2",
+      "sha256": "f076ad06bea6e021be937b8c532a6dc40995953c6f6b18678830a17f0c18dfe8",
+      "width": 1460
+    },
+    {
+      "bytes": 1220212,
+      "file": "images/7b51cde6ee39b9227e932d3ef7a18312d3221ea6c3244cf9b15f90c9f1d12df1.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitEnhance_3",
+      "sha256": "7b51cde6ee39b9227e932d3ef7a18312d3221ea6c3244cf9b15f90c9f1d12df1",
+      "width": 1460
+    },
+    {
+      "bytes": 1094486,
+      "file": "images/2bca14895944c1632e58b3de38047f1022e2d4b00ba8e6b5bfd6f4c13718b406.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitEnhance_4",
+      "sha256": "2bca14895944c1632e58b3de38047f1022e2d4b00ba8e6b5bfd6f4c13718b406",
+      "width": 1460
+    },
+    {
+      "bytes": 611900,
+      "file": "images/fc4b94a0735da159df8db5b5302aaddc07c8f00eb819a95550415c6c4f68be88.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitList_1",
+      "sha256": "fc4b94a0735da159df8db5b5302aaddc07c8f00eb819a95550415c6c4f68be88",
+      "width": 1460
+    },
+    {
+      "bytes": 1093219,
+      "file": "images/f0640782918256ab79a88a0bc8fa273096e60f1eaf3870f02c2eb869bcc0a8fb.png",
+      "height": 736,
+      "kind": "texture",
+      "name": "SubunitPresent_1",
+      "sha256": "f0640782918256ab79a88a0bc8fa273096e60f1eaf3870f02c2eb869bcc0a8fb",
       "width": 1460
     },
     {
