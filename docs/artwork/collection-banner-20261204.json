@@ -1,0 +1,49 @@
+{
+  "id": 10200,
+  "jp": [
+    "収集活動",
+    "強化素材"
+  ],
+  "ko": [
+    "수집 활동",
+    "강화 소재"
+  ],
+  "source_sha256": "9893a52d2e7bd280fcfdde9d818ca9d70334eb10c91a22c77b4db6f39819744e",
+  "generated_sha256": "221cdd351b95def4b276bbb68b00109b1ceda89b03e07a52b796f6b33cf72d03",
+  "generated_content_box": [
+    0,
+    140,
+    2170,
+    585
+  ],
+  "allowed_edit_rects": [
+    [
+      212,
+      20,
+      404,
+      71
+    ],
+    [
+      164,
+      69,
+      450,
+      147
+    ]
+  ],
+  "outside_edit_region_changed_pixels": 0,
+  "original_alpha_unchanged": true,
+  "entry": {
+    "kind": "texture",
+    "name": "sms1000",
+    "width": 820,
+    "height": 168,
+    "file": "images/a9c2dbf6c04cdd48e6f376a8df9c24c81fd8df72d3886f0ce4726b61848031a8.png",
+    "sha256": "a9c2dbf6c04cdd48e6f376a8df9c24c81fd8df72d3886f0ce4726b61848031a8",
+    "bytes": 169924
+  },
+  "method": "Built-in image_gen followed by text-region-only deterministic compositing",
+  "native_status": "NOT_RUN",
+  "visual_status": "PASS",
+  "publication": "NOT_PERFORMED",
+  "visual_review": "Codex directly compared original and final at 820x168; Korean wording, outlines, frame, art and alpha checked."
+}
