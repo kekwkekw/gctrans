@@ -1,4 +1,13 @@
-# GCMod 7.4.0 핵심 UI·플레이 안내 후보
+# GCMod 7.4.0 — 핵심 UI·플레이 안내
+
+기존 7.3.2와 7.2.1에서 `GCMod-7.4.0-ko-update.zip` 하나로 직접 업데이트할 수 있다.
+최신 DLL과 전체 runtime 번역 데이터를 포함하며 중간 버전은 필요하지 않다.
+신규 설치나 로더·Utility·한국어 폰트가 없는 환경에는 전체 설치본을 사용한다.
+
+게임 종료 후 기존 GCMod 폴더와 cfg를 외부에 백업하고, ZIP의
+`BepInEx/plugins/GCMod/` 내용을 같은 위치에 덮어쓴다. **기존 cfg는 보존한다.**
+cfg가 없을 때만 기본 cfg를 복사한다. 기존 CDN/offline·사용자 경로도 유지된다.
+확장 이미지에는 새 DLL이 필요하며 DLL은 번역 데이터 자동 갱신 대상이 아니다.
 
 핵심 UI 19개와 수집 활동 배너 1개, 일반 플레이 안내 82개, 현재/예정 이벤트 안내 7개를
 반영했다. `Text_Do`, `Text_I`는 실제 30×30 Sprite로 보정했다. Novel·Names·Master·UI
@@ -18,6 +27,17 @@ worker 4개·대기 128개·압축 메모리 16MiB·디코드 RGBA 추정 64MiB�
 확인했다. 전체 89개 안내와 핵심 연출 19개를 전수 실기한 결과는 아니다.
 [상세 검증 범위](IMAGE_LOADER_74_VALIDATION_KO.md)를 따른다.
 
-현재는 검토 가능한 로컬 브랜치·패키지 후보이며 main/CDN/릴리스에 게시하지 않았다.
-공개 전 시험은 `CDN=offline`과 후보 번역 경로로 수행한다. 기존 main 자동 갱신은 이
-후보 인덱스를 제공하지 않는다. 실제 게임 시험 후 기존 DLL과 사용자 설정 전체를 복원했다.
+공식 7.3.2 full ZIP을 파일별 검증한 격리 설치본에서 기본 cfg와 BOM·CRLF·offline·
+사용자 키가 있는 cfg 두 경우를 검사했다. 최신 runtime 전체 적용, cfg bytes와 기존
+로더·Utility·폰트 보존, 원래 파일 집합·bytes로 롤백을 확인했다. 7.2.1 직접 업데이트도
+같은 방식으로 검증했다. 파일 설치 검사는 게임 실행 검사와 구분한다.
+[7.3.2 직접 업데이트 영수증](validation/upgrade-7.3.2-to-7.4.0.json)을 제공한다.
+
+공식 CDN은 `https://raw.githubusercontent.com/kekwkekw/gctrans/main`이다. 기존 7.3.2
+DLL도 v1 핵심 목록 199개를 계속 읽지만, 확장 안내를 사용하려면 7.4.0 DLL을 설치해야 한다.
+이전 offline 시험용 설정을 사용했다면 자동 갱신을 위해 CDN과 사용자 경로를 확인한다.
+실제 게임 시험 후 기존 DLL과 사용자 설정 전체를 복원했으며 영구 설치는 수행하지 않았다.
+
+full·update·소스/고지 ZIP, 설치 안내와 파일 SHA는
+[7.4.0 릴리스](https://github.com/kekwkekw/gctrans/releases/tag/v7.4.0)에서 제공한다.
+공식 배포 파일 구성과 최종 검증 결과는 릴리스의 `release-verification.json`을 따른다.
