@@ -1,0 +1,541 @@
+{
+  "date": "2026-12-04",
+  "scope": "19 common play state and animation glyphs",
+  "mapping_status": "198-entry v1 catalog assembled and validated",
+  "native_status": "All 19 exact keys decoded during prefetch; source Sprite rects verified; actual event triggers not all reached",
+  "publication": "NOT_PERFORMED",
+  "entries": [
+    {
+      "id": 11849,
+      "name": "TextBossEncount",
+      "jp": "フロアボス出現！",
+      "ko": "층 보스 출현!",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextBossEncount",
+        "width": 739,
+        "height": 99,
+        "file": "images/ba49d055b73150f2f12df635c953d1359ede0175e6ef8e3db75da852ab010432.png",
+        "sha256": "ba49d055b73150f2f12df635c953d1359ede0175e6ef8e3db75da852ab010432",
+        "bytes": 22778
+      },
+      "source_asset": "sprite_atlas/scene_dungeon_sprite_atlas.dmm",
+      "source_sprite_path_id": "-8234559905344549521",
+      "source_png_sha256": "5cb1d6b7510fb9316fbe319070e459426d055dcec1f308b0aa4d362f3931f251",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 739.0,
+        "height": 99.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11863,
+      "name": "TextEnemyEncount",
+      "jp": "死の芸術が出現！",
+      "ko": "죽음의 예술 출현!",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextEnemyEncount",
+        "width": 742,
+        "height": 97,
+        "file": "images/7e703f8d5856efc1bca56e944c3e3bf9b0f9a6fa693f16cc38e7c89826f45322.png",
+        "sha256": "7e703f8d5856efc1bca56e944c3e3bf9b0f9a6fa693f16cc38e7c89826f45322",
+        "bytes": 27687
+      },
+      "source_asset": "sprite_atlas/scene_dungeon_sprite_atlas.dmm",
+      "source_sprite_path_id": "7055313778739317809",
+      "source_png_sha256": "df4aa973c60cd9b00abc0c8e2732a8dc01c23b5c1d8a68dd83d1ae71bc5085d2",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 742.0,
+        "height": 97.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11864,
+      "name": "TextEventQuest",
+      "jp": "イベント",
+      "ko": "이벤트",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextEventQuest",
+        "width": 136,
+        "height": 60,
+        "file": "images/f1358b4285ec552e4bee4556fdd8784dc46cc57ef8af8da2ad72a97ee8dd5a6f.png",
+        "sha256": "f1358b4285ec552e4bee4556fdd8784dc46cc57ef8af8da2ad72a97ee8dd5a6f",
+        "bytes": 9463
+      },
+      "source_asset": "sprite_atlas/quest_sprite_atlas.dmm",
+      "source_sprite_path_id": "6741761727775828588",
+      "source_png_sha256": "b75ee2b38674eae3116b272701bedf2afa55080cea60401d4f0e929d7f90cb6c",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 136.0,
+        "height": 60.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11919,
+      "name": "TextItemGetEffect",
+      "jp": "アイテム発見！",
+      "ko": "아이템 발견!",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextItemGetEffect",
+        "width": 617,
+        "height": 97,
+        "file": "images/50140534baa0436884f25b8c0faff767e60fe5c2a99af1d06e07476b6c57d57c.png",
+        "sha256": "50140534baa0436884f25b8c0faff767e60fe5c2a99af1d06e07476b6c57d57c",
+        "bytes": 20686
+      },
+      "source_asset": "sprite_atlas/scene_dungeon_sprite_atlas.dmm",
+      "source_sprite_path_id": "-700797995895822712",
+      "source_png_sha256": "cac5aebd2345e406b13c2102817e8ab1dde1521718a6a23940600df1f2db8f18",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 617.0,
+        "height": 97.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11920,
+      "name": "TextLevelUp",
+      "jp": "親愛度UP!",
+      "ko": "신애도 UP!",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextLevelUp",
+        "width": 476,
+        "height": 48,
+        "file": "images/922eae494436ba8688a08071686dc808e901882af2b866a2b4939f97605931e9.png",
+        "sha256": "922eae494436ba8688a08071686dc808e901882af2b866a2b4939f97605931e9",
+        "bytes": 32924
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "-8618891905532672746",
+      "source_png_sha256": "6fbea37acd240ffb9dca02e5942cb2f168f6fc6f8da461d01e2df5dbb2e11858",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 476.0,
+        "height": 48.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11921,
+      "name": "TextMainQuest",
+      "jp": "メインクエスト",
+      "ko": "메인 퀘스트",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextMainQuest",
+        "width": 244,
+        "height": 60,
+        "file": "images/09013d3dfdfbed7f892bb349521a45d067a11c780437ddb6aaeb4879dacb56ad.png",
+        "sha256": "09013d3dfdfbed7f892bb349521a45d067a11c780437ddb6aaeb4879dacb56ad",
+        "bytes": 18288
+      },
+      "source_asset": "sprite_atlas/quest_sprite_atlas.dmm",
+      "source_sprite_path_id": "4274173816467127606",
+      "source_png_sha256": "70e9844f5085b31262ecc41e22f0653ffb542c1b082627d50c2dac5eba583ed4",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 244.0,
+        "height": 60.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11926,
+      "name": "TextSkip",
+      "jp": "スキップ完了",
+      "ko": "스킵 완료",
+      "entry": {
+        "kind": "sprite",
+        "name": "TextSkip",
+        "width": 444,
+        "height": 72,
+        "file": "images/7b9a10b46679a051c713f37d1fc933c7e62e43ccbf37fb7eadef908c6cb2425f.png",
+        "sha256": "7b9a10b46679a051c713f37d1fc933c7e62e43ccbf37fb7eadef908c6cb2425f",
+        "bytes": 33492
+      },
+      "source_asset": "sprite_atlas/result_sprite_atlas.dmm",
+      "source_sprite_path_id": "2316183617231601394",
+      "source_png_sha256": "fc2b99ae4ad21bc5e832cf1dc73a2d606a1c235afd6423ec76463fc392315485",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 444.0,
+        "height": 72.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11928,
+      "name": "Text_Do",
+      "jp": "度",
+      "ko": "도",
+      "entry": {
+        "kind": "sprite",
+        "name": "Text_Do",
+        "width": 30,
+        "height": 30,
+        "file": "images/efb725fb46dfdb6f4f01c23a97f3edbe14552c0907d954eb636a874cd6dfa42d.png",
+        "sha256": "efb725fb46dfdb6f4f01c23a97f3edbe14552c0907d954eb636a874cd6dfa42d",
+        "bytes": 1315
+      },
+      "source_asset": "sprite_atlas/event_raid_sprite_atlas.dmm",
+      "source_sprite_path_id": "7969834431573820517",
+      "source_png_sha256": "552d9db901c0585b367f5f6af40d484db4fc5ffad8a584560001468802f6c41e",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 30.0,
+        "height": 30.0
+      },
+      "corrected_primary_export_kind": true,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11929,
+      "name": "Text_Gen",
+      "jp": "減",
+      "ko": "감",
+      "entry": {
+        "kind": "sprite",
+        "name": "Text_Gen",
+        "width": 30,
+        "height": 30,
+        "file": "images/d1fa29a64a266d1c33664ba5d7281a53c512ad8932d5dad23e5d26a6a67c1413.png",
+        "sha256": "d1fa29a64a266d1c33664ba5d7281a53c512ad8932d5dad23e5d26a6a67c1413",
+        "bytes": 1933
+      },
+      "source_asset": "sprite_atlas/event_raid_sprite_atlas.dmm",
+      "source_sprite_path_id": "-6370543022806602261",
+      "source_png_sha256": "1b8c50a5d0027938ecd0c4b3dc9ea052671ecf44dea30b03dad4512ae41919e6",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 30.0,
+        "height": 30.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11930,
+      "name": "Text_I",
+      "jp": "威",
+      "ko": "협",
+      "entry": {
+        "kind": "sprite",
+        "name": "Text_I",
+        "width": 30,
+        "height": 30,
+        "file": "images/e5a70e17cf91c3aedb0c823bfd1e91b58f5fac46bf1adac2a98f7d032353c6c2.png",
+        "sha256": "e5a70e17cf91c3aedb0c823bfd1e91b58f5fac46bf1adac2a98f7d032353c6c2",
+        "bytes": 1797
+      },
+      "source_asset": "sprite_atlas/event_raid_sprite_atlas.dmm",
+      "source_sprite_path_id": "-2801693275375956229",
+      "source_png_sha256": "b92adc29bde5e409a128459fece1319ff700f3718cacf16f570f7e0ee79f8475",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 30.0,
+        "height": 30.0
+      },
+      "corrected_primary_export_kind": true,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11931,
+      "name": "Text_Kyou",
+      "jp": "脅",
+      "ko": "위",
+      "entry": {
+        "kind": "sprite",
+        "name": "Text_Kyou",
+        "width": 30,
+        "height": 30,
+        "file": "images/ef5f92cb6b13d12d6a802659ff44cc96a824c083f98170866e86bcb5c9bb8e56.png",
+        "sha256": "ef5f92cb6b13d12d6a802659ff44cc96a824c083f98170866e86bcb5c9bb8e56",
+        "bytes": 1922
+      },
+      "source_asset": "sprite_atlas/event_raid_sprite_atlas.dmm",
+      "source_sprite_path_id": "-7352296745968560397",
+      "source_png_sha256": "bd9ce97f9999a6f666aadc630a6d9a6f6d316e487aa1e5dbf63c3a3ae4e5822c",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 30.0,
+        "height": 30.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11932,
+      "name": "Text_Shou",
+      "jp": "少",
+      "ko": "소",
+      "entry": {
+        "kind": "sprite",
+        "name": "Text_Shou",
+        "width": 30,
+        "height": 30,
+        "file": "images/dc8144d9b17f8fec83b37fa792845c008a02f93735dbaf7fcf95b793142f83f9.png",
+        "sha256": "dc8144d9b17f8fec83b37fa792845c008a02f93735dbaf7fcf95b793142f83f9",
+        "bytes": 1793
+      },
+      "source_asset": "sprite_atlas/event_raid_sprite_atlas.dmm",
+      "source_sprite_path_id": "-1728112849275447279",
+      "source_png_sha256": "145268fb736be6113362677edc4daa7c315857648976cfca48ae5eca27a62449",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 30.0,
+        "height": 30.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11953,
+      "name": "effectTextPinkSmall_Ai",
+      "jp": "愛",
+      "ko": "애",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPinkSmall_Ai",
+        "width": 48,
+        "height": 48,
+        "file": "images/9ce540ab673f5960a294a871e50f1c0f2d98795ea4f6d039b63098d076a8fb5a.png",
+        "sha256": "9ce540ab673f5960a294a871e50f1c0f2d98795ea4f6d039b63098d076a8fb5a",
+        "bytes": 4816
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "-3564123157182792842",
+      "source_png_sha256": "e24103819b8cb06e50bf5da831df84b723298df5dab62a215524d71eb784ae7f",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 48.0,
+        "height": 48.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11954,
+      "name": "effectTextPinkSmall_Do",
+      "jp": "度",
+      "ko": "도",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPinkSmall_Do",
+        "width": 48,
+        "height": 48,
+        "file": "images/576f4b8487b82e3b179e95767b4ebae699625e7a80ef8ef594934c714fce3930.png",
+        "sha256": "576f4b8487b82e3b179e95767b4ebae699625e7a80ef8ef594934c714fce3930",
+        "bytes": 4167
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "5746737854547838856",
+      "source_png_sha256": "f708e6e631c328cff87eb4785564f02188bef03293b06a78a56cb653b8e78d19",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 48.0,
+        "height": 48.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11957,
+      "name": "effectTextPinkSmall_Shin",
+      "jp": "信",
+      "ko": "신",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPinkSmall_Shin",
+        "width": 48,
+        "height": 48,
+        "file": "images/8c0b15a413dc5ddd6cd23bd6a57debdce3868e6da5317eac67419498e8347d49.png",
+        "sha256": "8c0b15a413dc5ddd6cd23bd6a57debdce3868e6da5317eac67419498e8347d49",
+        "bytes": 4644
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "-3937044278132529183",
+      "source_png_sha256": "165552762bb5f5a7764738136eb1f98d7a74b87a6d598595c56ea166a80eebf0",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 48.0,
+        "height": 48.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11959,
+      "name": "effectTextPink_Ai",
+      "jp": "愛",
+      "ko": "애",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPink_Ai",
+        "width": 154,
+        "height": 159,
+        "file": "images/c9489f25c4a2e36d8278787b886f2b2ba1546df928a49b62a73c2b0954c3443e.png",
+        "sha256": "c9489f25c4a2e36d8278787b886f2b2ba1546df928a49b62a73c2b0954c3443e",
+        "bytes": 30210
+      },
+      "source_asset": "sprite_atlas/scene_unit.dmm",
+      "source_sprite_path_id": "8317151406719026569",
+      "source_png_sha256": "9bd1039d842a184fe685d29d4d6e8a3f7c5f5b1ec9c97b010e4f3d09763d9976",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 154.0,
+        "height": 159.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11960,
+      "name": "effectTextPink_Ai",
+      "jp": "愛",
+      "ko": "애",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPink_Ai",
+        "width": 108,
+        "height": 112,
+        "file": "images/15abda322fccce6312279bedd16e52deb9e2cbc5b59f51c913a78312200c9829.png",
+        "sha256": "15abda322fccce6312279bedd16e52deb9e2cbc5b59f51c913a78312200c9829",
+        "bytes": 21634
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "3854242321563099118",
+      "source_png_sha256": "6d77cbfa0f1df9132087be833a9292f7e019271ac9ed6b4f0ecc957255bbb103",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 108.0,
+        "height": 112.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11965,
+      "name": "effectTextPink_Shin",
+      "jp": "信",
+      "ko": "신",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPink_Shin",
+        "width": 162,
+        "height": 159,
+        "file": "images/337c7f9b7898a3879fd7c61d8881158f1a6a796bdd2c7a898fd03b07700a0281.png",
+        "sha256": "337c7f9b7898a3879fd7c61d8881158f1a6a796bdd2c7a898fd03b07700a0281",
+        "bytes": 21568
+      },
+      "source_asset": "sprite_atlas/scene_unit.dmm",
+      "source_sprite_path_id": "-8787830468743138179",
+      "source_png_sha256": "8979d3f89423a14a71e6a096aa20e59ba3ad7c2a6f4045f09acdc02b7c7d5a87",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 162.0,
+        "height": 159.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    },
+    {
+      "id": 11966,
+      "name": "effectTextPink_Shin",
+      "jp": "信",
+      "ko": "신",
+      "entry": {
+        "kind": "sprite",
+        "name": "effectTextPink_Shin",
+        "width": 108,
+        "height": 112,
+        "file": "images/6e10ff8fba880b13e3147d2f49b224a273344cfdb4026b6325cb136016385a8f.png",
+        "sha256": "6e10ff8fba880b13e3147d2f49b224a273344cfdb4026b6325cb136016385a8f",
+        "bytes": 20106
+      },
+      "source_asset": "sprite_atlas/scene_unit_sprite_atlas.dmm",
+      "source_sprite_path_id": "723839880682037730",
+      "source_png_sha256": "f9246fe79bcf241984c86b13561e1537df3f8ca8cf275e581e19bb52949db711",
+      "original_sprite_rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 108.0,
+        "height": 112.0
+      },
+      "corrected_primary_export_kind": false,
+      "generation": "Reused existing reviewed pixels; no regeneration",
+      "native_status": "PREFETCH_DECODE_PASS; actual event trigger not reached in final help-only navigation",
+      "publication": "NOT_PERFORMED"
+    }
+  ]
+}

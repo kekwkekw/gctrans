@@ -20,6 +20,9 @@ public class Manifest
 	[JsonPropertyName("images")]
 	public string Images { get; set; }
 
+	[JsonPropertyName("image_index")]
+	public string ImageIndex { get; set; }
+
 	[JsonPropertyName("novels")]
 	public Dictionary<string, string> Novels { get; set; }
 }

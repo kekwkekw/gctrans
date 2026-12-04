@@ -57,7 +57,7 @@ public static class ImageCache
         catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException) { return false; }
     }
 
-    private static async Task<byte[]> Download(HttpClient client, string url, int maxBytes, CancellationToken token)
+    internal static async Task<byte[]> Download(HttpClient client, string url, int maxBytes, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
@@ -78,7 +78,7 @@ public static class ImageCache
         return output.ToArray();
     }
 
-    private static async Task Save(string path, byte[] bytes, CancellationToken token)
+    internal static async Task Save(string path, byte[] bytes, CancellationToken token)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

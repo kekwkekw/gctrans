@@ -1,0 +1,34 @@
+{
+  "schema": "gc-direct-upgrade-verification-v1",
+  "status": "PASS",
+  "date": "2026-12-04",
+  "from_version": "7.3.2",
+  "to_version": "7.4.0",
+  "official_baseline_sha256": "71f6178e78de4a6747da3c8c692dceb9a2d6d539ffb6fa517c11c028340a4cce",
+  "update_sha256": "ca526c71f2e16fd3ddd766b41e844bc1ccc7364c08e0507a3946afa16ed61b92",
+  "baseline_files": 2384,
+  "profiles": [
+    {
+      "profile": "default",
+      "install": "PASS",
+      "full_current_runtime_payload": "PASS",
+      "config_bytes_preserved": true,
+      "dependencies_preserved": 226,
+      "all_unmodified_original_files_preserved": 259,
+      "changed_files": 158,
+      "rollback": "PASS: exact file membership and bytes restored"
+    },
+    {
+      "profile": "custom-bom-crlf-offline",
+      "install": "PASS",
+      "full_current_runtime_payload": "PASS",
+      "config_bytes_preserved": true,
+      "dependencies_preserved": 226,
+      "all_unmodified_original_files_preserved": 259,
+      "changed_files": 158,
+      "rollback": "PASS: exact file membership and bytes restored"
+    }
+  ],
+  "intermediate_versions_required": false,
+  "scope": "File installation and rollback in isolated fixtures. Game execution is recorded separately in IMAGE_LOADER_74_VALIDATION_KO.md."
+}

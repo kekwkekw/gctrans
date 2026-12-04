@@ -1,4 +1,4 @@
-"""Rebuild GCMod 7.3.2 full/source bundles from verified baseline dependencies.
+"""Build GCMod full/source bundles from verified baseline dependencies.
 
 The update ZIP is produced by tools/gcmod_release.py. Loader, Utility, font,
 and dependency sources are reused byte-for-byte from the verified baseline.
@@ -6,11 +6,12 @@ Notices are selected strictly by the current component allowlist.
 """
 import argparse,hashlib,json,zipfile
 from pathlib import Path,PurePosixPath
+from image_data import collect_image_files
+from legacy_semantic import compute as semantic_hash
 
-VERSION='7.3.2'
+VERSION='7.4.0'
 BASE_FULL='44a496317f8d4a1fb51b505e07fc7a2ab4f26a7e7f1e83e20c40b75145ad06cc'
 BASE_SOURCES='a07dc14c6f10101db4932a52d9f75ab72ec8d36ea09c635bc3e4d0bdb674e277'
-GCMOD_DLL_SHA='37402bf49a4d34821d1b7278148066f09fe6582504f3e7654454fe13102aeaf7'
 P='BepInEx/plugins/GCMod/'
 DEPS={P+'Utility.dll':'a842b1c9393285e687379101081d6a43a076da5f3440c754b2a56c0fe1bcf4f0',
       P+'fonts/RHR_Medium_GFSAFE_ADH.bundle':'b2087a14149d7d2de92c675e0ce6c04c722fcb53f227c5427e288d00eacffe80'}
@@ -57,6 +58,13 @@ def verify_notices(files,prefix):
         raise ValueError('UNAPPROVED_DISTRIBUTION_ATTRIBUTION')
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def jb(value):return (json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
+
+def reconstruction_files():
+    # These imports must also work after extracting only sources-notices.zip.
+    root=Path(__file__).resolve().parent
+    return {'build_full_release.py':Path(__file__).read_bytes(),
+            **{name:(root/name).read_bytes() for name in
+               ('image_data.py','legacy_semantic.py','contract_validation.py')}}
 def safe(name):
     p=PurePosixPath(name)
     assert not p.is_absolute() and '..' not in p.parts and '\\' not in name
@@ -74,6 +82,7 @@ def main():
     for name in ['baseline-full','baseline-sources','update','gcmod-source','docs','output']:ap.add_argument('--'+name,type=Path,required=True)
     ap.add_argument('--commit',required=True)
     ap.add_argument('--packaging-commit')
+    ap.add_argument('--dll-sha256',required=True,help='SHA-256 from the tested runtime build receipt')
     ap.add_argument('--update-sha256');a=ap.parse_args()
     assert sha(a.baseline_full.read_bytes())==BASE_FULL
     assert sha(a.baseline_sources.read_bytes())==BASE_SOURCES
@@ -109,13 +118,18 @@ def main():
     assert not any(n.startswith(('BepInEx/interop/','BepInEx/cache/','BepInEx/unity-libs/','GC_Data/')) or
                    n in {'GC.exe','GameAssembly.dll','UnityPlayer.dll'} for n in files)
     assert sorted(n for n in files if n.startswith('BepInEx/plugins/') and n.endswith('.dll'))==[P+'GCMod.dll',P+'Utility.dll']
-    assert sha(files[P+'GCMod.dll'])==GCMOD_DLL_SHA
-    assert len(json.loads(files[P+'translations/ko/ui.json']))==14052
-    assert len(json.loads(files[P+'translations/ko/images.json'])['entries'])==179
-    assert len([n for n in files if n.startswith(P+'translations/ko/novels/')])==1939
+    assert len(a.dll_sha256)==64 and all(c in '0123456789abcdef' for c in a.dll_sha256)
+    assert sha(files[P+'GCMod.dll'])==a.dll_sha256
+    translation_manifest=json.loads(files[P+'translations/ko/manifest.json'])
+    assert semantic_hash(json.loads(files[P+'translations/ko/ui.json']))==translation_manifest['ui']
+    image_prefix=P+'translations/ko/'
+    expected_images=collect_image_files(translation_manifest,lambda n:files[image_prefix+n],files.get(image_prefix+'images.json'))
+    actual_images={n[len(image_prefix):] for n in files if n==image_prefix+'images.json' or n.startswith((image_prefix+'images/',image_prefix+'image-indexes/'))}
+    assert actual_images==expected_images
+    assert {n[len(image_prefix+'novels/'):-5] for n in files if n.startswith(image_prefix+'novels/')}==set(translation_manifest['novels'])
     manifest=dict(schema='gc-public-full-package-v1',kind='public-full',version=VERSION,commit=a.commit,
         packaging_commit=a.packaging_commit,notice_policy='current-component-selection-v1',
-        upgrade_from=['7.2.1'],baseline_full_sha256=BASE_FULL,unchanged_dependencies=DEPS,
+        upgrade_from=['7.2.1','7.3.2'],baseline_full_sha256=BASE_FULL,unchanged_dependencies=DEPS,
         first_run_generates=['BepInEx/interop','BepInEx/unity-libs','BepInEx/cache'],
         files={n:dict(sha256=sha(raw),size=len(raw)) for n,raw in sorted(files.items())})
     files['GCMod-package.json']=jb(manifest)
@@ -125,7 +139,7 @@ def main():
     for name in ['INSTALL_KO.txt','THIRD_PARTY_NOTICES_GCMod.txt','DATA_UPDATES_KO.txt','IMAGE_UPDATES_KO.txt','BUILD_INPUTS.txt']:
         sources[name]=(a.docs/name).read_bytes()
     sources['GCMod-source.zip']=a.gcmod_source.read_bytes()
-    sources['build_full_release.py']=Path(__file__).read_bytes()
+    sources.update(reconstruction_files())
     verify_notices(sources,'licenses/')
     a.output.mkdir(parents=True,exist_ok=True)
     full=a.output/f'GCMod-{VERSION}-ko-full-win-x64.zip';src=a.output/f'GCMod-{VERSION}-sources-notices.zip'

@@ -24,6 +24,10 @@ public sealed class TranslationCache
 
 	private readonly TimeSpan _retryDelay;
 
+	private readonly string _imageCacheRoot;
+
+	public ImagePayloadStore ImageStore { get; private set; }
+
 	private volatile Manifest _manifest;
 
 	private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new ConcurrentDictionary<string, SemaphoreSlim>();
@@ -50,18 +54,27 @@ public sealed class TranslationCache
 			LoadAsync("ui", cancellationToken: token),
 			LoadAsync<Dictionary<string, Dictionary<string, Dictionary<string, string>>>>("master", cancellationToken: token))
 			.ConfigureAwait(false);
-		if (Online)
+		string imageRemote = Online ? _cdn + "/translations/" + _language : null;
+		var imageIndex = await ImageIndexCache.PrepareAsync(_client, imageRemote,
+			Path.Combine(_cacheDir, _language), _imageCacheRoot, _manifest?.ImageIndex, token).ConfigureAwait(false);
+		if (imageIndex != null)
+		{
+			ImageStore = new ImagePayloadStore(imageIndex, _client, imageRemote, Path.Combine(_cacheDir, _language), _imageCacheRoot);
+			await ImageStore.PrefetchAsync(token).ConfigureAwait(false);
+		}
+		else if (Online)
 			await ImageCache.PrepareAsync(_client, _cdn + "/translations/" + _language,
 				Path.Combine(_cacheDir, _language), _manifest?.Images, token).ConfigureAwait(false);
 	}
 
-	public TranslationCache(string cdn, string cacheDir, string language, HttpClient client, TimeSpan? retryDelay = null)
+	public TranslationCache(string cdn, string cacheDir, string language, HttpClient client, TimeSpan? retryDelay = null, string imageCacheRoot = null)
 	{
 		_cdn = cdn.TrimEnd('/');
 		_cacheDir = cacheDir;
 		_language = language;
 		_client = client;
 		_retryDelay = retryDelay ?? TimeSpan.FromSeconds(30.0);
+		_imageCacheRoot = imageCacheRoot ?? Path.Combine(cacheDir, ".image-cache-v2", language);
 	}
 
 	public async Task<Manifest> FetchManifestAsync(CancellationToken cancellationToken = default(CancellationToken))
@@ -183,6 +196,7 @@ public sealed class TranslationCache
 			return manifest != null && Hash(manifest.Hash) && Hash(manifest.Names) &&
 				Hash(manifest.Master) && (manifest.Ui == null || Hash(manifest.Ui)) &&
 				(manifest.Images == null || Regex.IsMatch(manifest.Images, "^[0-9a-f]{64}$")) &&
+				(manifest.ImageIndex == null || ImageIndexCache.IsHash(manifest.ImageIndex)) &&
 				manifest.Novels != null && manifest.Novels.All(p =>
 					Regex.IsMatch(p.Key, "^[0-9]{1,16}$") && Hash(p.Value)) &&
 				TranslationHash.Compute(JsonSerializer.Serialize(

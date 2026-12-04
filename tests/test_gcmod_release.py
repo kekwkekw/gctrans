@@ -5,12 +5,26 @@ import unittest
 from unittest.mock import patch
 import zipfile
 import hashlib
+import os
+import subprocess
+import sys
 from translation_update_fixture import fixture
 import gcmod_release as release
 import assemble_release as full_release
 
 
 class DistributionNoticeTests(unittest.TestCase):
+    def test_source_reconstruction_cli_runs_without_checkout_on_pythonpath(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            for name,raw in full_release.reconstruction_files().items():
+                (root/name).write_bytes(raw)
+            env=dict(os.environ);env.pop('PYTHONPATH',None)
+            result=subprocess.run([sys.executable,'-E',str(root/'build_full_release.py'),'--help'],
+                                  cwd=root,env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('--baseline-full',result.stdout)
+
     def notices(self,prefix):
         files={prefix+name:b'dependency notice' for name in full_release.NOTICE_NAMES}
         files[prefix+'GCMod-upstream-MIT.txt']=(Path(__file__).resolve().parents[1]/'THIRD_PARTY_LICENSES/GCMod-upstream-LICENSE').read_bytes()

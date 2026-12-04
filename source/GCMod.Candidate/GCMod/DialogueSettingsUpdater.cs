@@ -7,5 +7,9 @@ namespace GCMod;
 // This component deliberately has no keyboard/input handling.
 public sealed class DialogueSettingsUpdater : MonoBehaviour
 {
-    private void Update() => DialogueSettings.Tick();
+    private void Update()
+    {
+        DialogueSettings.Tick();
+        GCMod.Patches.ImagePatch.Tick();
+    }
 }
