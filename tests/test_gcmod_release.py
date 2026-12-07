@@ -198,6 +198,19 @@ class ReleaseTests(unittest.TestCase):
             release.rollback(self.game,self.backup)
         self.assertFalse((self.game/release.PLUGIN/'Utility.dll').exists())
 
+    def test_public_font_update_replaces_font_without_utility_and_rolls_back(self):
+        new_font=self.root/'new-font.bundle';new_font.write_bytes(b'rebuilt font bundle')
+        archive=self.root/'font-update.zip';release.pack(self.root,archive,font=new_font,public_font_update=True)
+        receipt,files=release.verify_archive(archive)
+        self.assertEqual(receipt['kind'],'public-font-update')
+        self.assertIn(release.PLUGIN+'fonts/RHR_Medium_GFSAFE_ADH.bundle',files)
+        self.assertNotIn(release.PLUGIN+'Utility.dll',files)
+        with patch.object(release,'game_closed'):
+            release.install(archive,self.game,self.backup)
+            self.assertEqual((self.game/release.PLUGIN/'fonts/RHR_Medium_GFSAFE_ADH.bundle').read_bytes(),b'rebuilt font bundle')
+            release.rollback(self.game,self.backup)
+        self.assertEqual((self.game/release.PLUGIN/'fonts/RHR_Medium_GFSAFE_ADH.bundle').read_bytes(),b'local dependency')
+
     def test_profile_install_failure_restores_original_config(self):
         target=self.game/release.CFG;target.parent.mkdir(parents=True,exist_ok=True)
         old=b'# original\n[General]\nFrameRate = 144\n';target.write_bytes(old)

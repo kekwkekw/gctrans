@@ -9,9 +9,9 @@ from pathlib import Path,PurePosixPath
 from image_data import collect_image_files
 from legacy_semantic import compute as semantic_hash
 
-VERSION='7.4.0'
-BASE_FULL='44a496317f8d4a1fb51b505e07fc7a2ab4f26a7e7f1e83e20c40b75145ad06cc'
-BASE_SOURCES='a07dc14c6f10101db4932a52d9f75ab72ec8d36ea09c635bc3e4d0bdb674e277'
+VERSION='7.4.1'
+BASE_FULL='89510738229e765c2b465cdb7ca1bc400100bdc4ffc86334756bdc1e98d1a3f8'
+BASE_SOURCES='d61954b49ecdfb2644258db64aecf8ea90e7668486908efb2e2a133fed976f38'
 P='BepInEx/plugins/GCMod/'
 DEPS={P+'Utility.dll':'a842b1c9393285e687379101081d6a43a076da5f3440c754b2a56c0fe1bcf4f0',
       P+'fonts/RHR_Medium_GFSAFE_ADH.bundle':'b2087a14149d7d2de92c675e0ce6c04c722fcb53f227c5427e288d00eacffe80'}
@@ -83,7 +83,9 @@ def main():
     ap.add_argument('--commit',required=True)
     ap.add_argument('--packaging-commit')
     ap.add_argument('--dll-sha256',required=True,help='SHA-256 from the tested runtime build receipt')
-    ap.add_argument('--update-sha256');a=ap.parse_args()
+    ap.add_argument('--update-sha256')
+    ap.add_argument('--font',type=Path,help='Optional verified replacement RHR_Medium_GFSAFE_ADH.bundle')
+    ap.add_argument('--font-sha256',help='Expected SHA-256 when supplying --font');a=ap.parse_args()
     assert sha(a.baseline_full.read_bytes())==BASE_FULL
     assert sha(a.baseline_sources.read_bytes())==BASE_SOURCES
     update_sha=sha(a.update.read_bytes())
@@ -101,13 +103,21 @@ def main():
             if name.startswith(('BepInEx/core/','dotnet/')) or approved_notice(name,'GCMod-licenses/') or name in BOOT or name in DEPS:
                 files[name]=raw;baseline_hashes[name]=sha(raw)
     for name,digest in DEPS.items():assert sha(files[name])==digest
+    effective_deps=dict(DEPS)
+    font_key=P+'fonts/RHR_Medium_GFSAFE_ADH.bundle'
+    if a.font:
+        font_raw=a.font.read_bytes();font_digest=sha(font_raw)
+        if a.font_sha256:assert font_digest==a.font_sha256
+        files[font_key]=font_raw;baseline_hashes[font_key]=font_digest;effective_deps[font_key]=font_digest
     with zipfile.ZipFile(a.update) as z:
-        update=json.loads(z.read('package.json'));assert update['kind']=='public-update'
+        update=json.loads(z.read('package.json'));assert update['kind'] in ('public-update','public-font-update')
         assert set(z.namelist())==set(update['files'])|{'package.json'}
         for name,row in update['files'].items():
             safe(name);raw=z.read(name);assert len(raw)==row['size'] and sha(raw)==row['sha256']
             if name=='README_KO.txt':continue
             assert name.startswith('BepInEx/') or name=='GCMod-upstream-LICENSE'
+            if name==font_key:
+                assert a.font and sha(raw)==effective_deps[font_key]
             files[name]=raw
     install=(a.docs/'INSTALL_KO.txt').read_bytes()
     files['INSTALL_KO.txt']=install;files['README_GCMod_KO.txt']=install
@@ -129,7 +139,7 @@ def main():
     assert {n[len(image_prefix+'novels/'):-5] for n in files if n.startswith(image_prefix+'novels/')}==set(translation_manifest['novels'])
     manifest=dict(schema='gc-public-full-package-v1',kind='public-full',version=VERSION,commit=a.commit,
         packaging_commit=a.packaging_commit,notice_policy='current-component-selection-v1',
-        upgrade_from=['7.2.1','7.3.2'],baseline_full_sha256=BASE_FULL,unchanged_dependencies=DEPS,
+        upgrade_from=['7.2.1','7.3.2','7.4.0'],baseline_full_sha256=BASE_FULL,unchanged_dependencies=effective_deps,
         first_run_generates=['BepInEx/interop','BepInEx/unity-libs','BepInEx/cache'],
         files={n:dict(sha256=sha(raw),size=len(raw)) for n,raw in sorted(files.items())})
     files['GCMod-package.json']=jb(manifest)
@@ -145,7 +155,7 @@ def main():
     full=a.output/f'GCMod-{VERSION}-ko-full-win-x64.zip';src=a.output/f'GCMod-{VERSION}-sources-notices.zip'
     archive(full,files);archive(src,sources)
     report=dict(status='PASS',version=VERSION,source_commit=a.commit,packaging_commit=a.packaging_commit,full_files=len(files),
-        unchanged_dependency_and_notice_files=len(baseline_hashes),direct_upgrade_from='7.2.1',
+        unchanged_dependency_and_notice_files=len(baseline_hashes),direct_upgrade_from='7.4.0',
         baseline_full_sha256=BASE_FULL,update_sha256=update_sha,
         full=dict(name=full.name,size=full.stat().st_size,sha256=sha(full.read_bytes())),
         sources=dict(name=src.name,size=src.stat().st_size,sha256=sha(src.read_bytes())),

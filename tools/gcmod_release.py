@@ -69,10 +69,12 @@ def allowed(path):
     return bool(re.fullmatch(re.escape(PLUGIN)+r'translations/ko/(?:manifest|master|names|ui)\.json',path) or re.fullmatch(re.escape(PLUGIN)+r'translations/ko/novels/[0-9]+\.json',path))
 
 
-def pack(repo, output, font=None, utility=None):
+def pack(repo, output, font=None, utility=None, public_font_update=False):
     report=verify_repo(repo)
     if output.exists():raise ValueError('NEW_ARCHIVE_PATH_REQUIRED')
-    if bool(font)!=bool(utility):raise ValueError('LOCAL_DEPENDENCIES_REQUIRE_FONT_AND_UTILITY')
+    if public_font_update:
+        if not font or utility:raise ValueError('PUBLIC_FONT_UPDATE_REQUIRES_FONT_ONLY')
+    elif bool(font)!=bool(utility):raise ValueError('LOCAL_DEPENDENCIES_REQUIRE_FONT_AND_UTILITY')
     files={CFG:(repo/'candidate/GCMod.cfg').read_bytes(),PLUGIN+'GCMod.dll':(repo/'candidate/GCMod.dll').read_bytes(),
            UPSTREAM_NOTICE:(repo/'THIRD_PARTY_LICENSES'/UPSTREAM_NOTICE).read_bytes()}
     for p in [*(repo/'translations/ko'/n for n in CORE),*sorted((repo/'translations/ko/novels').glob('*.json'))]:
@@ -83,11 +85,14 @@ def pack(repo, output, font=None, utility=None):
     for path in image_files:
         files[PLUGIN+'translations/ko/'+path]=(repo/'translations/ko'/path).read_bytes()
     if font:
-        files[PLUGIN+'fonts/RHR_Medium_GFSAFE_ADH.bundle']=font.read_bytes();files[PLUGIN+'Utility.dll']=utility.read_bytes()
-    kind='local-complete' if font else 'public-update'
+        files[PLUGIN+'fonts/RHR_Medium_GFSAFE_ADH.bundle']=font.read_bytes()
+    if utility:
+        files[PLUGIN+'Utility.dll']=utility.read_bytes()
+    kind='public-font-update' if public_font_update else ('local-complete' if font else 'public-update')
     files['README_KO.txt']=('GCMod Korean\n게임 종료 후 적용하세요. 신규 기본값: Language=ko / EnabledTables=*\n기본 CDN은 공식 GitHub main입니다. 시작 시 manifest를 확인하고 변경된 번역 데이터를 갱신합니다. offline 설정도 지원합니다. DLL/폰트 변경은 별도 배포본 적용이 필요합니다.\n'
         +'기존 BepInEx IL2CPP 설치가 필요합니다.\n'
-        +('로컬 폰트/Utility를 포함한 개인 설치본입니다. 공개 배포용으로 업로드하지 마세요.\n' if font else
+        +('갱신된 한국어 폰트(RHR_Medium_GFSAFE_ADH.bundle)를 포함한 공개 업데이트입니다. 기존 승인된 Utility.dll이 필요합니다.\n' if public_font_update else
+          '로컬 폰트/Utility를 포함한 개인 설치본입니다. 공개 배포용으로 업로드하지 마세요.\n' if font else
           '공개 업데이트에는 게임/interop/Utility/폰트를 포함하지 않습니다. 기존 승인된 Utility.dll 및 한국어 폰트가 필요합니다.\n')
         +'설치: python tools/gcmod_release.py install --archive <이 ZIP> --game <게임 경로> --backup <새 백업 폴더>\n'
         +'기존 cfg는 그대로 보존하며 cfg가 없을 때만 기본값을 설치합니다. ZIP을 직접 덮어쓸 때도 기존 cfg를 덮어쓰지 마세요.\n'
@@ -109,7 +114,7 @@ def verify_archive(path):
         names=archive.namelist()
         if len(set(names))!=len(names) or sum(i.file_size for i in archive.infolist())>512*1024*1024:raise ValueError('ARCHIVE_MEMBERSHIP_OR_SIZE')
         receipt=json.loads(archive.read('package.json'))
-        if receipt.get('schema') != PACKAGE_SCHEMA or receipt.get('kind') not in ('public-update','local-complete'):raise ValueError('PACKAGE_SCHEMA')
+        if receipt.get('schema') != PACKAGE_SCHEMA or receipt.get('kind') not in ('public-update','public-font-update','local-complete'):raise ValueError('PACKAGE_SCHEMA')
         if set(names)!=set(receipt['files'])|{'package.json'}:raise ValueError('ARCHIVE_MEMBERSHIP')
         if UPSTREAM_NOTICE not in names:
             raise ValueError('PACKAGE_NOTICES')
@@ -122,8 +127,10 @@ def verify_archive(path):
             files[p]=raw
         for p in (CFG,PLUGIN+'GCMod.dll',*(PLUGIN+'translations/ko/'+n for n in CORE)):
             if p not in files:raise ValueError('RUNTIME_FILE_MISSING:'+p)
-        dependencies = {PLUGIN+'Utility.dll', PLUGIN+'fonts/RHR_Medium_GFSAFE_ADH.bundle'}
+        font_rel=PLUGIN+'fonts/RHR_Medium_GFSAFE_ADH.bundle';util_rel=PLUGIN+'Utility.dll'
+        dependencies = {util_rel, font_rel}
         if (receipt['kind']=='public-update' and dependencies.intersection(files)
+            or receipt['kind']=='public-font-update' and (font_rel not in files or util_rel in files)
             or receipt['kind']=='local-complete' and not dependencies.issubset(files)):
             raise ValueError('PACKAGE_DEPENDENCY_KIND')
         if not files[PLUGIN+'GCMod.dll'].startswith(b'MZ'): raise ValueError('RUNTIME_DLL_REQUIRED')
@@ -253,7 +260,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
     q=sub.add_parser('verify');q.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1])
     q=sub.add_parser('build');q.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1]);q.add_argument('--game',type=Path,required=True)
-    q=sub.add_parser('pack');q.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1]);q.add_argument('--output',type=Path,required=True);q.add_argument('--font',type=Path);q.add_argument('--utility',type=Path)
+    q=sub.add_parser('pack');q.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1]);q.add_argument('--output',type=Path,required=True);q.add_argument('--font',type=Path);q.add_argument('--utility',type=Path);q.add_argument('--public-font-update',action='store_true')
     q=sub.add_parser('verify-archive');q.add_argument('--archive',type=Path,required=True)
     q=sub.add_parser('install');q.add_argument('--archive',type=Path,required=True);q.add_argument('--game',type=Path,required=True);q.add_argument('--backup',type=Path,required=True)
     q.add_argument('--apply-korean-profile',action='store_true',help='Reset Translation/Master/Font settings to package defaults; otherwise preserve existing cfg bytes.')
@@ -262,7 +269,7 @@ def main():
     try:
         if a.command=='verify':result=verify_repo(a.repo)
         elif a.command=='build':result=build_runtime(a.repo,a.game)
-        elif a.command=='pack':result=pack(a.repo,a.output,a.font,a.utility)
+        elif a.command=='pack':result=pack(a.repo,a.output,a.font,a.utility,a.public_font_update)
         elif a.command=='verify-archive':receipt,_=verify_archive(a.archive);result={'status':'PASS','kind':receipt['kind'],'files':len(receipt['files'])}
         elif a.command=='install':result=install(a.archive,a.game,a.backup,a.apply_korean_profile)
         else:result=rollback(a.game,a.backup)

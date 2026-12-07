@@ -71,6 +71,11 @@ namespace GCMod.Patches
         public static bool Enabled;
         public static void ApplyTracked() => Enabled = Services.DialogueSettings.ReadabilityEnabled;
     }
+    public static class ImagePatch
+    {
+        public static int Ticks;
+        public static void Tick() => Ticks++;
+    }
 }
 namespace Utility.Notifications
 {

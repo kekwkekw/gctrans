@@ -1,0 +1,38 @@
+{
+  "schema": "gc-direct-upgrade-verification-v1",
+  "status": "PASS",
+  "date": "2026-12-07",
+  "from_version": "7.4.0",
+  "to_version": "7.4.1",
+  "official_baseline_sha256": "89510738229e765c2b465cdb7ca1bc400100bdc4ffc86334756bdc1e98d1a3f8",
+  "update_sha256": "962950734cf4a55d4b2b85c103f9dbcfb3ecff497ef055fab2620b21d8bba3f7",
+  "baseline_files": 2532,
+  "profiles": [
+    {
+      "profile": "default",
+      "install": "PASS",
+      "full_current_runtime_payload": "PASS",
+      "font_bundle_updated": true,
+      "font_bundle_sha256": "402a0b490a838d2ce4515f096b70884ef44eb72df8c01d2343824fa4798915cc",
+      "config_bytes_preserved": true,
+      "dependencies_preserved": 225,
+      "all_unmodified_original_files_preserved": 2529,
+      "changed_files": 4,
+      "rollback": "PASS: exact file membership and bytes restored"
+    },
+    {
+      "profile": "custom-bom-crlf-offline",
+      "install": "PASS",
+      "full_current_runtime_payload": "PASS",
+      "font_bundle_updated": true,
+      "font_bundle_sha256": "402a0b490a838d2ce4515f096b70884ef44eb72df8c01d2343824fa4798915cc",
+      "config_bytes_preserved": true,
+      "dependencies_preserved": 225,
+      "all_unmodified_original_files_preserved": 2529,
+      "changed_files": 4,
+      "rollback": "PASS: exact file membership and bytes restored"
+    }
+  ],
+  "intermediate_versions_required": false,
+  "scope": "File installation, font bundle replacement, config preservation and rollback in isolated fixtures. Live game execution is separate."
+}

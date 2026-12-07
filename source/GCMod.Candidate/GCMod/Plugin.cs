@@ -18,7 +18,7 @@ using Utility.Notifications;
 
 namespace GCMod;
 
-[BepInPlugin("GCMod", "GCMod", "7.4.0")]
+[BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BasePlugin
 {
 	private const int HttpTimeoutSeconds = 30;
@@ -55,7 +55,7 @@ public class Plugin : BasePlugin
 		{
 			Toast.Initialize();
 			ConfigFile = ((BasePlugin)this).Config;
-		Log.LogInfo("GCMod Korean 7.4.0");
+			Log.LogInfo("GCMod Korean " + MyPluginInfo.PLUGIN_VERSION);
 			GCMod.Config.Initialize();
 			DialogueSettings.Initialize();
 			Log.LogInfo("[SettingsUI] Integrated build16 (settings UI and battle labels)");
