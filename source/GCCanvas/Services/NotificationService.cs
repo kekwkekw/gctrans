@@ -16,6 +16,46 @@ internal static class NotificationService
     private static TextMeshProUGUI _label;
     private static float _until;
     private static bool _hidden, _failed;
+    private static bool? _language;
+    private static bool _showingLanguage;
+    private static Image _key;
+    private static Sprite _frame, _keycap;
+    private static float _nextSkinLookup;
+
+    // Resolve the game's shared dialog and button art lazily. Never clone the
+    // dialog's controls or take ownership of assets from the active scene.
+    private static void BindLanguageSkin()
+    {
+        if ((_frame == null || _keycap == null) && Time.unscaledTime >= _nextSkinLookup)
+        {
+            _nextSkinLookup = Time.unscaledTime + 10f;
+            try
+            {
+                foreach (var sprite in Resources.FindObjectsOfTypeAll<Sprite>())
+                {
+                    if (sprite == null) continue;
+                    switch (sprite.name)
+                    {
+                        case "WindowNormalL": _frame = sprite; break;
+                        case "BtWhiteMS": _keycap = sprite; break;
+                    }
+                    if (_frame != null && _keycap != null) break;
+                }
+            }
+            catch (Exception ex) { Logger.Warn("[LanguageSkin] " + ex.GetType().Name); }
+        }
+        // Use the sprites' nine-slice borders at the scale of a compact panel.
+        _background.sprite = _frame;
+        _background.type = Image.Type.Sliced;
+        _background.pixelsPerUnitMultiplier = 3.2f;
+        _background.color = _frame != null ? Color.white : new Color(.91f, .9f, .87f);
+        _key.sprite = _keycap;
+        _key.type = Image.Type.Sliced;
+        _key.pixelsPerUnitMultiplier = 1.65f;
+        _key.color = _keycap != null ? Color.white : Color.clear;
+    }
+
+    internal static void Language(bool korean) => _language = korean;
 
     public static void Info(string title, string message) => Post(title, message, false);
     public static bool Error(string title, string message)
@@ -69,6 +109,43 @@ internal static class NotificationService
         _label.fontSizeMin = 14;
         _label.fontSizeMax = 20;
         _label.color = Color.white;
+        var key = Child("GCCanvasToastKey", box);
+        key.anchorMin = key.anchorMax = key.pivot = new Vector2(0, .5f);
+        key.anchoredPosition = new Vector2(30, -1);
+        key.sizeDelta = new Vector2(53, 44);
+        _key = key.gameObject.AddComponent<Image>();
+        _key.raycastTarget = false;
+        var cap = Child("GCCanvasToastHotkey", key);
+        cap.anchorMin = Vector2.zero;
+        cap.anchorMax = Vector2.one;
+        cap.offsetMin = cap.offsetMax = Vector2.zero;
+        var text = cap.gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = Services.FontService.Asset;
+        text.fontSize = 18;
+        text.alignment = TextAlignmentOptions.Midline;
+        text.raycastTarget = false;
+        text.color = new Color(.16f, .11f, .085f);
+        text.text = "F2";
+    }
+
+    private static void Layout(bool compact)
+    {
+        var box = _background.rectTransform;
+        box.anchorMin = box.anchorMax = box.pivot = compact ? new Vector2(.5f, 1) : new Vector2(1, 0);
+        box.anchoredPosition = compact ? new Vector2(0, -16) : new Vector2(-20, 22);
+        box.sizeDelta = compact ? new Vector2(292, 66) : new Vector2(456, 96);
+        _label.rectTransform.offsetMin = compact ? new Vector2(88, 3) : new Vector2(20, 10);
+        _label.rectTransform.offsetMax = compact ? new Vector2(-27, -5) : new Vector2(-20, -10);
+        _label.alignment = compact ? TextAlignmentOptions.Midline : TextAlignmentOptions.MidlineLeft;
+        _label.color = compact ? new Color(.25f, .21f, .19f) : Color.white;
+        if (compact) BindLanguageSkin();
+        else
+        {
+            _background.sprite = null;
+            _background.type = Image.Type.Simple;
+        }
+        _key.gameObject.SetActive(compact);
+        _showingLanguage = compact;
     }
 
     internal static void Hide(bool value)
@@ -82,6 +159,17 @@ internal static class NotificationService
         if (_hidden || _failed || !Services.FontService.Ready) return;
         try
         {
+            // Coalesce rapid toggles without interrupting a pending error.
+            if (_language.HasValue && (_showingLanguage || Time.unscaledTime >= _until))
+            {
+                if (_root == null) Create();
+                Layout(true);
+                _label.text = _language.Value ? "한국어  ·  이번 실행" : "일본어  ·  이번 실행";
+                _language = null;
+                _card.SetActive(true);
+                _until = Time.unscaledTime + 1.2f;
+                return;
+            }
             if (Time.unscaledTime < _until)
             {
                 if (_card != null && !_card.activeSelf) _card.SetActive(true);
@@ -93,6 +181,7 @@ internal static class NotificationService
                 return;
             }
             if (_root == null) Create();
+            Layout(false);
             _background.color = item.error ? new Color(.35f,.07f,.1f,.95f) : new Color(.06f,.07f,.12f,.94f);
             _label.text = item.text;
             _card.SetActive(true);
@@ -111,7 +200,11 @@ internal static class NotificationService
         if (_root != null) Object.Destroy(_root);
         _root = _card = null;
         _label = null;
-        _background = null;
+        _frame = _keycap = null;
+        _nextSkinLookup = 0;
+        _background = _key = null;
+        _language = null;
+        _showingLanguage = false;
         _failed = _hidden = false;
         _until = 0;
         Pending.Clear();

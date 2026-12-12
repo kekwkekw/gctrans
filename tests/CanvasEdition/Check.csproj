@@ -14,5 +14,9 @@
     <Compile Include="../../source/GCCanvas/Services/ImagePayloadStore.cs" />
     <Compile Include="../../source/GCCanvas/Services/MasterDataTranslator.cs" />
     <Compile Include="../../source/GCCanvas/Services/DisplayTemplates.cs" />
+    <Compile Include="../../source/GCCanvas/Services/TranslationManager.cs" />
+    <Compile Include="../../source/GCCanvas/Services/TranslationSession.cs" />
+    <Compile Include="../../source/GCCanvas/Services/DialogueEditSession.cs" />
+    <Compile Include="../../source/GCCanvas/Services/DisplayForms.cs" />
   </ItemGroup>
 </Project>

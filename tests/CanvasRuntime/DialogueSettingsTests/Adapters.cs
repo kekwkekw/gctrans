@@ -106,6 +106,7 @@ namespace GCCanvas
     public static class NotificationService
     {
         public static void Tick() {} public static int Errors, Infos;
+        public static void Language(bool korean) => Infos++;
         public static void Error(string title, string text) => Errors++;
         public static void Info(string title, string text) => Infos++;
     }

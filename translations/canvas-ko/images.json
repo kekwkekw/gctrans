@@ -1,0 +1,1626 @@
+{
+  "schema": "gc-images-v2",
+  "entries": [
+    {
+      "name": "sii10879",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/68b3b98a7b6518b80cebb6ce7f7d6e1f70456e93339058b4a1291d9c373c8298.png",
+      "sha256": "68b3b98a7b6518b80cebb6ce7f7d6e1f70456e93339058b4a1291d9c373c8298",
+      "bytes": 181479
+    },
+    {
+      "name": "sii10893",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/2745da83e1dd743b86ee996b567c41dace5e6f02e3c03b3a7df8ab58ef5228a7.png",
+      "sha256": "2745da83e1dd743b86ee996b567c41dace5e6f02e3c03b3a7df8ab58ef5228a7",
+      "bytes": 172491
+    },
+    {
+      "name": "sii10890",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/f4f9ae7d0418aa828880245ecc8162cfa5b80831e83fc1931edbaa59c9246085.png",
+      "sha256": "f4f9ae7d0418aa828880245ecc8162cfa5b80831e83fc1931edbaa59c9246085",
+      "bytes": 183826
+    },
+    {
+      "name": "sii10886",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/60e8f69b324cfe8e0da14f21c4b61063d2ee5113e4cb0c9378357390f088d968.png",
+      "sha256": "60e8f69b324cfe8e0da14f21c4b61063d2ee5113e4cb0c9378357390f088d968",
+      "bytes": 165033
+    },
+    {
+      "name": "sii10888",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/5e366ab2abffb42eebbab174149cafe87dbd6c0f6205ea91bf1c5a9330f0fb6a.png",
+      "sha256": "5e366ab2abffb42eebbab174149cafe87dbd6c0f6205ea91bf1c5a9330f0fb6a",
+      "bytes": 169237
+    },
+    {
+      "name": "sii10892",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/c65fe7a400c683174ea18a8a9a23ecfac90b088bc173bbeda3279375b1d91f28.png",
+      "sha256": "c65fe7a400c683174ea18a8a9a23ecfac90b088bc173bbeda3279375b1d91f28",
+      "bytes": 167124
+    },
+    {
+      "name": "sii10880",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/2b411e6f43a316dff325f072165d7883fca79a743f44bd4536ad930cd0011e22.png",
+      "sha256": "2b411e6f43a316dff325f072165d7883fca79a743f44bd4536ad930cd0011e22",
+      "bytes": 185599
+    },
+    {
+      "name": "sii10891",
+      "kind": "texture",
+      "width": 384,
+      "height": 180,
+      "file": "images/0ccf078a2f412509e50fa7cf19e6b65a77b27d7ae8872540e239f257fb569051.png",
+      "sha256": "0ccf078a2f412509e50fa7cf19e6b65a77b27d7ae8872540e239f257fb569051",
+      "bytes": 158575
+    },
+    {
+      "name": "sii10894",
+      "kind": "texture",
+      "width": 381,
+      "height": 180,
+      "file": "images/07bda87ee3fcd72d785a2c6bd308b3f18a770cfb0441cee2514fe9a27c7ba751.png",
+      "sha256": "07bda87ee3fcd72d785a2c6bd308b3f18a770cfb0441cee2514fe9a27c7ba751",
+      "bytes": 134955
+    },
+    {
+      "name": "sii10890",
+      "kind": "sprite",
+      "width": 204,
+      "height": 272,
+      "file": "images/274e52e0d6ca474319aeefd98b2227065b2488811563aeca8b6249f73932ab04.png",
+      "sha256": "274e52e0d6ca474319aeefd98b2227065b2488811563aeca8b6249f73932ab04",
+      "bytes": 153522
+    },
+    {
+      "name": "sii10893",
+      "kind": "sprite",
+      "width": 204,
+      "height": 272,
+      "file": "images/b249c329887c5efa99665c824d1b610b7ba4cd99f22cbde3d154266842b13906.png",
+      "sha256": "b249c329887c5efa99665c824d1b610b7ba4cd99f22cbde3d154266842b13906",
+      "bytes": 146947
+    },
+    {
+      "name": "sii10880",
+      "kind": "sprite",
+      "width": 204,
+      "height": 272,
+      "file": "images/77d1401163fe53c3a798a0a09cd7d7c7c71fdde8963419cb43e692e3396deb6d.png",
+      "sha256": "77d1401163fe53c3a798a0a09cd7d7c7c71fdde8963419cb43e692e3396deb6d",
+      "bytes": 153512
+    },
+    {
+      "name": "sii10886",
+      "kind": "sprite",
+      "width": 204,
+      "height": 251,
+      "file": "images/21e33024fdddd7e68417b9dc28819cca7ba1d907409d451e7edd7d6260cea1c0.png",
+      "sha256": "21e33024fdddd7e68417b9dc28819cca7ba1d907409d451e7edd7d6260cea1c0",
+      "bytes": 132344
+    },
+    {
+      "name": "sii10890",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/274e52e0d6ca474319aeefd98b2227065b2488811563aeca8b6249f73932ab04.png",
+      "sha256": "274e52e0d6ca474319aeefd98b2227065b2488811563aeca8b6249f73932ab04",
+      "bytes": 153522
+    },
+    {
+      "name": "sii10879",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/74907b9f5c2f980daabab19f604876502574f22569c5c3d8758683d0e0bc6b6b.png",
+      "sha256": "74907b9f5c2f980daabab19f604876502574f22569c5c3d8758683d0e0bc6b6b",
+      "bytes": 152720
+    },
+    {
+      "name": "sii10892",
+      "kind": "sprite",
+      "width": 204,
+      "height": 272,
+      "file": "images/50c358d8de95168ce90d860312239b8266f33937056d5171adc24b8e498dc8bc.png",
+      "sha256": "50c358d8de95168ce90d860312239b8266f33937056d5171adc24b8e498dc8bc",
+      "bytes": 139705
+    },
+    {
+      "name": "sii10892",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/50c358d8de95168ce90d860312239b8266f33937056d5171adc24b8e498dc8bc.png",
+      "sha256": "50c358d8de95168ce90d860312239b8266f33937056d5171adc24b8e498dc8bc",
+      "bytes": 139705
+    },
+    {
+      "name": "sii10886",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/f246bf4b98192f43ceb940a5dea62ac3f50142d43771869458759646b0684e4f.png",
+      "sha256": "f246bf4b98192f43ceb940a5dea62ac3f50142d43771869458759646b0684e4f",
+      "bytes": 132463
+    },
+    {
+      "name": "sii10891",
+      "kind": "sprite",
+      "width": 203,
+      "height": 270,
+      "file": "images/efa215eb095183eb3557256050b961fa3fa30ab255de3221aafe93bb95a67c2a.png",
+      "sha256": "efa215eb095183eb3557256050b961fa3fa30ab255de3221aafe93bb95a67c2a",
+      "bytes": 129727
+    },
+    {
+      "name": "sii10880",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/77d1401163fe53c3a798a0a09cd7d7c7c71fdde8963419cb43e692e3396deb6d.png",
+      "sha256": "77d1401163fe53c3a798a0a09cd7d7c7c71fdde8963419cb43e692e3396deb6d",
+      "bytes": 153512
+    },
+    {
+      "name": "sii10888",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/eb3341a54cc485443bafee66be41065a4c8f9eebf4e9c03d67931cede41b29c7.png",
+      "sha256": "eb3341a54cc485443bafee66be41065a4c8f9eebf4e9c03d67931cede41b29c7",
+      "bytes": 134281
+    },
+    {
+      "name": "sii10893",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/b249c329887c5efa99665c824d1b610b7ba4cd99f22cbde3d154266842b13906.png",
+      "sha256": "b249c329887c5efa99665c824d1b610b7ba4cd99f22cbde3d154266842b13906",
+      "bytes": 146947
+    },
+    {
+      "name": "sii10888",
+      "kind": "sprite",
+      "width": 204,
+      "height": 271,
+      "file": "images/805d4d8cb8c793c4870081570dfa449c6777a26059b233ede54aa778081228d7.png",
+      "sha256": "805d4d8cb8c793c4870081570dfa449c6777a26059b233ede54aa778081228d7",
+      "bytes": 134276
+    },
+    {
+      "name": "sii10891",
+      "kind": "texture",
+      "width": 204,
+      "height": 272,
+      "file": "images/f412071ab97e46f5d31f5660dfef3ed1a19002b916c99dc4e07ac74f083f3d4b.png",
+      "sha256": "f412071ab97e46f5d31f5660dfef3ed1a19002b916c99dc4e07ac74f083f3d4b",
+      "bytes": 131210
+    },
+    {
+      "name": "sii10879",
+      "kind": "sprite",
+      "width": 204,
+      "height": 272,
+      "file": "images/74907b9f5c2f980daabab19f604876502574f22569c5c3d8758683d0e0bc6b6b.png",
+      "sha256": "74907b9f5c2f980daabab19f604876502574f22569c5c3d8758683d0e0bc6b6b",
+      "bytes": 152720
+    },
+    {
+      "name": "gacha_logo1192",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/23269ed03116c4540f09a827c54cc5e6d89cddda81a5f22c7d755f16e16cfb7b.png",
+      "sha256": "23269ed03116c4540f09a827c54cc5e6d89cddda81a5f22c7d755f16e16cfb7b",
+      "bytes": 427716
+    },
+    {
+      "name": "gacha_logo1192",
+      "kind": "sprite",
+      "width": 590,
+      "height": 348,
+      "file": "images/527810bba531e15e9089c977dd5cbf7e60678232aed08fa381f95a05f109ff6f.png",
+      "sha256": "527810bba531e15e9089c977dd5cbf7e60678232aed08fa381f95a05f109ff6f",
+      "bytes": 425731
+    },
+    {
+      "name": "gacha_logo1193",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/2e1f95c3a8f20231a1feb1ed9133187f6155237cac0a460f8b4e5073c4040ece.png",
+      "sha256": "2e1f95c3a8f20231a1feb1ed9133187f6155237cac0a460f8b4e5073c4040ece",
+      "bytes": 437388
+    },
+    {
+      "name": "gacha_logo1193",
+      "kind": "sprite",
+      "width": 590,
+      "height": 382,
+      "file": "images/b3b4c7445d5d41da975151173e88aebcb49f2ba5ddbb5850deb33bbef52b36e1.png",
+      "sha256": "b3b4c7445d5d41da975151173e88aebcb49f2ba5ddbb5850deb33bbef52b36e1",
+      "bytes": 435315
+    },
+    {
+      "name": "gacha_logo1194",
+      "kind": "sprite",
+      "width": 525,
+      "height": 228,
+      "file": "images/37cfe10b619051a2013561e0f14e43f64d27b5836ff0fb917e991485f23af8d5.png",
+      "sha256": "37cfe10b619051a2013561e0f14e43f64d27b5836ff0fb917e991485f23af8d5",
+      "bytes": 240541
+    },
+    {
+      "name": "gacha_logo1194",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/9f2d52e14d6ffa0be24d87bf1f8e36d940c614128f3e5fedc6689113cf1aa69e.png",
+      "sha256": "9f2d52e14d6ffa0be24d87bf1f8e36d940c614128f3e5fedc6689113cf1aa69e",
+      "bytes": 243853
+    },
+    {
+      "name": "gacha_logo1195",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/56f117bb23147491762f70c309d72cccad6687b097cf238995e694d5e80aa867.png",
+      "sha256": "56f117bb23147491762f70c309d72cccad6687b097cf238995e694d5e80aa867",
+      "bytes": 250903
+    },
+    {
+      "name": "gacha_logo1195",
+      "kind": "sprite",
+      "width": 525,
+      "height": 228,
+      "file": "images/c262f6f525d7d713d043968d86d544f96610df32fa6b63d9b3cedd881f01e897.png",
+      "sha256": "c262f6f525d7d713d043968d86d544f96610df32fa6b63d9b3cedd881f01e897",
+      "bytes": 247479
+    },
+    {
+      "name": "gacha_logo1196",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/a08c0204b99c51a2f19e7f844785f000e2d43a64917a05b132a69660f5576147.png",
+      "sha256": "a08c0204b99c51a2f19e7f844785f000e2d43a64917a05b132a69660f5576147",
+      "bytes": 403325
+    },
+    {
+      "name": "gacha_logo1196",
+      "kind": "sprite",
+      "width": 569,
+      "height": 364,
+      "file": "images/9c4c3fffd116733619190efed57164a442401f4c4b44992b55b6a601a7f27d7f.png",
+      "sha256": "9c4c3fffd116733619190efed57164a442401f4c4b44992b55b6a601a7f27d7f",
+      "bytes": 401486
+    },
+    {
+      "name": "gacha_logo1198",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/ec5af279714b4a6b666817dab4964734e547146bfe778ec6c03295bae8bf8a09.png",
+      "sha256": "ec5af279714b4a6b666817dab4964734e547146bfe778ec6c03295bae8bf8a09",
+      "bytes": 248244
+    },
+    {
+      "name": "gacha_logo1198",
+      "kind": "sprite",
+      "width": 525,
+      "height": 228,
+      "file": "images/2d9da4cefb8e062f2a5eb6c225cf4d96a31c20b06124bd2048d033d0cb47599c.png",
+      "sha256": "2d9da4cefb8e062f2a5eb6c225cf4d96a31c20b06124bd2048d033d0cb47599c",
+      "bytes": 245025
+    },
+    {
+      "name": "gacha_logo2156",
+      "kind": "texture",
+      "width": 784,
+      "height": 216,
+      "file": "images/d5986af5242c853ea047beb066d08fd42f6a1eea5014332eb176f88c91e09982.png",
+      "sha256": "d5986af5242c853ea047beb066d08fd42f6a1eea5014332eb176f88c91e09982",
+      "bytes": 318461
+    },
+    {
+      "name": "gacha_logo2156",
+      "kind": "sprite",
+      "width": 752,
+      "height": 216,
+      "file": "images/27e5987839a89c2336b97a7b9c085009679fc57cd7bedad65c4843f53e251f7a.png",
+      "sha256": "27e5987839a89c2336b97a7b9c085009679fc57cd7bedad65c4843f53e251f7a",
+      "bytes": 317833
+    },
+    {
+      "name": "gacha_logo2157",
+      "kind": "texture",
+      "width": 784,
+      "height": 216,
+      "file": "images/89fc17839f1f1980e799daf78f44bb327e2be8ea3c6b8846dbb4d126db763cc0.png",
+      "sha256": "89fc17839f1f1980e799daf78f44bb327e2be8ea3c6b8846dbb4d126db763cc0",
+      "bytes": 327783
+    },
+    {
+      "name": "gacha_logo2157",
+      "kind": "sprite",
+      "width": 756,
+      "height": 215,
+      "file": "images/bf57e24924846e0b67fa0f52858812ba24bfb7e0dcc895ea3927e79e9d3b0b53.png",
+      "sha256": "bf57e24924846e0b67fa0f52858812ba24bfb7e0dcc895ea3927e79e9d3b0b53",
+      "bytes": 327191
+    },
+    {
+      "name": "gacha_logo2158",
+      "kind": "texture",
+      "width": 784,
+      "height": 216,
+      "file": "images/28982edcd89bbd53456b097d28782477d1ffb60fab05fb374655d6206e070652.png",
+      "sha256": "28982edcd89bbd53456b097d28782477d1ffb60fab05fb374655d6206e070652",
+      "bytes": 329776
+    },
+    {
+      "name": "gacha_logo2158",
+      "kind": "sprite",
+      "width": 748,
+      "height": 215,
+      "file": "images/3ca498f0f905be29e71d34c7b2bff3d77c3698ad8dba0680352aa477b3bb4356.png",
+      "sha256": "3ca498f0f905be29e71d34c7b2bff3d77c3698ad8dba0680352aa477b3bb4356",
+      "bytes": 329004
+    },
+    {
+      "name": "gacha_logo2160",
+      "kind": "texture",
+      "width": 784,
+      "height": 216,
+      "file": "images/7d7e8cf919eed7b9939fc0025c67c27a93546669d3d379dd23ca7340a1080785.png",
+      "sha256": "7d7e8cf919eed7b9939fc0025c67c27a93546669d3d379dd23ca7340a1080785",
+      "bytes": 319804
+    },
+    {
+      "name": "gacha_logo2160",
+      "kind": "sprite",
+      "width": 747,
+      "height": 215,
+      "file": "images/a38567062ef9267ecbe61f0c66a1a34f087e909907d15167b8b9cb7e5b709fb6.png",
+      "sha256": "a38567062ef9267ecbe61f0c66a1a34f087e909907d15167b8b9cb7e5b709fb6",
+      "bytes": 319139
+    },
+    {
+      "name": "gacha_logo3118",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/98ff4d73ebebb310b121c2616a5de241a92a70570761f3e97e8de9b2956f7954.png",
+      "sha256": "98ff4d73ebebb310b121c2616a5de241a92a70570761f3e97e8de9b2956f7954",
+      "bytes": 407524
+    },
+    {
+      "name": "gacha_logo3118",
+      "kind": "sprite",
+      "width": 569,
+      "height": 323,
+      "file": "images/db34c0e9d618bb37fbe3adc41151398731eed04f2d621b715ba6bbf8abba240a.png",
+      "sha256": "db34c0e9d618bb37fbe3adc41151398731eed04f2d621b715ba6bbf8abba240a",
+      "bytes": 405401
+    },
+    {
+      "name": "gacha_logo6589",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/2c67a342a63fe9ade389710f000bda1efe0bdb0696555c678f3fdfdcb5915e56.png",
+      "sha256": "2c67a342a63fe9ade389710f000bda1efe0bdb0696555c678f3fdfdcb5915e56",
+      "bytes": 312565
+    },
+    {
+      "name": "gacha_logo6589",
+      "kind": "sprite",
+      "width": 604,
+      "height": 355,
+      "file": "images/e074c08cd0ca43b681fcac18c7595a0d538fe4a7577fdadddc739561dae713d4.png",
+      "sha256": "e074c08cd0ca43b681fcac18c7595a0d538fe4a7577fdadddc739561dae713d4",
+      "bytes": 312036
+    },
+    {
+      "name": "gacha_logo6590",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/fd0fa832df640c0708587c9d49678c6a4fcc3168abe3ecefbb4b3c5385acdd79.png",
+      "sha256": "fd0fa832df640c0708587c9d49678c6a4fcc3168abe3ecefbb4b3c5385acdd79",
+      "bytes": 328941
+    },
+    {
+      "name": "gacha_logo6590",
+      "kind": "sprite",
+      "width": 604,
+      "height": 355,
+      "file": "images/a644723b450c1756762427c92efc79c12e23261893cecd8d739d0732cc6d8682.png",
+      "sha256": "a644723b450c1756762427c92efc79c12e23261893cecd8d739d0732cc6d8682",
+      "bytes": 328376
+    },
+    {
+      "name": "gacha_logo8104",
+      "kind": "sprite",
+      "width": 603,
+      "height": 257,
+      "file": "images/c2091a2f644f3ffd1efa099c2e763a29139657ca98456107b7fbab6f4d849c94.png",
+      "sha256": "c2091a2f644f3ffd1efa099c2e763a29139657ca98456107b7fbab6f4d849c94",
+      "bytes": 298888
+    },
+    {
+      "name": "gacha_logo8104",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/0355fe567974b857ff07d301a5fa25b12be9eedcb2faac63b5fd73cf844f8f94.png",
+      "sha256": "0355fe567974b857ff07d301a5fa25b12be9eedcb2faac63b5fd73cf844f8f94",
+      "bytes": 303405
+    },
+    {
+      "name": "gacha_step_up_top2156",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/fb4b33c6c4648a3be333182874ea44436c9b29b15de12b36d151a0e3fa4bc171.png",
+      "sha256": "fb4b33c6c4648a3be333182874ea44436c9b29b15de12b36d151a0e3fa4bc171",
+      "bytes": 641863
+    },
+    {
+      "name": "gacha_step_up_top2156",
+      "kind": "sprite",
+      "width": 668,
+      "height": 731,
+      "file": "images/bfb136969ea69f8d8ee26f116082686511cbc0ad3233934d2322891a84963603.png",
+      "sha256": "bfb136969ea69f8d8ee26f116082686511cbc0ad3233934d2322891a84963603",
+      "bytes": 595083
+    },
+    {
+      "name": "gacha_step_up_top2158",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/3c80880c1b4e664f74f661b6e1b336072e880483cc415b890717ffcad1a2006d.png",
+      "sha256": "3c80880c1b4e664f74f661b6e1b336072e880483cc415b890717ffcad1a2006d",
+      "bytes": 647058
+    },
+    {
+      "name": "gacha_step_up_top2158",
+      "kind": "sprite",
+      "width": 669,
+      "height": 733,
+      "file": "images/213ec64383211e058060e21e8111a235ca054b5009fd6cb95c983b6d95c55114.png",
+      "sha256": "213ec64383211e058060e21e8111a235ca054b5009fd6cb95c983b6d95c55114",
+      "bytes": 601527
+    },
+    {
+      "name": "gacha_step_up_top2160",
+      "kind": "sprite",
+      "width": 669,
+      "height": 733,
+      "file": "images/3dc924501175a769d4599f8e73c6a27ffb0408ccf6c71ea4f247aed4dc3abb0f.png",
+      "sha256": "3dc924501175a769d4599f8e73c6a27ffb0408ccf6c71ea4f247aed4dc3abb0f",
+      "bytes": 593245
+    },
+    {
+      "name": "gacha_step_up_top2160",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/37159c73efc3e9a7e9298f1af5fca989e3add8a45f9195d420f75af2c762050f.png",
+      "sha256": "37159c73efc3e9a7e9298f1af5fca989e3add8a45f9195d420f75af2c762050f",
+      "bytes": 640627
+    },
+    {
+      "name": "gacha_step_up_top3119",
+      "kind": "sprite",
+      "width": 707,
+      "height": 763,
+      "file": "images/ac12599956fdd2fc415a678ca741a5455546341dbb4ed50bd4ba4791456de736.png",
+      "sha256": "ac12599956fdd2fc415a678ca741a5455546341dbb4ed50bd4ba4791456de736",
+      "bytes": 783470
+    },
+    {
+      "name": "gacha_step_up_top3119",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/d330cb7d24e3fa687e694f8b220e9d5b69bfb2caaa08ce23a186410ac0ca8229.png",
+      "sha256": "d330cb7d24e3fa687e694f8b220e9d5b69bfb2caaa08ce23a186410ac0ca8229",
+      "bytes": 834962
+    },
+    {
+      "name": "gacha_step_up_top6618",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/4560508bb82a15567ea68ebe55fc9333c48ea921ae4d343e334782592540af49.png",
+      "sha256": "4560508bb82a15567ea68ebe55fc9333c48ea921ae4d343e334782592540af49",
+      "bytes": 814538
+    },
+    {
+      "name": "gacha_step_up_top6618",
+      "kind": "sprite",
+      "width": 700,
+      "height": 731,
+      "file": "images/e6a2da7ea0485458af060136dd8398c7cfc19b976f59cf8855935f63529f48a8.png",
+      "sha256": "e6a2da7ea0485458af060136dd8398c7cfc19b976f59cf8855935f63529f48a8",
+      "bytes": 763455
+    },
+    {
+      "name": "eab3615",
+      "kind": "texture",
+      "width": 200,
+      "height": 96,
+      "file": "images/d6659ec24024f5bc9f709a62e8f1d6ea9a1f62a4483fe145eb48811a38a51c6c.png",
+      "sha256": "d6659ec24024f5bc9f709a62e8f1d6ea9a1f62a4483fe145eb48811a38a51c6c",
+      "bytes": 49250
+    },
+    {
+      "name": "eab3615",
+      "kind": "sprite",
+      "width": 200,
+      "height": 96,
+      "file": "images/d6659ec24024f5bc9f709a62e8f1d6ea9a1f62a4483fe145eb48811a38a51c6c.png",
+      "sha256": "d6659ec24024f5bc9f709a62e8f1d6ea9a1f62a4483fe145eb48811a38a51c6c",
+      "bytes": 49250
+    },
+    {
+      "name": "evb3242",
+      "kind": "sprite",
+      "width": 428,
+      "height": 310,
+      "file": "images/e390b5931fc7626f1182546be82d7c1f5973aad690051b758414cacd4bfe1709.png",
+      "sha256": "e390b5931fc7626f1182546be82d7c1f5973aad690051b758414cacd4bfe1709",
+      "bytes": 296562
+    },
+    {
+      "name": "evb3242",
+      "kind": "texture",
+      "width": 428,
+      "height": 332,
+      "file": "images/24564927b823211feb9a466e61e607e4a9c38b466c760aa20c740cc159b36917.png",
+      "sha256": "24564927b823211feb9a466e61e607e4a9c38b466c760aa20c740cc159b36917",
+      "bytes": 296393
+    },
+    {
+      "name": "evb3336",
+      "kind": "texture",
+      "width": 428,
+      "height": 332,
+      "file": "images/f16bc519b23b1660c8efd1ea9497de9937f5fc388e80b59bc6bcbb83c6268405.png",
+      "sha256": "f16bc519b23b1660c8efd1ea9497de9937f5fc388e80b59bc6bcbb83c6268405",
+      "bytes": 336485
+    },
+    {
+      "name": "evb3336",
+      "kind": "sprite",
+      "width": 428,
+      "height": 320,
+      "file": "images/82d46829bfc0b95cf1a61c6981d0744c63068692a47d90d8eec68c84822de795.png",
+      "sha256": "82d46829bfc0b95cf1a61c6981d0744c63068692a47d90d8eec68c84822de795",
+      "bytes": 336503
+    },
+    {
+      "name": "evb3615",
+      "kind": "sprite",
+      "width": 428,
+      "height": 299,
+      "file": "images/36370ea8494c964011d9a6bf2e0f8ebc0a20c972b926511ef595d828acf92662.png",
+      "sha256": "36370ea8494c964011d9a6bf2e0f8ebc0a20c972b926511ef595d828acf92662",
+      "bytes": 303208
+    },
+    {
+      "name": "evb3615",
+      "kind": "texture",
+      "width": 428,
+      "height": 332,
+      "file": "images/c5d8c07ecd916583c401b063fbee100d5f7bb08bacade4df4b374a83a37529d4.png",
+      "sha256": "c5d8c07ecd916583c401b063fbee100d5f7bb08bacade4df4b374a83a37529d4",
+      "bytes": 304187
+    },
+    {
+      "name": "evb3616",
+      "kind": "sprite",
+      "width": 428,
+      "height": 291,
+      "file": "images/1bdd7defdebb64a951996bcbe7e9c8177e3eb3dd7b34e490dd1bdbd24c703797.png",
+      "sha256": "1bdd7defdebb64a951996bcbe7e9c8177e3eb3dd7b34e490dd1bdbd24c703797",
+      "bytes": 323753
+    },
+    {
+      "name": "evb3616",
+      "kind": "texture",
+      "width": 428,
+      "height": 332,
+      "file": "images/ad45d2939c7e760ecd7e9338122b75d5e06a42229427f97d0ff261ea4a5e2354.png",
+      "sha256": "ad45d2939c7e760ecd7e9338122b75d5e06a42229427f97d0ff261ea4a5e2354",
+      "bytes": 323784
+    },
+    {
+      "name": "evb5019",
+      "kind": "sprite",
+      "width": 428,
+      "height": 301,
+      "file": "images/a2510f392995247b661f8df23527070d18a4d7115d0828ef3c22428c7dbccb53.png",
+      "sha256": "a2510f392995247b661f8df23527070d18a4d7115d0828ef3c22428c7dbccb53",
+      "bytes": 314242
+    },
+    {
+      "name": "evb5019",
+      "kind": "texture",
+      "width": 428,
+      "height": 332,
+      "file": "images/5c9ae8a2f8097da27c17152302fd68941d2e8422f56c4c363adf6f8017c23fd6.png",
+      "sha256": "5c9ae8a2f8097da27c17152302fd68941d2e8422f56c4c363adf6f8017c23fd6",
+      "bytes": 315541
+    },
+    {
+      "name": "elg3242",
+      "kind": "sprite",
+      "width": 524,
+      "height": 240,
+      "file": "images/f8d0883dbea400b4b63c6c31bf2211ed87d84c996394712271ebcaed538ed6fb.png",
+      "sha256": "f8d0883dbea400b4b63c6c31bf2211ed87d84c996394712271ebcaed538ed6fb",
+      "bytes": 272004
+    },
+    {
+      "name": "elg3242",
+      "kind": "texture",
+      "width": 640,
+      "height": 240,
+      "file": "images/e6bb187571c942429beed6ae403accea17e307129d1be9520e286848cd7067f5.png",
+      "sha256": "e6bb187571c942429beed6ae403accea17e307129d1be9520e286848cd7067f5",
+      "bytes": 274703
+    },
+    {
+      "name": "elg3336",
+      "kind": "texture",
+      "width": 640,
+      "height": 240,
+      "file": "images/7f75d5595fec06ba17c92557d003ff1f2714b168ddf557c90104e63a4ad909b0.png",
+      "sha256": "7f75d5595fec06ba17c92557d003ff1f2714b168ddf557c90104e63a4ad909b0",
+      "bytes": 299532
+    },
+    {
+      "name": "elg3336",
+      "kind": "sprite",
+      "width": 639,
+      "height": 236,
+      "file": "images/7d9b1bee364fd805cde7ccd19052168bc1c12446ffe8a849235ee3d4454d062e.png",
+      "sha256": "7d9b1bee364fd805cde7ccd19052168bc1c12446ffe8a849235ee3d4454d062e",
+      "bytes": 299459
+    },
+    {
+      "name": "elg3615",
+      "kind": "sprite",
+      "width": 639,
+      "height": 240,
+      "file": "images/fe886e4e0e739f3779a75019a941c89808e3c0cacf39e358d7fb63d53756643f.png",
+      "sha256": "fe886e4e0e739f3779a75019a941c89808e3c0cacf39e358d7fb63d53756643f",
+      "bytes": 341695
+    },
+    {
+      "name": "elg3615",
+      "kind": "texture",
+      "width": 640,
+      "height": 240,
+      "file": "images/b86bad88fef3b7bcb8877ac0594ba55d5ac0d24b7451feefeedd0b0013ae0cc4.png",
+      "sha256": "b86bad88fef3b7bcb8877ac0594ba55d5ac0d24b7451feefeedd0b0013ae0cc4",
+      "bytes": 341734
+    },
+    {
+      "name": "elg3616",
+      "kind": "texture",
+      "width": 640,
+      "height": 240,
+      "file": "images/e7186233f313a6ba5870d50b7f2a26ecffd9457f87002bf47e249b034c35721d.png",
+      "sha256": "e7186233f313a6ba5870d50b7f2a26ecffd9457f87002bf47e249b034c35721d",
+      "bytes": 317089
+    },
+    {
+      "name": "elg3616",
+      "kind": "sprite",
+      "width": 625,
+      "height": 240,
+      "file": "images/8951e7a995e58e10743b6d42496932d503264cdfe3a58545b96e27486a6b4a00.png",
+      "sha256": "8951e7a995e58e10743b6d42496932d503264cdfe3a58545b96e27486a6b4a00",
+      "bytes": 316746
+    },
+    {
+      "name": "elg5019",
+      "kind": "sprite",
+      "width": 632,
+      "height": 236,
+      "file": "images/90d35c558b3c2b095de72ff348cdec5a49139a8db84ab42c562500dac29d0a58.png",
+      "sha256": "90d35c558b3c2b095de72ff348cdec5a49139a8db84ab42c562500dac29d0a58",
+      "bytes": 345318
+    },
+    {
+      "name": "elg5019",
+      "kind": "texture",
+      "width": 640,
+      "height": 240,
+      "file": "images/4952dc6db6bd353e22a4ef471661ba1e3936e6084ba1d1447911365bc78d68cb.png",
+      "sha256": "4952dc6db6bd353e22a4ef471661ba1e3936e6084ba1d1447911365bc78d68cb",
+      "bytes": 345572
+    },
+    {
+      "name": "event_32051_1",
+      "kind": "texture",
+      "width": 1024,
+      "height": 516,
+      "file": "images/19b3ec765faeae247df512ad1994a00b171605874f39655fe866a01878958140.png",
+      "sha256": "19b3ec765faeae247df512ad1994a00b171605874f39655fe866a01878958140",
+      "bytes": 910470
+    },
+    {
+      "name": "event_32051_1",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 516,
+      "file": "images/c23be6df5fc12ad2754bfb1753356cd27a0f09e40d70f1eec76bbc780ddd9e57.png",
+      "sha256": "c23be6df5fc12ad2754bfb1753356cd27a0f09e40d70f1eec76bbc780ddd9e57",
+      "bytes": 910475
+    },
+    {
+      "name": "event_32051_2",
+      "kind": "texture",
+      "width": 1024,
+      "height": 516,
+      "file": "images/e3d80e67346b34f487414bc96bfd986b0210a14dfbde67589862c28c0730ce95.png",
+      "sha256": "e3d80e67346b34f487414bc96bfd986b0210a14dfbde67589862c28c0730ce95",
+      "bytes": 969675
+    },
+    {
+      "name": "event_32051_2",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 516,
+      "file": "images/44bcf28caf695c4befedbe1c7c662425f629cce38079b55112da4f61dd75f7d2.png",
+      "sha256": "44bcf28caf695c4befedbe1c7c662425f629cce38079b55112da4f61dd75f7d2",
+      "bytes": 969686
+    },
+    {
+      "name": "event_32052_1",
+      "kind": "texture",
+      "width": 1024,
+      "height": 516,
+      "file": "images/8392f7997960f124e363a9bffa1eb09dbf7858e732e5fb3de82d1c483406f1af.png",
+      "sha256": "8392f7997960f124e363a9bffa1eb09dbf7858e732e5fb3de82d1c483406f1af",
+      "bytes": 1042938
+    },
+    {
+      "name": "event_32052_1",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 516,
+      "file": "images/a01d69970eb32a426a6e560b977bd7700696d7afc35bb7e04df59aa77e855a67.png",
+      "sha256": "a01d69970eb32a426a6e560b977bd7700696d7afc35bb7e04df59aa77e855a67",
+      "bytes": 1042948
+    },
+    {
+      "name": "event_32421_3",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/786dc13ef7331b5e01d8fd1b6df5bb1ceee2628ed843831206696a5eab11e3ba.png",
+      "sha256": "786dc13ef7331b5e01d8fd1b6df5bb1ceee2628ed843831206696a5eab11e3ba",
+      "bytes": 2088197
+    },
+    {
+      "name": "event_32421_3",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/3e3bba090a4892acd7c3e15f91a1b88a5dd3f94490129175fddf609dbec079b2.png",
+      "sha256": "3e3bba090a4892acd7c3e15f91a1b88a5dd3f94490129175fddf609dbec079b2",
+      "bytes": 2088197
+    },
+    {
+      "name": "event_32422_1",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/b1549d2e9f81fbfd0373e537494b1b7fc2ffe42df6aac23a9cde5b65885da075.png",
+      "sha256": "b1549d2e9f81fbfd0373e537494b1b7fc2ffe42df6aac23a9cde5b65885da075",
+      "bytes": 2040654
+    },
+    {
+      "name": "event_32422_1",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/a2d461ee67aaab47641d6b83203b70b32c2e4279f25a2f641117b7ecf04b215d.png",
+      "sha256": "a2d461ee67aaab47641d6b83203b70b32c2e4279f25a2f641117b7ecf04b215d",
+      "bytes": 2040660
+    },
+    {
+      "name": "event_32422_2",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/0f90e30e683d2093e2d626570ce511e384ebc286a606b319935da8429cc54c3f.png",
+      "sha256": "0f90e30e683d2093e2d626570ce511e384ebc286a606b319935da8429cc54c3f",
+      "bytes": 2091159
+    },
+    {
+      "name": "event_32422_2",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/31d58458950956c4f8e23066862fc3470a5886b78f57e6cb92ace5d7f56e938c.png",
+      "sha256": "31d58458950956c4f8e23066862fc3470a5886b78f57e6cb92ace5d7f56e938c",
+      "bytes": 2091165
+    },
+    {
+      "name": "event_33362_1",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/6a8f28d09b45d116ebdde0a744aa3c34368b1b1731828154ae5b446ab5c23b7b.png",
+      "sha256": "6a8f28d09b45d116ebdde0a744aa3c34368b1b1731828154ae5b446ab5c23b7b",
+      "bytes": 2129621
+    },
+    {
+      "name": "event_33362_1",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/3522a5fa5bfa1ea453ce1cbbd4e2f18425a30ecbed48e7c9152905541175fa60.png",
+      "sha256": "3522a5fa5bfa1ea453ce1cbbd4e2f18425a30ecbed48e7c9152905541175fa60",
+      "bytes": 2129626
+    },
+    {
+      "name": "event_33362_2",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/8692a60e13f82580137ee14e3be96fa4972cc35209642203523766b93fb594bb.png",
+      "sha256": "8692a60e13f82580137ee14e3be96fa4972cc35209642203523766b93fb594bb",
+      "bytes": 1997789
+    },
+    {
+      "name": "event_33362_2",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/fc6579faf5d09efe12f17f43b057af5f78996dac34936550fb1ccb6a989fd577.png",
+      "sha256": "fc6579faf5d09efe12f17f43b057af5f78996dac34936550fb1ccb6a989fd577",
+      "bytes": 1997790
+    },
+    {
+      "name": "event_50192_1",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/70a5d670ae09eb260811ee52819624abcad03170c8c43227865c3d5294fe1d5b.png",
+      "sha256": "70a5d670ae09eb260811ee52819624abcad03170c8c43227865c3d5294fe1d5b",
+      "bytes": 2120378
+    },
+    {
+      "name": "event_50192_1",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/1ff393af0c33ba52714465567e5bd1f73181cd33574be7dbaa5dbb418f4fbba5.png",
+      "sha256": "1ff393af0c33ba52714465567e5bd1f73181cd33574be7dbaa5dbb418f4fbba5",
+      "bytes": 2120370
+    },
+    {
+      "name": "ebs116",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/9ca82a60c52c1f53c1febb14f5b7ab5c2952417f7e3f164fa08f1cc9fd022d3c.png",
+      "sha256": "9ca82a60c52c1f53c1febb14f5b7ab5c2952417f7e3f164fa08f1cc9fd022d3c",
+      "bytes": 114730
+    },
+    {
+      "name": "ebs13242",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/90414d75e1f2dfb23c908d68b49713dd2a4f9834b888259d3c9754ae7a772c09.png",
+      "sha256": "90414d75e1f2dfb23c908d68b49713dd2a4f9834b888259d3c9754ae7a772c09",
+      "bytes": 111371
+    },
+    {
+      "name": "ebs13336",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/b8840ca8afb1df4bedbf61de670ca6b4e28eac4b6bd32db0ae392f39bb570d25.png",
+      "sha256": "b8840ca8afb1df4bedbf61de670ca6b4e28eac4b6bd32db0ae392f39bb570d25",
+      "bytes": 115693
+    },
+    {
+      "name": "ebs13615",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/8268b667b3a5c2473200a2b1dbb94c029ea8b8d97a0819c9fa57c9cb5c532aa9.png",
+      "sha256": "8268b667b3a5c2473200a2b1dbb94c029ea8b8d97a0819c9fa57c9cb5c532aa9",
+      "bytes": 113380
+    },
+    {
+      "name": "ebs13616",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/c8b78c2e91d6448f1435c30c624b22702d7f7d8f6830b5c3ead587cf4af8ea21.png",
+      "sha256": "c8b78c2e91d6448f1435c30c624b22702d7f7d8f6830b5c3ead587cf4af8ea21",
+      "bytes": 121010
+    },
+    {
+      "name": "ebs15019",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/0153469511f0d5ce5865c3ecd87b0a35748e9c09af769d0b6bdb6fc9aaf4c38c.png",
+      "sha256": "0153469511f0d5ce5865c3ecd87b0a35748e9c09af769d0b6bdb6fc9aaf4c38c",
+      "bytes": 113924
+    },
+    {
+      "name": "ebs2075",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/31bb17b94a0a988c8fd1960a381fd2bec17559346ad59e70cacf85c0e25c4045.png",
+      "sha256": "31bb17b94a0a988c8fd1960a381fd2bec17559346ad59e70cacf85c0e25c4045",
+      "bytes": 111140
+    },
+    {
+      "name": "ebs2076",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/022659e1b647efcd9429f20f13d8bb3bb5e97e2712fc23380267361acbae487d.png",
+      "sha256": "022659e1b647efcd9429f20f13d8bb3bb5e97e2712fc23380267361acbae487d",
+      "bytes": 94079
+    },
+    {
+      "name": "ebs21192",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/cae9002d987af82c6bb81515c3ac4dd6bea60a5a8afbe781472a0132e13a3c90.png",
+      "sha256": "cae9002d987af82c6bb81515c3ac4dd6bea60a5a8afbe781472a0132e13a3c90",
+      "bytes": 119165
+    },
+    {
+      "name": "ebs21193",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/46eae98d7c7d7b40d159c58a4ffeca609444f943db6f99e698c286b7837b7271.png",
+      "sha256": "46eae98d7c7d7b40d159c58a4ffeca609444f943db6f99e698c286b7837b7271",
+      "bytes": 118458
+    },
+    {
+      "name": "ebs21194",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/640980db368a92fcdcfadfbc89638d470f8df0cdf9d666be6f6fc0e69ade9968.png",
+      "sha256": "640980db368a92fcdcfadfbc89638d470f8df0cdf9d666be6f6fc0e69ade9968",
+      "bytes": 119644
+    },
+    {
+      "name": "ebs21195",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/62bc49b0c534a97a4100057b1eb1d71659aaa5f435fe8940652453cd6e87733c.png",
+      "sha256": "62bc49b0c534a97a4100057b1eb1d71659aaa5f435fe8940652453cd6e87733c",
+      "bytes": 119241
+    },
+    {
+      "name": "ebs21196",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/a40f2ef1b470cead2452e684ec530e3d642a9f7d8448ba9042843556da40d11b.png",
+      "sha256": "a40f2ef1b470cead2452e684ec530e3d642a9f7d8448ba9042843556da40d11b",
+      "bytes": 115627
+    },
+    {
+      "name": "ebs21198",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/9203cf5694bfb06c04afe99fb2701c18927639cd27a072c5b4b0305e31896a7f.png",
+      "sha256": "9203cf5694bfb06c04afe99fb2701c18927639cd27a072c5b4b0305e31896a7f",
+      "bytes": 122590
+    },
+    {
+      "name": "ebs22156",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/7a6f0f6080952ef0b9889d297e464e791913505e6b5d3d7ac05a287d68ad0ae0.png",
+      "sha256": "7a6f0f6080952ef0b9889d297e464e791913505e6b5d3d7ac05a287d68ad0ae0",
+      "bytes": 115943
+    },
+    {
+      "name": "ebs22157",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/b125231010cb2ba10f4375960af640e9d14ca1a96c71b2dd1c71d9c2fd4ec65d.png",
+      "sha256": "b125231010cb2ba10f4375960af640e9d14ca1a96c71b2dd1c71d9c2fd4ec65d",
+      "bytes": 112382
+    },
+    {
+      "name": "ebs22158",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/4db34d391cb5c0f4f7bba9f31a178255c3b1862c74cfb8a73de3a4fbf159c38e.png",
+      "sha256": "4db34d391cb5c0f4f7bba9f31a178255c3b1862c74cfb8a73de3a4fbf159c38e",
+      "bytes": 115988
+    },
+    {
+      "name": "ebs22159",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/5e53b5468841d6bbc98a53ea8c43d363a4425e5e7b87a141f68a8e3db21f529f.png",
+      "sha256": "5e53b5468841d6bbc98a53ea8c43d363a4425e5e7b87a141f68a8e3db21f529f",
+      "bytes": 117832
+    },
+    {
+      "name": "ebs22160",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/b6996ba1dfd138f2956bfbd40d3fe7dc44dabb79fa629319f94d3fd8c260a391.png",
+      "sha256": "b6996ba1dfd138f2956bfbd40d3fe7dc44dabb79fa629319f94d3fd8c260a391",
+      "bytes": 116263
+    },
+    {
+      "name": "ebs22161",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/7b9a142d1671b5f6db687ac25916ca443848c728da675c0e5f036d9483bdb463.png",
+      "sha256": "7b9a142d1671b5f6db687ac25916ca443848c728da675c0e5f036d9483bdb463",
+      "bytes": 110756
+    },
+    {
+      "name": "ebs23118",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/784f90527b9d1afa98dc03589aebd8f6d34ec286cb2922f04d693e5b1dafad8d.png",
+      "sha256": "784f90527b9d1afa98dc03589aebd8f6d34ec286cb2922f04d693e5b1dafad8d",
+      "bytes": 115341
+    },
+    {
+      "name": "ebs23119",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/4e0298a7d81fc39b0bc6dfc96683c9b8ef9c35a5efde0efcec01742215407991.png",
+      "sha256": "4e0298a7d81fc39b0bc6dfc96683c9b8ef9c35a5efde0efcec01742215407991",
+      "bytes": 115095
+    },
+    {
+      "name": "ebs26042",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/54dbe909ab399432ec2cf6c187b494aeada6fdb8d224131b28ae4cd30c27176e.png",
+      "sha256": "54dbe909ab399432ec2cf6c187b494aeada6fdb8d224131b28ae4cd30c27176e",
+      "bytes": 120745
+    },
+    {
+      "name": "ebs26615",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/5801a419f104a82ea16173ad531611fb56bcd199547ac95cba940bb0f8ca1e68.png",
+      "sha256": "5801a419f104a82ea16173ad531611fb56bcd199547ac95cba940bb0f8ca1e68",
+      "bytes": 115430
+    },
+    {
+      "name": "ebs26616",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/c6ad9f95413c5b2f976c6097a09958faf37bf094829e4dce3ed6a171b244ba0d.png",
+      "sha256": "c6ad9f95413c5b2f976c6097a09958faf37bf094829e4dce3ed6a171b244ba0d",
+      "bytes": 115899
+    },
+    {
+      "name": "ebs26617",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/e7504a9d8c2a2cbcfe847cd11c673415776e2a04ed0f7c695e733b8b65c2f6c0.png",
+      "sha256": "e7504a9d8c2a2cbcfe847cd11c673415776e2a04ed0f7c695e733b8b65c2f6c0",
+      "bytes": 117532
+    },
+    {
+      "name": "ebs26618",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/30a033205644e83b2d9f0e7105748203a46890304add01db8732cc294a1a5036.png",
+      "sha256": "30a033205644e83b2d9f0e7105748203a46890304add01db8732cc294a1a5036",
+      "bytes": 118659
+    },
+    {
+      "name": "ebs26619",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/d9a9191e5b6a5903f34b3b2e8b20f4cb0ad435e95fb6744ac0d0d7332d07d161.png",
+      "sha256": "d9a9191e5b6a5903f34b3b2e8b20f4cb0ad435e95fb6744ac0d0d7332d07d161",
+      "bytes": 121414
+    },
+    {
+      "name": "ebs28104",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/c674a866ad471521069aa056c4c488c4aecf1de6f384a88f0c351d4e326e3632.png",
+      "sha256": "c674a866ad471521069aa056c4c488c4aecf1de6f384a88f0c351d4e326e3632",
+      "bytes": 99827
+    },
+    {
+      "name": "ebs31099",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/e3b6fe5c4987bcec5f03af41e54fb5a17bc473c478b5f0c9a68531afb954ebd1.png",
+      "sha256": "e3b6fe5c4987bcec5f03af41e54fb5a17bc473c478b5f0c9a68531afb954ebd1",
+      "bytes": 112304
+    },
+    {
+      "name": "ebs31100",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/5d2396e23e964ac39cebfb90db444b9979ef7ebf68ed3f37be84d28f61690e42.png",
+      "sha256": "5d2396e23e964ac39cebfb90db444b9979ef7ebf68ed3f37be84d28f61690e42",
+      "bytes": 111560
+    },
+    {
+      "name": "ebs31111",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/f7481f0fe1944e452c1187bb772a0a5c48caeca762023d9f2af0e33f98e0294a.png",
+      "sha256": "f7481f0fe1944e452c1187bb772a0a5c48caeca762023d9f2af0e33f98e0294a",
+      "bytes": 99979
+    },
+    {
+      "name": "ebs31113",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/5b9aeeb414d9485d1ce490987e2b70f70f99950cf841bbf5a1bbb06ac9219c33.png",
+      "sha256": "5b9aeeb414d9485d1ce490987e2b70f70f99950cf841bbf5a1bbb06ac9219c33",
+      "bytes": 111146
+    },
+    {
+      "name": "lbg2076",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/46595013e9d62061102cc04658cf1901c3ac09a8e28be26e530660d5e3c6668b.png",
+      "sha256": "46595013e9d62061102cc04658cf1901c3ac09a8e28be26e530660d5e3c6668b",
+      "bytes": 358114
+    },
+    {
+      "name": "lbg2075",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/fef38f40e8813ce391142723562ceeddae0900b3f78d8ae29795fea72a6ef169.png",
+      "sha256": "fef38f40e8813ce391142723562ceeddae0900b3f78d8ae29795fea72a6ef169",
+      "bytes": 342942
+    },
+    {
+      "name": "lbg2076",
+      "kind": "sprite",
+      "width": 917,
+      "height": 230,
+      "file": "images/3ea8b118d90252e90e9b026a6f3877657184321e3fffd8c84a7d58b871ff32ea.png",
+      "sha256": "3ea8b118d90252e90e9b026a6f3877657184321e3fffd8c84a7d58b871ff32ea",
+      "bytes": 356830
+    },
+    {
+      "name": "lbg2075",
+      "kind": "sprite",
+      "width": 894,
+      "height": 253,
+      "file": "images/2dfc9c3f31edafea923a929b7518bceb26e9a6c9f3df1cf5c1fcee20ca8df3f1.png",
+      "sha256": "2dfc9c3f31edafea923a929b7518bceb26e9a6c9f3df1cf5c1fcee20ca8df3f1",
+      "bytes": 341564
+    },
+    {
+      "name": "lbg13242",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/5f3e1fecbafd11f08c95da0fb231551e04676f8c9820029fd9f4355abbdf90c3.png",
+      "sha256": "5f3e1fecbafd11f08c95da0fb231551e04676f8c9820029fd9f4355abbdf90c3",
+      "bytes": 391058
+    },
+    {
+      "name": "lbg13242",
+      "kind": "sprite",
+      "width": 892,
+      "height": 252,
+      "file": "images/290ab70ae037b1ffa321e650c64cf6bd961f771c9f56d594059d6183ceb25e74.png",
+      "sha256": "290ab70ae037b1ffa321e650c64cf6bd961f771c9f56d594059d6183ceb25e74",
+      "bytes": 389891
+    },
+    {
+      "name": "lbg13336",
+      "kind": "sprite",
+      "width": 892,
+      "height": 236,
+      "file": "images/4ef23a485c61e611fadd4882464502b03d59eb5f3c2f13d4b90c8a88808b5c58.png",
+      "sha256": "4ef23a485c61e611fadd4882464502b03d59eb5f3c2f13d4b90c8a88808b5c58",
+      "bytes": 377702
+    },
+    {
+      "name": "lbg13336",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/38bae8e417caf06210746d628dc2e19fb28ef726e0cb39ea9e143e457a8ca89a.png",
+      "sha256": "38bae8e417caf06210746d628dc2e19fb28ef726e0cb39ea9e143e457a8ca89a",
+      "bytes": 378809
+    },
+    {
+      "name": "lbg13615",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/e3b5fc2736bd674ef9999ddd517c09997f481875b6a90656fa89ad38c24989be.png",
+      "sha256": "e3b5fc2736bd674ef9999ddd517c09997f481875b6a90656fa89ad38c24989be",
+      "bytes": 405240
+    },
+    {
+      "name": "lbg13615",
+      "kind": "sprite",
+      "width": 892,
+      "height": 252,
+      "file": "images/e10792868302bfdcb6e91f9a374c2540377b2a089a2c8d81dda0b6169e71ede6.png",
+      "sha256": "e10792868302bfdcb6e91f9a374c2540377b2a089a2c8d81dda0b6169e71ede6",
+      "bytes": 403713
+    },
+    {
+      "name": "lbg13616",
+      "kind": "sprite",
+      "width": 892,
+      "height": 241,
+      "file": "images/b45944046eb7ab80e78fd17d83885ff8cb152649f88dcba1f973a64a080b2f23.png",
+      "sha256": "b45944046eb7ab80e78fd17d83885ff8cb152649f88dcba1f973a64a080b2f23",
+      "bytes": 375054
+    },
+    {
+      "name": "lbg13616",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/6880e7ff59526fbc26b95decdf0c9e5c7bdd24fcf19e4ea06e69b8c63cb118b5.png",
+      "sha256": "6880e7ff59526fbc26b95decdf0c9e5c7bdd24fcf19e4ea06e69b8c63cb118b5",
+      "bytes": 376474
+    },
+    {
+      "name": "lbg15019",
+      "kind": "texture",
+      "width": 920,
+      "height": 280,
+      "file": "images/2be9edddc33f6452c0a12f46f20b274772d613db4e9ac7074bd9f10184771f5b.png",
+      "sha256": "2be9edddc33f6452c0a12f46f20b274772d613db4e9ac7074bd9f10184771f5b",
+      "bytes": 406917
+    },
+    {
+      "name": "lbg15019",
+      "kind": "sprite",
+      "width": 892,
+      "height": 242,
+      "file": "images/ad0b4c10dd9a2948218b5f5cee793f52c0ceeca533dabd54817203f64db808d6.png",
+      "sha256": "ad0b4c10dd9a2948218b5f5cee793f52c0ceeca533dabd54817203f64db808d6",
+      "bytes": 402531
+    },
+    {
+      "name": "IconUnit",
+      "kind": "sprite",
+      "width": 56,
+      "height": 54,
+      "file": "images/b325ab610c88cd024d36bc764d12557ff818375a39762794d6275dc5fbb346b7.png",
+      "sha256": "b325ab610c88cd024d36bc764d12557ff818375a39762794d6275dc5fbb346b7",
+      "bytes": 7082
+    },
+    {
+      "name": "IconUnit1",
+      "kind": "sprite",
+      "width": 58,
+      "height": 54,
+      "file": "images/07f510f8fbf1c327e06711fb69decdbf7531a0fa3ed8b64508e552fdea2fcd30.png",
+      "sha256": "07f510f8fbf1c327e06711fb69decdbf7531a0fa3ed8b64508e552fdea2fcd30",
+      "bytes": 7350
+    },
+    {
+      "name": "IconChar3",
+      "kind": "sprite",
+      "width": 64,
+      "height": 54,
+      "file": "images/9f500827db1216a00efe3551edf11446b4102e7db0c7e77fd98fcb1f8d7455a1.png",
+      "sha256": "9f500827db1216a00efe3551edf11446b4102e7db0c7e77fd98fcb1f8d7455a1",
+      "bytes": 8261
+    },
+    {
+      "name": "IconSubUnit1",
+      "kind": "sprite",
+      "width": 64,
+      "height": 54,
+      "file": "images/87dcc8e54cb872ca163ae567bd897c351b941159c12b3570e093da70c12deb18.png",
+      "sha256": "87dcc8e54cb872ca163ae567bd897c351b941159c12b3570e093da70c12deb18",
+      "bytes": 7638
+    },
+    {
+      "name": "IconChar2",
+      "kind": "sprite",
+      "width": 64,
+      "height": 54,
+      "file": "images/88a5b5192b57e266a83905ee5418873ce2ed64a09abf4a45b7542abc95078a69.png",
+      "sha256": "88a5b5192b57e266a83905ee5418873ce2ed64a09abf4a45b7542abc95078a69",
+      "bytes": 9393
+    },
+    {
+      "name": "gacha_step_up_top2151",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/6252f5bffab04668d9691a038afa8e248107eea93a5eb50deb230fcd5cbce5f2.png",
+      "sha256": "6252f5bffab04668d9691a038afa8e248107eea93a5eb50deb230fcd5cbce5f2",
+      "bytes": 694371
+    },
+    {
+      "name": "gacha_step_up_top2151",
+      "kind": "sprite",
+      "width": 668,
+      "height": 731,
+      "file": "images/b2585e26fad04dedd92b026f922d01538a61bf59115d32b832a9015c8f7eb498.png",
+      "sha256": "b2585e26fad04dedd92b026f922d01538a61bf59115d32b832a9015c8f7eb498",
+      "bytes": 646619
+    },
+    {
+      "name": "event_31174_1",
+      "kind": "sprite",
+      "width": 1460,
+      "height": 736,
+      "file": "images/9111e2d90ae6c6d268e4c69e46435d4cce47a23c34065c216895fd26e69bceb7.png",
+      "sha256": "9111e2d90ae6c6d268e4c69e46435d4cce47a23c34065c216895fd26e69bceb7",
+      "bytes": 1098468
+    },
+    {
+      "name": "event_31174_1",
+      "kind": "texture",
+      "width": 1460,
+      "height": 736,
+      "file": "images/deaabea6f9813f6ec026575f707ddedcf0977e5892dd3784f8423f0496eac634.png",
+      "sha256": "deaabea6f9813f6ec026575f707ddedcf0977e5892dd3784f8423f0496eac634",
+      "bytes": 1098463
+    },
+    {
+      "name": "mpb0",
+      "kind": "sprite",
+      "width": 1736,
+      "height": 120,
+      "file": "images/45527a91d31881dfd01c4e70bc2152c566125d20063a5e77e92ac18a3c612bc1.png",
+      "sha256": "45527a91d31881dfd01c4e70bc2152c566125d20063a5e77e92ac18a3c612bc1",
+      "bytes": 406512
+    },
+    {
+      "name": "mpb0",
+      "kind": "texture",
+      "width": 1736,
+      "height": 120,
+      "file": "images/45527a91d31881dfd01c4e70bc2152c566125d20063a5e77e92ac18a3c612bc1.png",
+      "sha256": "45527a91d31881dfd01c4e70bc2152c566125d20063a5e77e92ac18a3c612bc1",
+      "bytes": 406512
+    },
+    {
+      "name": "mpb101",
+      "kind": "sprite",
+      "width": 1736,
+      "height": 120,
+      "file": "images/df464bf997fe64f6c95180782e1ffa493702ad31e4e985a69a3ba5efbb82cd17.png",
+      "sha256": "df464bf997fe64f6c95180782e1ffa493702ad31e4e985a69a3ba5efbb82cd17",
+      "bytes": 379107
+    },
+    {
+      "name": "mpb101",
+      "kind": "texture",
+      "width": 1736,
+      "height": 120,
+      "file": "images/df464bf997fe64f6c95180782e1ffa493702ad31e4e985a69a3ba5efbb82cd17.png",
+      "sha256": "df464bf997fe64f6c95180782e1ffa493702ad31e4e985a69a3ba5efbb82cd17",
+      "bytes": 379107
+    },
+    {
+      "name": "mpb102",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/0eb8ee8257fcc21f48a4637e87a1f437a31e1b6db0c3d71ce6ade659f171a765.png",
+      "sha256": "0eb8ee8257fcc21f48a4637e87a1f437a31e1b6db0c3d71ce6ade659f171a765",
+      "bytes": 146060
+    },
+    {
+      "name": "mpb102",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/0eb8ee8257fcc21f48a4637e87a1f437a31e1b6db0c3d71ce6ade659f171a765.png",
+      "sha256": "0eb8ee8257fcc21f48a4637e87a1f437a31e1b6db0c3d71ce6ade659f171a765",
+      "bytes": 146060
+    },
+    {
+      "name": "mpb103",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/84d5807a1dd61d6423eec30128b63e27795ed4b4f0330cfaa9249e71ca838181.png",
+      "sha256": "84d5807a1dd61d6423eec30128b63e27795ed4b4f0330cfaa9249e71ca838181",
+      "bytes": 144156
+    },
+    {
+      "name": "mpb103",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/84d5807a1dd61d6423eec30128b63e27795ed4b4f0330cfaa9249e71ca838181.png",
+      "sha256": "84d5807a1dd61d6423eec30128b63e27795ed4b4f0330cfaa9249e71ca838181",
+      "bytes": 144156
+    },
+    {
+      "name": "mpb104",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/741f3144f9c8429bd969ca08a790e905e00fe8d0112bc98df08e2275b1d1dc09.png",
+      "sha256": "741f3144f9c8429bd969ca08a790e905e00fe8d0112bc98df08e2275b1d1dc09",
+      "bytes": 149944
+    },
+    {
+      "name": "mpb104",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/741f3144f9c8429bd969ca08a790e905e00fe8d0112bc98df08e2275b1d1dc09.png",
+      "sha256": "741f3144f9c8429bd969ca08a790e905e00fe8d0112bc98df08e2275b1d1dc09",
+      "bytes": 149944
+    },
+    {
+      "name": "mpb105",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/d2d765245215c3ee86e521621576a7f323058e12c757ecf2592bf639bed66d34.png",
+      "sha256": "d2d765245215c3ee86e521621576a7f323058e12c757ecf2592bf639bed66d34",
+      "bytes": 152309
+    },
+    {
+      "name": "mpb105",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/d2d765245215c3ee86e521621576a7f323058e12c757ecf2592bf639bed66d34.png",
+      "sha256": "d2d765245215c3ee86e521621576a7f323058e12c757ecf2592bf639bed66d34",
+      "bytes": 152309
+    },
+    {
+      "name": "mpb106",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/902236023d4f6de90d40abf39b0c190093d83a86bf2115c4ce80db674436dfe0.png",
+      "sha256": "902236023d4f6de90d40abf39b0c190093d83a86bf2115c4ce80db674436dfe0",
+      "bytes": 153784
+    },
+    {
+      "name": "mpb106",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/902236023d4f6de90d40abf39b0c190093d83a86bf2115c4ce80db674436dfe0.png",
+      "sha256": "902236023d4f6de90d40abf39b0c190093d83a86bf2115c4ce80db674436dfe0",
+      "bytes": 153784
+    },
+    {
+      "name": "mpb107",
+      "kind": "sprite",
+      "width": 1024,
+      "height": 71,
+      "file": "images/ef4072ee8d68557de40f7e20e611b2b51fca878e6eeb9ad9fe2779b1ec5a310d.png",
+      "sha256": "ef4072ee8d68557de40f7e20e611b2b51fca878e6eeb9ad9fe2779b1ec5a310d",
+      "bytes": 148475
+    },
+    {
+      "name": "mpb107",
+      "kind": "texture",
+      "width": 1024,
+      "height": 71,
+      "file": "images/ef4072ee8d68557de40f7e20e611b2b51fca878e6eeb9ad9fe2779b1ec5a310d.png",
+      "sha256": "ef4072ee8d68557de40f7e20e611b2b51fca878e6eeb9ad9fe2779b1ec5a310d",
+      "bytes": 148475
+    },
+    {
+      "name": "mpb11",
+      "kind": "texture",
+      "width": 1736,
+      "height": 120,
+      "file": "images/269735e398ea546214165a69d758b1f0b73b9bdf866c3704555ea5e53b918b10.png",
+      "sha256": "269735e398ea546214165a69d758b1f0b73b9bdf866c3704555ea5e53b918b10",
+      "bytes": 348617
+    },
+    {
+      "name": "mpb11",
+      "kind": "sprite",
+      "width": 1736,
+      "height": 120,
+      "file": "images/269735e398ea546214165a69d758b1f0b73b9bdf866c3704555ea5e53b918b10.png",
+      "sha256": "269735e398ea546214165a69d758b1f0b73b9bdf866c3704555ea5e53b918b10",
+      "bytes": 348617
+    },
+    {
+      "name": "mpb7",
+      "kind": "texture",
+      "width": 1736,
+      "height": 120,
+      "file": "images/bc54921a285135871561ad220f8c03201e664c4c63c6ea6fb656916f6cd1385c.png",
+      "sha256": "bc54921a285135871561ad220f8c03201e664c4c63c6ea6fb656916f6cd1385c",
+      "bytes": 355181
+    },
+    {
+      "name": "mpb7",
+      "kind": "sprite",
+      "width": 1736,
+      "height": 120,
+      "file": "images/bc54921a285135871561ad220f8c03201e664c4c63c6ea6fb656916f6cd1385c.png",
+      "sha256": "bc54921a285135871561ad220f8c03201e664c4c63c6ea6fb656916f6cd1385c",
+      "bytes": 355181
+    },
+    {
+      "name": "ebs1",
+      "kind": "texture",
+      "width": 340,
+      "height": 128,
+      "file": "images/496e5603794499471a58017a22bdb57cd95368cbeb7d7cc0ff244fbf878a9d79.png",
+      "sha256": "496e5603794499471a58017a22bdb57cd95368cbeb7d7cc0ff244fbf878a9d79",
+      "bytes": 110697
+    }
+  ],
+  "prefetch": []
+}

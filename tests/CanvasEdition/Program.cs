@@ -16,6 +16,7 @@ var cache=Directory.CreateTempSubdirectory("canvas-test-").FullName;
 var folder=Path.Combine(root,"ko");
 var server=new Mock();
 using var http=new HttpClient(server);
+long now = 1000;
 var active=new List<TranslationCache>();
 try
 {
@@ -31,7 +32,7 @@ try
     string hash=EditionFormat.Hash(raw);
     async Task<TranslationCache> Open(string mode="stable",bool local=false,bool personal=false)
     {
-        var t=new TranslationCache(mode,root,"ko",http,cache,personal);
+        var t=new TranslationCache(mode,root,"ko",http,cache,personal) { Now = () => now };
         await t.PrepareStartupAsync(default,local);
         active.Add(t);
         return t;
@@ -90,6 +91,8 @@ try
     Check(fresh.Sequence==2 && fresh.Ui["새 판본 확인"]=="성공","Repaired upgrade");
     server.Requests.Clear();
     Check((await Open("offline")).Sequence==2 && server.Requests.Count==0,"Last good cache");
+    Check((await Open("preview")).Sequence==0 && server.Requests.Count==0,"Preview prefers packaged data");
+    Check((await Open("offline")).Sequence==2 && server.Requests.Count==0,"Preview changed stable cache");
     Publish(1,hash);
     Check((await Open()).Sequence==2,"Stale pointer");
     Publish(2,hash);
@@ -117,6 +120,136 @@ try
     Check(loose.ReadBundledStory("123")["本文"]=="본문" && loose.Names["名前"]=="이름" && loose.Ui.Count==0,"Personal files");
     Check((await loose.LoadAsync("novels","123",default))["本文"]=="본문" && loose.ReadBundledStory("../names")==null,"Personal story scope");
     Check(server.Requests.Count==0 && Directory.GetFiles(personalDir,"*",SearchOption.AllDirectories).Length==2,"Personal writes");
+    var settings=new DialogueEditSession(1f,0.84f,false,120);
+    try {settings.SetFrameRate(90); throw new Exception("accepted 90");}catch(ArgumentOutOfRangeException){}
+    Check(!settings.IsDirty && settings.FrameRate==120,"FPS rejection");
+    foreach(int hz in new[]{30,60,120,240}){settings.SetFrameRate(hz);Check(settings.FrameRate==hz,"offered frame rate");}
+    Console.WriteLine("PASS FPS four presets and reject 90");
+    var blocked=Path.Combine(cache,"blocked");
+    File.WriteAllText(blocked,"unchanged");
+    var image=initial.ImageStore.Catalog.Entries.First();
+    server.Map["https://example.test/"+image.File]=File.ReadAllBytes(Path.Combine(folder,image.File));
+    using(var im=new ImagePayloadStore(initial.ImageStore.Catalog,http,"https://example.test",Path.Combine(cache,"empty"),blocked)){
+        Check(image.Matches(await im.GetAsync(image.Key)) && File.ReadAllText(blocked)=="unchanged","image read-only");
+    }
+    Console.WriteLine("PASS read-only image cache returns validated payload");
+    entries=JsonNode.Parse(raw)!;
+    var updates=new Dictionary<string,byte[]>();
+    void Put(string path,byte[] data){
+        updates[path]=data;
+        entries["files"]![path]=JsonSerializer.SerializeToNode(new{bytes=data.Length,sha256=EditionFormat.Hash(data)});
+    }
+    Put("novels/10004.json",JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,string>{{"原文","수정1"}}));
+    Put("novels/1234567890.json",JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,string>{{"原文","신규"}}));
+    Put("names.json",JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,string>{{"名前","새 이름"}}));
+    Put("master.json",JsonSerializer.SerializeToUtf8Bytes(new {mItems=new{ml_name=new{test="new"}}}));
+    void Push(int seq,string commit){
+        var bytes=Bytes(entries);
+        var dig=EditionFormat.Hash(bytes);
+        Publish(seq,dig,commit);
+        server.Map[MyPluginInfo.Channel+"/inventories/"+dig+".json"]=bytes;
+        foreach(var kv in updates)server.Map[MyPluginInfo.Origin+"/"+new string(commit[0],40)+"/content/ko/"+kv.Key]=kv.Value;
+    }
+    Push(5,"d");
+    server.Requests.Clear();
+    var current=await Open();
+    Check(current.Sequence==5 && current.Names["名前"]=="새 이름" && current.Master["mItems"]["ml_name"]["test"]=="new","core upgrade");
+    Check(!server.Requests.Any(s=>s.Contains("/novels/")),"Unexpected eager story downloads");
+    server.Requests.Clear();
+    server.Pause = true;
+    var same = Enumerable.Range(0,8).Select(_ => current.LoadAsync("novels","10004",default)).ToArray();
+    using var cancel = new CancellationTokenSource();
+    var extra = current.LoadAsync("novels","10004",cancel.Token);
+    cancel.Cancel();
+    server.Resume.SetResult(true);
+    server.Pause = false;
+    var results = await Task.WhenAll(same);
+    try { await extra; throw new Exception("waiter ignored cancellation"); }
+    catch (OperationCanceledException) { }
+    Check(server.Requests.Count == 1 && results.All(r=>r["原文"]=="수정1"),"8 callers must share 1 request");
+    Console.WriteLine("PASS 8 callers, 1 download, 1 independent cancelled waiter");
+    server.Requests.Clear();
+    string missing = MyPluginInfo.Origin+"/"+new string('d',40)+"/content/ko/novels/1234567890.json";
+    server.Map.Remove(missing);
+    for(int i=0;i<3;i++)
+    {
+        try { await current.LoadAsync("novels","1234567890",default); throw new Exception("expected 404"); }
+        catch(HttpRequestException) { }
+    }
+    Check(server.Requests.Count==1,"404 waiting period");
+    server.Map[missing]=updates["novels/1234567890.json"];
+    now += 30001;
+    Check((await current.LoadAsync("novels","1234567890",default))["原文"]=="신규" && server.Requests.Count==2,"repair");
+    Check(await current.LoadAsync("novels","9999999999",default)==null && server.Requests.Count==2,"unknown id");
+    server.Requests.Clear();
+    var saved=await Open("offline");
+    Check(saved.ReadBundledStory("10004")["原文"]=="수정1" && server.Requests.Count==0,"offline verified");
+    Put("novels/10004.json",JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,string>{{"原文","수정2"}}));
+    Push(6,"e");
+    var latest=await Open();
+    Check(latest.ReadBundledStory("10004")==null && (await latest.LoadAsync("novels","10004",default))["原文"]=="수정2","edition change");
+    Check(current.ReadBundledStory("10004")["原文"]=="수정1","isolation");
+    Console.WriteLine("PASS changed names/master, lazy story, cooldown, recovery, offline reuse and edition isolation");
+    // Exercise the production manager. Hold A across A -> B -> A and then
+    // switch editions while a different story from the old one is pending.
+    using var transport = new Mock { Map = server.Map };
+    using var client = new HttpClient(transport);
+    TranslationCache session = null;
+    using var manager = new TranslationManager(() =>
+        session = new TranslationCache("stable",root,"ko",client,Path.Combine(cache,"manager")) { Now = () => now });
+    async Task Until(Func<bool> ready, string stage)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!timeout.IsCancellationRequested)
+        {
+            manager.Tick();
+            if (ready()) return;
+            await Task.Delay(5);
+        }
+        throw new Exception("Manager timeout: " + stage);
+    }
+    int Hits(string name)
+    {
+        lock (transport.Requests) return transport.Requests.Count(x => x.EndsWith("/novels/"+name+".json"));
+    }
+    manager.Initialize();
+    await Until(() => manager.Names.ContainsKey("名前"), "startup");
+    transport.Hold = "/novels/10004.json";
+    manager.PrepareNovel(10004);
+    await Until(() => Hits("10004")==1, "delayed A");
+    string missingB = MyPluginInfo.Origin+"/"+new string('e',40)+"/content/ko/novels/1234567890.json";
+    transport.Map.Remove(missingB);
+    manager.PrepareNovel(1234567890);
+    await Until(() => session.RetryAt("1234567890") > now, "404 B");
+    manager.PrepareNovel(0);
+    for (int i=0;i<3;i++) manager.PrepareNovel(1234567890);
+    manager.PrepareNovel(10004);
+    Check(!manager.TryGetNovelTranslation(10004,out _),"premature result");
+    transport.Resume.SetResult(true);
+    await Until(() => manager.TryGetNovelTranslation(10004,out _), "reopened A");
+    Check(Hits("10004")==1 && manager.TryGetNovelTranslation(10004,out var a) && a["原文"]=="수정2","A isolation");
+    manager.PrepareNovel(1234567890);
+    manager.EnsureLoaded();
+    now += 29999;
+    for (int i=0;i<100;i++) manager.Tick();
+    Check(Hits("1234567890")==1 && !manager.TryGetNovelTranslation(1234567890,out _),"re-entry cooldown");
+    transport.Map[missingB]=updates["novels/1234567890.json"];
+    transport.Resume=new(TaskCreationOptions.RunContinuationsAsynchronously);
+    transport.Hold="/"+new string('e',40)+"/content/ko/novels/1234567890.json";
+    now += 1;
+    await Until(() => Hits("1234567890")==2,"retry at deadline");
+    var previous = session;
+    Put("names.json",Bytes(JsonNode.Parse("""{"名前":"최신"}""")));
+    Put("novels/1234567890.json",Bytes(JsonNode.Parse("""{"原文":"최신"}""")));
+    Push(7,"f");
+    manager.Refresh();
+    await Until(() => manager.Names["名前"]=="최신" && manager.TryGetNovelTranslation(1234567890,out _), "new edition");
+    transport.Resume.SetResult(true);
+    await previous.LoadAsync("novels","1234567890",default);
+    manager.Tick();
+    Check(manager.TryGetNovelTranslation(1234567890,out var b) && b["原文"]=="최신","late result leaked");
+    GCCanvas.Patches.ImagePatch.Store?.Dispose();
+    Console.WriteLine("PASS manager A-B-A, 404 across re-entry, deadline retry, late previous edition");
     Console.WriteLine("PASS loose user folder, BOM, missing optional files, no network");
     Console.WriteLine("PASS 404, verified repair, stale/conflict, unsupported runtime, bad path, explicit rollback, custom isolation");
 }
@@ -129,11 +262,16 @@ sealed class Mock: HttpMessageHandler
 {
     public Dictionary<string,byte[]> Map=new();
     public List<string> Requests=new();
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage msg,CancellationToken ct)
+    public bool Pause;
+    public string Hold;
+    public TaskCompletionSource<bool> Resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage msg,CancellationToken ct)
     {
         var path=msg.RequestUri!.AbsoluteUri;
-        Requests.Add(path);
-        return Task.FromResult(Map.TryGetValue(path,out var data)
+        lock(Requests) Requests.Add(path);
+        var present = Map.TryGetValue(path, out var data);
+        if (Pause || Hold != null && path.EndsWith(Hold)) await Resume.Task.WaitAsync(ct);
+        return (present
             ?new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(data)}
             :new HttpResponseMessage(HttpStatusCode.NotFound));
     }

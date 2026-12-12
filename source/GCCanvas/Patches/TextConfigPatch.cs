@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using GCCanvas.Services;
+using Gc.Master;
+using HarmonyLib;
+using TMPro;
+using UnityEngine;
+
+namespace GCCanvas.Patches;
+
+// Gc.TextConfig getters -> LocalizedTextUiService.GetText -> TextConfigCache.GetValue.
+// Observe the field before formatting. Never write to the cache or patch String.Format.
+[HarmonyPatch]
+internal static class TextConfigPatch
+{
+    private sealed record Pending(int Frame, string Template, string Target, string Key);
+    private sealed record Binding(Component Owner, TextConfigForm Form, string Translation, string Key);
+    private static readonly Dictionary<int,Binding> Bound = new();
+    private static Pending _next;
+    private static int _mainThread;
+    private static bool _warned;
+    private static readonly HashSet<string> Traced = new();
+
+    // Preview only. Record config identifiers, never formatted values or user input.
+    private static void Trace(string key, string stage)
+    {
+        if (MyPluginInfo.Build == MyPluginInfo.PLUGIN_VERSION || Traced.Count >= 96 ||
+            string.IsNullOrEmpty(key) || key.Length > 96) return;
+        foreach (char c in key)
+            if (!(c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_')) return;
+        string entry = stage + " " + key;
+        if (Traced.Add(entry)) Plugin.Log.LogInfo("[TextConfig] " + entry);
+    }
+
+    internal static void Initialize() => _mainThread = Environment.CurrentManagedThreadId;
+
+    private static string Lookup(string template) =>
+        Plugin.Trans != null && Plugin.Trans.TryField("mTextConfig", "ml_value", template, out var ko) ? ko : null;
+
+    // Only resolve slots whose native type is known. Neither player names nor
+    // formatted values should be translated by an unrestricted master lookup.
+    private static string Render(TextConfigForm form, string key, string target)
+    {
+        static string ItemName(string token, string value) =>
+            token == "{0}" && Plugin.Trans != null && Plugin.Trans.TryField("mItems", "ml_name", value, out var ko)
+                ? ko : value;
+
+        form.TryRender(target, out var translated, key switch
+        {
+            "Recovery_Ap_ItemCount_MessageFormat" or "Recovery_Bp_ItemCount_MessageFormat" => ItemName,
+            _ => null
+        });
+        return translated;
+    }
+
+    private static void Warn(Exception ex)
+    {
+        if (_warned) return;
+        _warned = true;
+        Plugin.Log.LogWarning("[TextConfig] Keeping native text: " + ex.GetType().Name);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(TextConfigCache), nameof(TextConfigCache.GetValue))]
+    internal static void Observe(string __result, string __0)
+    {
+        if (Environment.CurrentManagedThreadId != _mainThread) return;
+        _next = null;
+        if (string.IsNullOrEmpty(__result) || !__result.Contains('{')) return;
+        try
+        {
+            _next = new Pending(Time.frameCount, __result, Lookup(__result), __0);
+            Trace(__0, "lookup");
+        }
+        catch (Exception ex) { Warn(ex); }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(TMP_Text), "text", MethodType.Setter)]
+    internal static void Assign(TMP_Text __instance, string __0) => Bind(__instance, __0);
+
+    // This build shares the SetText(string) and SetText(string,bool) native
+    // address. Patch only the string entry and consume the common first argument.
+    [HarmonyPrefix, HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.SetText), new[] { typeof(string) })]
+    internal static void SetText(TMP_Text __instance, string __0) => Bind(__instance, __0);
+
+    internal static void Bind(Component owner, string source)
+    {
+        if (Environment.CurrentManagedThreadId != _mainThread) return;
+        var next = _next;
+        _next = null;
+        if (next == null && Bound.Count == 0) return;
+        try
+        {
+            if (owner == null) return;
+            int id = owner.GetInstanceID();
+            Bound.Remove(id);
+            if (next == null || next.Frame != Time.frameCount || UiTextScope.IsProtected(owner)) return;
+            var form = TextConfigForm.Bind(next.Template, source);
+            if (form == null) return;
+            var translated = Render(form, next.Key, next.Target);
+            if (Bound.Count >= 4096)
+            {
+                foreach (int old in new List<int>(Bound.Keys))
+                    if (Bound[old].Owner == null) Bound.Remove(old);
+                if (Bound.Count >= 4096) return;
+            }
+            Trace(next.Key, translated == null ? "untranslated" : "bound");
+            Bound[id] = new Binding(owner, form, translated, next.Key);
+        }
+        catch (Exception ex) { Warn(ex); }
+    }
+
+    internal static bool TryGet(Component owner, string source, out string result)
+    {
+        result = null;
+        if (Bound.Count == 0 || !Bound.TryGetValue(owner.GetInstanceID(), out var binding) ||
+            binding.Owner != owner || binding.Form.Source != source) return false;
+        result = binding.Translation;
+        return result != null;
+    }
+
+    // Late startup and edition changes must also update already-visible labels.
+    internal static void Publish()
+    {
+        _next = null;
+        foreach (var id in new List<int>(Bound.Keys))
+        {
+            var item = Bound[id];
+            Bound.Remove(id);
+            if (item.Owner == null) continue;
+            try
+            {
+                var translated = Render(item.Form, item.Key, Lookup(item.Form.Template));
+                Bound[id] = item with { Translation = translated };
+            }
+            catch (Exception ex) { Warn(ex); }
+        }
+    }
+
+    internal static void Forget(int id) => Bound.Remove(id);
+    internal static void Clear()
+    {
+        _mainThread = 0;
+        _next = null;
+        _warned = false;
+        Traced.Clear();
+        Bound.Clear();
+    }
+}

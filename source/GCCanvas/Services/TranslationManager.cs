@@ -49,6 +49,7 @@ public sealed class TranslationManager : IDisposable
         _online = cache.Online;
         _local = localOnly;
         var token = _stop.Token;
+        cache.Lifetime = token;
         var current = _session;
         _opening = Task.Run(() => TranslationSession.OpenAsync(cache, enabled, localOnly, token, current), token);
     }
@@ -56,7 +57,7 @@ public sealed class TranslationManager : IDisposable
     public void EnsureLoaded()
     {
         if (_session == null) Start(true);
-        else if (_current == null && _story == null && CurrentNovelId > 0) RequestStory();
+        else if (_current == null && _story == null && _storyRetry == 0 && CurrentNovelId > 0) RequestStory();
     }
 
     public void Tick()
@@ -112,10 +113,10 @@ public sealed class TranslationManager : IDisposable
             else
             {
                 Logger.Warn($"[Novel] {CurrentNovelId} unavailable, preserving JP. {done.Exception?.GetBaseException().Message}");
-                _storyRetry = Environment.TickCount64 + 30000;
+                _storyRetry = _session.Cache.RetryAt(CurrentNovelId.ToString());
             }
         }
-        if (_storyRetry != 0 && Environment.TickCount64 >= _storyRetry) RequestStory();
+        if (_storyRetry != 0 && _session.Cache.Now() >= _storyRetry) RequestStory();
         if (changed) TranslationState.ApplyNow(true);
     }
 
@@ -139,10 +140,19 @@ public sealed class TranslationManager : IDisposable
         return dictionary != null;
     }
 
+    private void DetachStory()
+    {
+        // Navigation releases just this view. The cache still owns the request.
+        if (_story != null)
+            _ = _story.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        _story = null;
+    }
+
     public void PrepareNovel(int id)
     {
         CurrentNovelId = id;
-        _story = null;
+        DetachStory();
         _current = null;
         _storyRetry = 0;
         if (id <= 0 || _session == null) return;
@@ -157,6 +167,9 @@ public sealed class TranslationManager : IDisposable
         if (_session == null || CurrentNovelId <= 0 || _disposed) return;
         var c = _session.Cache;
         var id = CurrentNovelId.ToString();
+        _storyRetry = c.RetryAt(id);
+        if (_storyRetry != 0 && c.Now() < _storyRetry) return;
+        _storyRetry = 0;
         var token = _stop.Token;
         _story = Task.Run(() => c.LoadAsync("novels", id, token), token);
     }
@@ -166,6 +179,7 @@ public sealed class TranslationManager : IDisposable
         if (!_disposed)
         {
             _disposed = true;
+            DetachStory();
             _stop.Cancel();
             if (_opening != null) _ = _opening.ContinueWith(t =>
             {

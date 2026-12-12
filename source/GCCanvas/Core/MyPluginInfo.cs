@@ -3,17 +3,17 @@ using System.Reflection;
 [assembly: AssemblyCompany("GCCanvas contributors")]
 [assembly: AssemblyProduct("GCCanvas")]
 [assembly: AssemblyTitle("GCCanvas")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1-rc.5")]
 
 namespace GCCanvas;
 public static class MyPluginInfo
 {
     public const string PLUGIN_NAME = "GCCanvas";
     public const string PLUGIN_GUID = "io.github.kekwkekw.gccanvas";
-    public const string PLUGIN_VERSION = "1.0.0";
-    public const string Build = "1.0.0";
+    public const string PLUGIN_VERSION = "1.0.1";
+    public const string Build = "1.0.1-rc.5";
     public const string Origin = "https://raw.githubusercontent.com/kekwkekw/gctrans";
     public const string Channel = "https://raw.githubusercontent.com/kekwkekw/gctrans/data-stable";
 }

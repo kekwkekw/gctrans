@@ -18,7 +18,7 @@ public static class TranslationState
         SessionOverride = next;
         DialogueSettings.ApplyLanguage();
         Plugin.Log.LogInfo($"[Translation] F2 temporary KO={next}");
-        NotificationService.Info("언어 전환 (F2)", next ? "한국어 표시 (세션 임시)" : "일본어 원문 표시 (세션 임시)");
+        NotificationService.Language(next);
     }
 
     internal static void Preview(bool? enabled) => _preview = enabled;

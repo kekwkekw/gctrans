@@ -1,8 +1,8 @@
 {
   "name": "GCCanvas",
   "guid": "io.github.kekwkekw.gccanvas",
-  "version": "1.0.0",
-  "phase": "",
+  "version": "1.0.1",
+  "phase": "rc.5",
   "schema": 1,
   "locale": "ko",
   "channel": "https://raw.githubusercontent.com/kekwkekw/gctrans/data-stable",

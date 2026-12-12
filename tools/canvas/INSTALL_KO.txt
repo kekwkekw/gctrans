@@ -1,8 +1,8 @@
 GCCanvas  |  걸즈 크리에이션 한국어 모드  |  Windows x64  |  .NET Framework 4.8
 
-GCCanvas 1.0.0 정식판입니다. 설치 종류는 build.json에서 확인하세요.
+GCCanvas 1.0.1 실기 검증 후보입니다. 설치 종류는 build.json에서 확인하세요.
 full은 로더가 없는 신규 설치용, migrate는 지원되는 GCMod 7.x용, update는 GCCanvas 전용입니다.
-GCMod 7.3.2는 migrate로 바로 이관할 수 있습니다. GCCanvas 1.0.0-rc.5에서는 update를 사용하세요.
+GCMod 7.3.2는 migrate로 바로 이관할 수 있습니다. GCCanvas 1.0.1-rc.4, 1.0.1-rc.3, 1.0.1-rc.2, 1.0.1-rc.1, 1.0.0 및 1.0.0-rc.5에서는 update를 사용하세요.
 
 1. 게임을 완전히 종료하고 ZIP 전체를 게임 폴더 밖의 새 폴더에 풉니다.
 2. Setup.exe를 열고 원래 게임 폴더의 GC.exe를 선택합니다.
@@ -20,7 +20,7 @@ Setup.exe apply "D:\Games\GC"
 Setup.exe restore "D:\Games\GC"
 사용자 지정 CDN은 자동 전환하지 않습니다. 오프라인 이관에 동의할 경우 plan과 apply 끝에 --offline을 추가하세요.
 
-기본 설정에서는 실행 시 검증된 번역 데이터를 자동으로 갱신합니다. DLL과 폰트는 수동으로 업데이트합니다.
+이 검증 후보는 동봉된 데이터를 먼저 읽고 실패하면 검증된 로컬 캐시만 사용하며 자동 갱신 설정은 보존합니다. DLL과 폰트는 수동으로 업데이트합니다.
 F2는 이번 실행의 언어 전환, F12는 화면 저장입니다.
 CG에서 휠 위·아래로 확대·축소하고, 확대된 이미지는 왼쪽 버튼을 누른 채 끕니다.
 Space와 A는 게임 기본 동작을 사용합니다.
