@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><GenerateAssemblyInfo>false</GenerateAssemblyInfo><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../source/GCCanvas/Services/ImageCatalog.cs" Link="ImageCatalog.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/ImageCache.cs" Link="ImageCache.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/EditionFormat.cs" Link="EditionFormat.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/ImagePayloadStore.cs" Link="ImagePayloadStore.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/ImagePatch.cs" Link="ImagePatch.cs" />
+  <Compile Include="../../../source/GCCanvas/Core/MyPluginInfo.cs" /></ItemGroup>
+</Project>
