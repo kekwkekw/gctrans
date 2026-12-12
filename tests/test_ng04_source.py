@@ -168,11 +168,20 @@ class Ng04SourceTests(unittest.TestCase):
         lock.parent.mkdir(parents=True)
         lock.write_bytes(b"")
         self.scan(inventory(("10011201", "a")))
-        code = "from pathlib import Path; import sys; from tools.update.process_lock import ProcessFileLock; lock=ProcessFileLock(Path(sys.argv[1])); lock.__enter__(); print('LOCKED',flush=True); sys.stdin.read()"
-        child = subprocess.Popen([sys.executable, "-B", "-X", "utf8", "-c", code, str(lock)], cwd=ROOT,
+        # A Windows venv launcher can exit before its Python child releases
+        # the lock. Terminate and wait for the actual owner, verified by PID.
+        executable = getattr(sys, "_base_executable", None) if os.name == "nt" else None
+        code = """from pathlib import Path
+import os, sys
+from tools.update.process_lock import ProcessFileLock
+with ProcessFileLock(Path(sys.argv[1])):
+    print('LOCKED', os.getpid(), flush=True)
+    sys.stdin.read()
+"""
+        child = subprocess.Popen([executable or sys.executable, "-B", "-S", "-X", "utf8", "-c", code, str(lock)], cwd=ROOT,
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
-            self.assertEqual(child.stdout.readline().strip(), "LOCKED")
+            self.assertEqual(child.stdout.readline().strip(), f"LOCKED {child.pid}")
             with self.assertRaisesRegex(ValueError, "SOURCE_STATE_WRITER_BUSY"):
                 self.scan(inventory(("10011201", "a")))
             self.assertIsNone(child.poll())

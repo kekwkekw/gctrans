@@ -14,6 +14,7 @@ MAX_REPORT_BYTES = 32 * 1024 * 1024
 REASONS = {
     "PC_SOURCE_LOCATOR_REQUIRED", "UI_SUPPORTED_SOURCE_LOCATOR_REQUIRED",
     "SOURCE_METADATA_OBSERVATION_FAILED", "SOURCE_INVENTORY_SCHEMA",
+    "SOURCE_DEPLOYMENT_CHANGED", "SOURCE_DEPLOYMENT_PATH", "SOURCE_CATALOG_EMPTY_OR_INVALID",
     "SOURCE_INVENTORY_FILTER_NO_MATCHES", "SOURCE_OBSERVATION_UNKNOWN",
 }
 COVERAGE_ENUMS = {
@@ -26,16 +27,16 @@ COVERAGE_ENUMS = {
 COVERAGE_COUNTS = (
     "raw_materialized_assets", "successful_assets", "baseline_only_assets",
     "pending_assets", "failed_assets", "collision_assets",
-    "automatic_translation_deletes",
+    "automatic_translation_deletes", "master_field_gaps", "ui_failed_components",
 )
 METRIC_COUNTS = (
     "materialized", "baseline_only", "failed", "collision", "reused",
     "metadata_only_reuse", "payload_network", "source_payloads_acquired",
-    "raw_cache_reads", "raw_cache_read_bytes", "raw_hash_calls", "raw_hash_bytes",
+    "raw_cache_reads", "raw_cache_read_bytes", "raw_hash_calls", "raw_hash_bytes", "integrity_verified_assets",
 )
 RAW_STATUSES = {
     "PARTIAL_FAILED", "ACQUIRED_OR_REEXTRACTED",
-    "OWNED_METADATA_REUSE_NOT_BYTE_VERIFIED_THIS_SCAN", "NOT_ACQUIRED",
+    "OWNED_METADATA_REUSE_NOT_BYTE_VERIFIED_THIS_SCAN", "NOT_ACQUIRED", "OWNED_INTEGRITY_VERIFIED",
 }
 
 
@@ -45,6 +46,18 @@ def count(value):
 
 def enum(value, allowed, fallback="UNKNOWN"):
     return value if isinstance(value, str) and value in allowed else fallback
+
+
+def operation_status(status, metrics):
+    if status == "UNKNOWN":
+        return "OBSERVATION_UNAVAILABLE"
+    if count(metrics.get("failed")):
+        return "PARTIAL_ACQUISITION"
+    if count(metrics.get("materialized")):
+        return "RAW_ACQUIRED"
+    if count(metrics.get("integrity_verified_assets")):
+        return "RAW_INTEGRITY_VERIFIED"
+    return "METADATA_ONLY_PLAN"
 
 
 def project(scan, *, one_shot=False):
@@ -61,11 +74,7 @@ def project(scan, *, one_shot=False):
         raise ValueError("SNAPSHOT_SCAN_ENVELOPE_REQUIRED")
     status = enum(metadata.get("status"), {"OBSERVED", "PARTIAL", "UNKNOWN"})
     raw_status = enum(scan.get("raw_acquisition_status"), RAW_STATUSES)
-    failed = count(metrics.get("failed"))
-    materialized = count(metrics.get("materialized"))
-    operation = ("OBSERVATION_UNAVAILABLE" if status == "UNKNOWN" else
-                 "PARTIAL_ACQUISITION" if failed else
-                 "RAW_ACQUIRED" if materialized else "METADATA_ONLY_PLAN")
+    operation = operation_status(status, metrics)
     profile = snapshot.get("profile", {})
     profile = profile if isinstance(profile, dict) else {}
     history = scan.get("lane_diff", {}).get("historical_baseline") if isinstance(scan.get("lane_diff"), dict) else None

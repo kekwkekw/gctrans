@@ -20,6 +20,8 @@ from typing import Callable
 from .process_lock import ProcessFileLock
 
 MAX_ASSET_BYTES = 16 * 1024 * 1024
+# UI prefabs contain texture data too. Keep script and decoded table limits separate.
+MAX_UI_BUNDLE_BYTES = 64 * 1024 * 1024
 MAX_INVENTORY_ENTRIES = 100000
 NOVEL_PATTERN = re.compile(r"notinit/[^/]+/\w{3}_(\d{8}|\d{5,6})\.dmm$")
 MASTER_ML_WORD_MAPPING_CONTRACT = "upstream-master-ml-word-zero-to-runtime-array-v1"
@@ -68,7 +70,7 @@ def atomic_json(path: Path, value) -> None:
 
 
 def safe_key(value: str) -> str:
-    if not isinstance(value, str) or not value or "\\" in value or ":" in value:
+    if not isinstance(value, str) or not value or re.search(r'[\\:?#%\x00-\x1f\x7f]', value):
         raise ValueError("SOURCE_ASSET_PATH")
     parts = value.split("/")
     if any(p in ("", ".", "..") or p != p.rstrip(" .") for p in parts):
@@ -82,7 +84,8 @@ def check_private_root(path: Path) -> Path:
     path = Path(path).absolute()
     if any(p.is_symlink() or (hasattr(p, "is_junction") and p.is_junction()) for p in (path, *path.parents)):
         raise ValueError("SOURCE_REPARSE_PATH")
-    if "translations" in [p.lower() for p in path.parts]:
+    parts = [p.lower() for p in path.parts]
+    if "translations" in parts or ("content", "ko") in zip(parts, parts[1:]):
         raise ValueError("SOURCE_STATE_IN_DEPLOYMENT_TREE")
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -124,14 +127,17 @@ def normalize_inventory(manifest: dict, partition: str = "Novel", *, max_entries
     entries = manifest.get("d") if isinstance(manifest, dict) else None
     if not isinstance(entries, list) or (max_entries is not None and len(entries) > max_entries):
         raise ValueError("SOURCE_INVENTORY_SCHEMA")
-    result, collisions = [], {}
+    result, collisions, unmapped = [], {}, {}
     keys = set()
     for value in entries:
         if not isinstance(value, dict) or not isinstance(value.get("n"), str):
             raise ValueError("SOURCE_INVENTORY_SCHEMA")
         key = safe_key(value["n"])
         match = NOVEL_PATTERN.fullmatch(key)
-        if partition == "Novel" and not match:
+        script_review = (partition == "Novel" and not match
+                         and key.startswith(("notinit/novel_script/", "notinit/novelchara_"))
+                         and not key.endswith(("_image.dmm", "_voice.dmm")))
+        if partition == "Novel" and not match and not script_review:
             continue
         if partition == "Master" and key != "master.dmm":
             continue
@@ -141,6 +147,11 @@ def normalize_inventory(manifest: dict, partition: str = "Novel", *, max_entries
         size = value.get("s")
         if size is not None and (type(size) is not int or size < 0):
             raise ValueError("SOURCE_SIZE")
+        if script_review:
+            if key in unmapped:
+                raise ValueError("SOURCE_INVENTORY_COLLISION")
+            unmapped[key] = {"vendor_token": token, "vendor_size": size}
+            continue
         source_id = match.group(1) if match and partition != "All" else key
         if key in keys:
             collisions.setdefault(source_id, []).append(key)
@@ -154,7 +165,17 @@ def normalize_inventory(manifest: dict, partition: str = "Novel", *, max_entries
             collisions[source_id] = paths
     if partition == "Novel" and entries and not result:
         raise ValueError("SOURCE_INVENTORY_FILTER_NO_MATCHES")
-    return {"items": result, "collisions": collisions, "sha256": digest(json_bytes(manifest))}
+    return {"items": result, "collisions": collisions, "sha256": digest(json_bytes(manifest)),
+            "unmapped_scripts": unmapped}
+
+
+def compare_keys(previous, current):
+    """Compare only like-for-like complete observations, never delete content."""
+    if previous is None:
+        return {"status": "BASELINE", "added": [], "changed": [], "missing": []}
+    return {"status": "COMPARED", "added": sorted(current.keys() - previous.keys()),
+            "changed": sorted(k for k in current.keys() & previous.keys() if current[k] != previous[k]),
+            "missing": sorted(previous.keys() - current.keys())}
 
 
 def _count_hash(metrics, raw):
@@ -166,15 +187,15 @@ def _count_hash(metrics, raw):
 
 def _cache_read(path, metrics):
     with path.open("rb") as stream:
-        raw = stream.read(MAX_ASSET_BYTES + 1)
+        raw = stream.read(MAX_UI_BUNDLE_BYTES + 1)
     if metrics is not None:
         metrics["raw_cache_reads"] = metrics.get("raw_cache_reads", 0) + 1
         metrics["raw_cache_read_bytes"] = metrics.get("raw_cache_read_bytes", 0) + len(raw)
     return raw
 
 
-def immutable_blob(raw_root: Path, raw: bytes, kind: str, metrics=None) -> dict:
-    if not isinstance(raw, bytes) or len(raw) > MAX_ASSET_BYTES or (kind == "bundles" and not raw):
+def immutable_blob(raw_root: Path, raw: bytes, kind: str, metrics=None, *, limit=MAX_ASSET_BYTES) -> dict:
+    if not isinstance(raw, bytes) or len(raw) > limit or (kind == "bundles" and not raw):
         raise ValueError("SOURCE_RAW_SIZE")
     if kind not in ("bundles", "textassets", "decoded-master"):
         raise ValueError("SOURCE_RAW_KIND")
@@ -386,7 +407,7 @@ def scan_inventory(profile: SourceProfile, inventory: dict | None, *, state_root
                    raw_root: Path, fetch_asset: Callable[[dict], bytes] | None = None,
                    extractor=None, existing_ids=(), forced_ids=(), complete=True,
                    max_candidates=200, cancelled=lambda: False, observation_error=None,
-                   integrity_scan=False) -> dict:
+                   integrity_scan=False, verify_vendor_size=False) -> dict:
     """Persist each success independently, then save observation and snapshot.
 
     bootstrap records old translated IDs as baseline_only. A failed or pending
@@ -398,11 +419,12 @@ def scan_inventory(profile: SourceProfile, inventory: dict | None, *, state_root
     lock_path = state_root / (profile.key + ".writer.lock")
     with ProcessFileLock(lock_path):
         return _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor,
-                     set(existing_ids), list(forced_ids), complete, max_candidates, cancelled, observation_error, integrity_scan)
+                     set(existing_ids), list(forced_ids), complete, max_candidates, cancelled, observation_error,
+                     integrity_scan, verify_vendor_size)
 
 
 def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, existing_ids,
-          forced_ids, complete, max_candidates, cancelled, observation_error, integrity_scan):
+          forced_ids, complete, max_candidates, cancelled, observation_error, integrity_scan, verify_vendor_size):
     if type(max_candidates) is not int or max_candidates < 0:
         raise ValueError("SOURCE_CANDIDATE_LIMIT")
     snapshot_path = state_path.with_name(profile.key + ".snapshot.json")
@@ -430,6 +452,8 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
                 "sourceSnapshot": _snapshot(profile, state, metrics)}
     try:
         normalized = normalize_inventory(inventory, profile.partition)
+        if not normalized["items"]:
+            raise ValueError("SOURCE_CATALOG_EMPTY_OR_INVALID")
     except ValueError as error:
         state["observation"] = {"status": "UNKNOWN", "complete": False, "observed_at": now(), "reason": str(error)}
         atomic_json(state_path, state)
@@ -467,10 +491,18 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
         collision_resolved = old.get("source_collision", False) and not collision
         old["source_collision"] = collision
         mat = old.get("materialization")
+        fetched = old.get("fetched_raw")
+        if verify_vendor_size and item["vendor_size"] is not None and any(
+                ref and ref["vendor_token"] == item["vendor_token"] and ref["raw"]["size"] != item["vendor_size"]
+                for ref in (fetched, None if old.get("raw_invalid") else mat)):
+            _revoke_fetched(old, "SOURCE_VENDOR_SIZE_MISMATCH")
+            old["status"] = "pending"
         reason = None
         if item["source_id"] in forced_ids:
             reason = "forced"
-        elif old['status'] == 'baseline_only' and profile.partition in ('UI', 'Master') and fetch_asset is not None:
+        elif old['status'] == 'baseline_only' and (
+                (profile.partition in ('UI', 'Master') and fetch_asset is not None)
+                or (profile.partition == 'Novel' and item['source_id'] not in existing_ids)):
             reason = 'first_acquisition'
         elif collision_resolved:
             reason = "source_collision_resolved"
@@ -515,6 +547,8 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
                             "sha256": normalized["sha256"], "observed_at": now(), "asset_keys": current_keys}
     if complete:
         state["last_complete_inventory"] = {"sha256": normalized["sha256"], "asset_keys": current_keys}
+        if profile.partition == "Novel":
+            state["last_complete_inventory"]["unmapped_scripts"] = normalized["unmapped_scripts"]
     state["deletion_candidates"] = deletions
     # Save pending obligations before I/O, including interruption after metadata advance.
     atomic_json(state_path, state)
@@ -524,7 +558,9 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
     if profile.partition == 'UI' and max_candidates:
         acquire_plan = sorted(plan, key=lambda r: r['reason'] == 'failed_retry')[:max_candidates]
         metrics['deferred'] = len(plan) - len(acquire_plan)
-    for item in acquire_plan:
+    # A plan must never decode retained raw, or convert a pending retry to a
+    # failed extraction simply because the metadata command has no decoder.
+    for item in acquire_plan if fetch_asset is not None else ():
         key, token = item["asset_key"], item["vendor_token"]
         asset = state["assets"][key]
         if cancelled():
@@ -547,10 +583,6 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
             else:
                 fetched = None
             if fetched is None:
-                if fetch_asset is None:
-                    asset["error_code"] = "SOURCE_ACQUISITION_PENDING"
-                    atomic_json(state_path, state)
-                    continue
                 raw = fetch_asset(item)
                 metrics["payload_network"] += int(profile.platform == "WebGL")
                 metrics["payload_network_bytes"] += len(raw) if profile.platform == "WebGL" else 0
@@ -558,7 +590,10 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
                 metrics["source_payload_bytes"] += len(raw)
                 if cancelled():
                     raise ValueError("SOURCE_CANCELLED")
-                ref = immutable_blob(raw_root, raw, "bundles", metrics)
+                if verify_vendor_size and item["vendor_size"] is not None and len(raw) != item["vendor_size"]:
+                    raise ValueError("SOURCE_VENDOR_SIZE_MISMATCH")
+                limit = MAX_UI_BUNDLE_BYTES if profile.partition == "UI" else MAX_ASSET_BYTES
+                ref = immutable_blob(raw_root, raw, "bundles", metrics, limit=limit)
                 asset["fetched_raw"] = {"vendor_token": token, "raw": ref}
                 # Raw is safely persisted before extraction/decoding.
                 atomic_json(state_path, state)
@@ -608,6 +643,25 @@ def _scan(profile, inventory, state_path, raw_root, fetch_asset, extractor, exis
         "novel_intake_refs": [r["bridge_ref"] for r in snapshot["novel"] if r["bridge_ref"]],
         "automatic_ko_delete": False, "automatic_semantic_approval": False}
     comparison["historical_baseline"] = "KNOWN_SAVED_SNAPSHOT" if previous_snapshot else "UNKNOWN_BASELINE_ONLY"
+    if profile.partition == "Master":
+        def table_index(source):
+            tables = {}
+            for row in (source or {}).get("asset_materializations", []):
+                if source_item_eligible(row):
+                    for body in row["textassets"]:
+                        tables.setdefault(body["name"], []).append(body["sha256"])
+            return {name: sorted(values) for name, values in tables.items()} or None
+
+        current = table_index(snapshot)
+        if current:
+            comparison["master_tables"] = compare_keys(table_index(previous_snapshot), current)
+            comparison["master_tables"]["observed"] = len(current)
+    if profile.partition == "Novel":
+        previous_scripts = (previous_complete or {}).get("unmapped_scripts")
+        scripts = normalized["unmapped_scripts"]
+        comparison["unmapped_scripts"] = {
+            "assets": scripts, "automatic_intake": False,
+            "diff": compare_keys(previous_scripts, scripts) if complete else {"status": "PARTIAL"}}
     atomic_json(snapshot_path, snapshot)
     return {"state": state, "metrics": metrics, "plan": plan, "deletion_candidates": deletions,
             "sourceSnapshot": snapshot, "lane_diff": comparison}
@@ -675,7 +729,13 @@ def _snapshot(profile, state, metrics):
                     "ui": "SUPPORTED_SOURCE_ROWS_EXTRACTED" if ui else "UI_SOURCE_ADAPTER_REQUIRED",
                     "historical_before_bootstrap": "UNKNOWN", "automatic_translation_deletes": 0},
                 "metrics": metrics}
-    snapshot["coverage"]["lane_status"] = "PARTIAL" if not observation.get("complete") or any(
+    field_gaps = sum(f["status"] != "FIELD_SOURCE_OBSERVED" for f in field_coverage)
+    component_gaps = sum(len(d.get("failed_components", [])) for d in ui_diagnostics)
+    if profile.partition == "Master":
+        snapshot["coverage"]["master_field_gaps"] = field_gaps
+    if profile.partition == "UI":
+        snapshot["coverage"]["ui_failed_components"] = component_gaps
+    snapshot["coverage"]["lane_status"] = "PARTIAL" if field_gaps or component_gaps or not observation.get("complete") or any(
         r["status"] != "MATERIALIZED" for r in rows) else "SELECTED_PROFILE_RAW_EXTRACTED"
     snapshot["snapshot_id"] = digest(json_bytes(snapshot))
     return snapshot

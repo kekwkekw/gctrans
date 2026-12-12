@@ -6,12 +6,58 @@
 
 `scripts/crawl_only.py --lane All`(FULL 모드)은 알려진 WebGL/R18의
 `assetbundle.json`, `master.json`, `advvoice.json` 세 자산 목록 전체를 선택하는
-명시적 조사 모드다. 기존 기본값 `Novel`, Novel intake,
-Master/UI의 기존 선택 계약과 재개 state는 그대로 유지한다. PC는 종전처럼
+명시적 조사 모드다. 기본 모드는 `Novel`이며 작업 목록은 Novel만 발행한다.
+Master와 UI는 각각 독립된 수집 상태를 사용한다. PC는 종전처럼
 `--local-asset`와 `--asset-key`로 지정한 실제 로컬 자산만 읽으며 WebGL 결과를
 PC에서 관측한 결과로 바꾸지 않는다.
 
 ## 실행
+
+### GCCanvas 이관 중의 원문 수집
+
+기본 작성 경로는 `translations/ko`다. 다른 로컬 작성본을 비교할 때는
+`--content-root <폴더>`를 지정한다. 기존 `--master-package`도 같은 옵션이다.
+선택한 폴더의 `novels/`, `master.json`, `ui.json`은 읽기 전용으로 사용한다.
+게임 설치본, GCCanvas 캐시, DLL, 설정, 번역 승인 상태를 갱신하지 않는다.
+GCCanvas RC5의 sequence 0 미리보기는 빌드 시 `tools/canvas/preview-ui.json`의
+키를 더한다. 미리보기 기준으로 측정할 때는 별도로 내보낸 결과의
+`--content-root <내보낸 폴더>/data/ko`를 지정한다. 기본 작성본과 미리보기의
+차이는 배포 누락으로 간주하지 않는다.
+비교 대상이 다른 작업은 별도 `--state-root`와 출력 폴더를 사용한다.
+
+- Novel은 최초 관측 시 작성본에 있는 ID만 기준선으로 삼는다. 작성본이 없는
+  메타데이터 전용 환경에서는 전부 기준선으로 두되 취득 시 작성본과 다시 비교한다.
+  구버전에서 기준선으로만 기록한 미번역 ID 역시 취득 대상이다.
+  `lane_diff.unmapped_scripts`는 일반 숫자 ID로 연결할 수 없는 전투 스크립트 등의
+  경로, 토큰, 크기, 변동을 기록한다. 이 경로로 작업 ID를 추측하지 않는다.
+- Master의 `lane_diff.master_tables`는 선택 필드 유무와 관계없이 수집한
+  TextAsset 이름과 본문 해시로 변동을 집계한다. `coverage.master_field_gaps`로
+  원문 필드 누락을, `master_field_coverage`로 세부 사유를 확인한다.
+- UI는 장면, 팝업, 기존 프리팹 외에 가챠 슬라이드, `quest.dmm`, `tutorial.dmm`를
+  수집한다. UI 번들만 최대 64 MiB까지 허용한다. 스크립트와 Master의 16 MiB
+  제한은 유지한다. 읽지 못한 컴포넌트는 `coverage.ui_failed_components`에 집계한다.
+- Master와 UI의 `content_comparison`은 수집된 행에서 작성본의 정확한 키만 비교한다.
+  템플릿, 동적 조합, 미사용 샘플, 실제 화면 노출은 판정하지 않는다.
+  `missing_or_empty`는 추가 조사 대상이다. 누락 건수로 번역이나 삭제를 자동 승인하지 않는다.
+
+### 라이브 조회와 재생
+
+WebGL은 [공식 bootstrap](https://www-r18.gc.dmmgames.com/manifest/webgl/r18)의
+`contents.path`에서 설정을 읽는다. 해당 디렉터리와 리소스 버전 두 개로 목록을
+요청하고, 설정의 `url.resource` 아래에서만 자산 경로를 만든다.
+공식 CDN의 WebGL/R18용 경로 밖으로 이동하거나 리다이렉트하면 중단한다.
+목록 수신 전후에 배포 버전이나 경로가 달라지면 `SOURCE_DEPLOYMENT_CHANGED`로
+기록한다. 기존 기준선을 유지한 채 같은 명령을 다시 실행한다.
+
+All의 `inventory.changes`는 필터를 적용하기 전 전체 목록의 경로별 토큰·크기·의존성
+변화를 비교한다. 첫 실행은 `BASELINE`이다. 라이브와 저장본은 각각 별도의 기준선을
+사용한다. 목록 일부만 읽었거나 `--partial`인 경우, 참조한 경로가 목록에 없는 경우에는
+기준선을 전진시키지 않는다. `metadata-only`는 파일별 추출 상태를 덮어쓰지 않고
+`NOT_MEASURED_METADATA_ONLY`를 보고한다. 이때 `PENDING`은 이번에 확인하지 않은 항목이다.
+저장본의 메타데이터 재생은 네트워크를 쓰지 않는다. `--acquire`를 함께 쓰면 미보유
+자산을 기존 WebGL 리소스 기본 경로에서 요청할 수 있다.
+
+### All 명령
 
 기존 `NG03_PRIVATE_CRYPTO_HELPER`와 SHA pin을 로컬 세션에 설정한다. helper,
 서명 URL, 인증 값 및 게임 원본은 Git 또는 공개 산출물에 포함하지 않는다.
@@ -97,9 +143,10 @@ asset/token/raw를 추출 기록에 남긴다. 참조 자산이 나중에 취득
 취득 후 해당 의존성 실패만 한 번 더 처리한다. 모호하거나 없는 참조는 명시적
 실패로 보존하며, 의존 token이 바뀌면 기존 추출 결과를 무조건 재사용하지 않는다.
 
-All의 `--acquire --integrity`는 재사용하는 raw와 추출 index의 byte 해시를 확인한다. 일반 재개는
-소유한 파일의 크기/버전 확인이며 매번 전체 export PNG/audio를 해시하는 검사로
-표현하지 않는다. 실패·중단의 종료 코드는 2이며 metadata-only는 취득 성공을
+All의 `--acquire --integrity`는 재사용하는 raw, 의존 raw, 추출 인덱스,
+`objects.jsonl`에 기록된 개별 산출물의 크기와 SHA-256을 확인한다.
+일반 재개는 raw와 인덱스의 크기 및 버전 중심으로 확인한다.
+실패·중단의 종료 코드는 2이며 metadata-only는 취득 성공을
 뜻하지 않는다. `progress.json`은 진행 관측이고 최종 `scan.json`과 구분한다.
 
 ## 번역 후보와 실제 coverage
@@ -141,7 +188,7 @@ UnityPy 설치 파일은 바꾸지 않는다. 다른 유형/schema/오류, 잘�
 전체 취득 텍스트에서 별도로 검수한 750개 반영 결과는
 [텍스트 coverage 보고서](https://github.com/kekwkekw/gctrans/blob/5188bde0c7bec186c195ecb781a78d1bd8f03282/docs/TEXT_COVERAGE_20261031_KO.md)에 있다.
 
-`coverage.json`은 현재 `translations/ko/master.json`과 `ui.json`만 비교한다.
+`coverage.json`은 선택한 작성 경로의 `master.json`과 `ui.json`만 비교한다.
 Knowledge, legacy zh_Hans, archive/provenance를 번역 입력으로 읽지 않는다.
 
 - 취득 자산 수/raw bytes, 추출 성공/부분/미지원/실패/미처리 수를 구분한다.
