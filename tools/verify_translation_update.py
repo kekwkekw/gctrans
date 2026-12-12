@@ -18,7 +18,7 @@ def main():
     scratch=repo/'work/translation-update';scratch.mkdir(parents=True,exist_ok=True)
     cases=['test_translation_update.py','test_gcmod_release.py','test_ui_source.py',
            'test_export_ui.py','test_master_coverage.py','test_ng04_source.py',
-           'test_all_asset_source.py', 'test_collect_ui_literals.py',
+           'test_all_asset_source.py', 'test_crawler_audit.py', 'test_collect_ui_literals.py',
            'test_text_census.py', 'test_unity_schema_text.py', 'test_audit_text_sources.py', 'test_image_index.py',
            'test_novel_workflow.py', 'test_translation_knowledge.py',
            'repository_layout_tests.py', 'retirement_scope_tests.py']

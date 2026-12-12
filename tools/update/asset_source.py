@@ -19,16 +19,16 @@ from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 import threading
 
 from .process_lock import ProcessFileLock
-from .source_scan import (SourceProfile, atomic_json, check_private_root, digest,
+from .source_scan import (SourceProfile, atomic_json, check_private_root, compare_keys, digest,
                           json_bytes, normalize_inventory, now, NOVEL_PATTERN, safe_key)
-from .source_http import fetch_file
+from .source_http import fetch_file, safe_error
+from .source_catalog import CATALOGS as ALL_MANIFESTS, CDN, DEFAULT_RESOURCE, observe, validate_catalog
 from .ui_source import text_rows
 from .text_census import decode_textasset
 
 JAPANESE = re.compile(r'[\u3040-\u30ff\u3400-\u9fff]')
 SPINE = re.compile(r'(?:spine|skeleton|\.skel|\.atlas)', re.I)
 VERSION = 'all-assets-v2'
-ALL_MANIFESTS = ('assetbundle', 'master', 'advvoice')
 PLAYABLE_SCHEMA_SHA256 = 'b541d09cbbcf3dcfb069f13d5c5cc4ba3b1fff92e801c28b8479b919c2ca9d0d'
 PLAYABLE_RECOVERY = 'unitypy-playable-python-v1'
 
@@ -51,6 +51,7 @@ def load_inventories(args, state_root, client):
     if any(supplemental.values()) and (not args.inventory or args.platform != 'WebGL'):
         raise ValueError('SOURCE_ALL_MANIFEST_OPTIONS')
     manifests = {}
+    deployment = None
     if args.platform == 'PC':
         if not args.local_asset or not args.asset_key or not args.local_asset.is_file() or args.local_asset.is_symlink():
             raise ValueError('SOURCE_PC_LOCATOR_REQUIRED')
@@ -61,22 +62,50 @@ def load_inventories(args, state_root, client):
             if path:
                 manifests[name] = read_json(path)
     else:
-        for name in ALL_MANIFESTS:
-            path = state_root / 'inventories' / (name + '.' + uuid.uuid4().hex + '.json')
-            fetch_file(client, 'https://cdn-r18.gc.dmmgames.com/files/manifest/webgl/r18/' + name + '.json', path)
-            manifests[name] = read_json(path)
-    # Validate each catalog before concatenation; malformed/missing voice data
-    # must never turn into an apparently complete two-catalog observation.
-    for manifest in manifests.values():
-        normalize_inventory(manifest, 'All', max_entries=None)
-    return manifests
+        deployment, manifests = observe(client, ALL_MANIFESTS, inventory_dir=state_root / 'inventories')
+    return deployment, manifests
+
+
+def catalog_diff(state_root, source, combined, complete):
+    if not complete:
+        return {'status': 'INCOMPLETE'}
+    # A saved replay must never advance the live baseline (or vice versa).
+    path = state_root / (source.lower() + '.baseline.json')
+    previous = None
+    if path.exists():
+        baseline = read_json(path)
+        if (not isinstance(baseline, dict) or baseline.get('source') != source
+                or not isinstance(baseline.get('assets'), dict)
+                or digest(json_bytes(baseline['assets'])) != baseline.get('sha256')):
+            raise ValueError('SOURCE_CATALOG_BASELINE_IDENTITY')
+        previous = baseline['assets']
+    current = {r['n']: [r['h'], r.get('s'), sorted(r.get('d', []))] for r in combined['d']}
+    diff = compare_keys(previous, current)
+    if previous != current:
+        atomic_json(path, {'source': source, 'sha256': digest(json_bytes(current)), 'assets': current})
+    return diff
 
 
 def manifest_coverage(manifests, platform):
     required = list(ALL_MANIFESTS) if platform == 'WebGL' else []
     missing = [name for name in required if name not in manifests]
+    keys = {r['n'] for data in manifests.values() for r in data['d']}
+    unresolved = set()
+    edges = 0
+    for name, data in manifests.items():
+        if not data['d']:
+            raise ValueError('SOURCE_CATALOG_EMPTY_OR_INVALID')
+        if len(manifests) > 1:
+            validate_catalog(name, data)
+        for row in data['d']:
+            dependencies = row.get('d', [])
+            if not isinstance(dependencies, list):
+                raise ValueError('SOURCE_DEPENDENCY_SCHEMA')
+            edges += len(dependencies)
+            unresolved.update(dep for dep in dependencies if safe_key(dep) not in keys)
     return {'required': required, 'loaded': list(manifests), 'missing': missing,
-            'complete': bool(required) and not missing,
+            'dependency_edges': edges, 'unresolved_dependencies': sorted(unresolved),
+            'complete': bool(required) and not missing and not unresolved,
             'catalogs': {name: {'entries': len(data['d']), 'sha256': digest(json_bytes(data))}
                          for name, data in manifests.items()}}
 
@@ -130,11 +159,6 @@ def is_spine(name, body=None):
                 ('skeleton' in body or ('bones' in body and ('slots' in body or 'animations' in body)))))
 
 
-def safe_error(error, fallback='SOURCE_EXTRACTION_FAILED'):
-    code = str(error)
-    return code if re.fullmatch(r'(SOURCE|MASTER|UI)_[A-Z0-9_]{1,80}', code) else fallback
-
-
 def owned_file(root, ref, *, verify=True):
     path = Path(root) / safe_key(ref['path'])
     check_private_root(path.parent)
@@ -167,6 +191,38 @@ def preserve_file(root, path):
 def dependencies_current(record, tokens):
     return all((tokens or {}).get(dep['asset_key']) == dep['vendor_token']
                for dep in record.get('extraction', {}).get('dependencies', []))
+
+
+def reusable(record, item, raw_root, version, tokens, integrity, retry):
+    statuses = ('EXTRACTED',) if retry else ('EXTRACTED', 'PARTIAL', 'UNSUPPORTED')
+    extraction = record.get('extraction', {})
+    if (record.get('status') not in statuses or record.get('vendor_token') != item['vendor_token']
+            or record.get('asset_key') != item['asset_key'] or extraction.get('version') != version
+            or not dependencies_current(record, tokens)):
+        return False
+    try:
+        if item['vendor_size'] is not None and record['raw']['size'] != item['vendor_size']:
+            return False
+        owned_file(raw_root, record['raw'], verify=integrity)
+        for name in ('strings', 'failures', 'objects'):
+            owned_file(raw_root, extraction['indexes'][name], verify=integrity)
+        for dependency in extraction.get('dependencies', []):
+            owned_file(raw_root, dependency['raw'], verify=integrity)
+        if integrity:
+            # Verify the files named by the authenticated object index too.
+            directory = raw_root / safe_key(extraction['path'])
+            index = raw_root / safe_key(extraction['indexes']['objects']['path'])
+            with index.open(encoding='utf-8') as stream:
+                count = 0
+                for line in stream:
+                    for ref in json.loads(line)['exports']:
+                        owned_file(directory, ref)
+                    count += 1
+                if count != extraction['objects']:
+                    return False
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+    return True
 
 
 class OwnedDependencies:
@@ -513,8 +569,11 @@ def inventory_report(items, raw_root, complete):
 
 def process_asset(item, *, profile, state_root, raw_root, client, acquire, integrity,
                   version, decode_master, known_master, max_objects, local_asset=None, cancelled=lambda: False,
-                  retry_extraction_failures=False, dependency_loader=None, current_tokens=None):
+                  retry_extraction_failures=False, dependency_loader=None, current_tokens=None,
+                  resource_path=DEFAULT_RESOURCE):
     from scripts.crypto import get_url_params
+    if not acquire:
+        return {'profile': asdict(profile), **item, 'status': 'PENDING'}
     asset_id = digest(item['asset_key'].encode())
     state_path = state_root / 'assets' / asset_id[:2] / (asset_id + '.json')
     check_private_root(state_path.parent)
@@ -522,30 +581,16 @@ def process_asset(item, *, profile, state_root, raw_root, client, acquire, integ
         old = read_json(state_path) if state_path.exists() else {}
         if old and (old.get('profile') != asdict(profile) or old.get('asset_key') != item['asset_key']):
             raise ValueError('SOURCE_STATE_PROFILE')
-        matching = old.get('vendor_token') == item['vendor_token']
+        matching = (old.get('vendor_token') == item['vendor_token']
+                    and (item['vendor_size'] is None or not old.get('raw')
+                         or old['raw']['size'] == item['vendor_size']))
         if old and not matching:
             history = check_private_root(state_root / 'history' / asset_id)
             atomic_json(history / (uuid.uuid4().hex + '.json'), old)
         record = old if matching else {'profile': asdict(profile), **item, 'status': 'PENDING', 'attempts': []}
-        record['observed_at'] = now()
-        if not acquire:
-            # Inventory records the fresh observation; unchanged deferred assets
-            # do not need thousands of identical state rewrites on every batch.
-            if not old or not matching:
-                atomic_json(state_path, record)
+        record.update(item, observed_at=now())
+        if reusable(record, item, raw_root, version, current_tokens, integrity, retry_extraction_failures):
             return record
-        reusable_statuses = ('EXTRACTED',) if retry_extraction_failures else ('EXTRACTED', 'PARTIAL', 'UNSUPPORTED')
-        if (record.get('extraction', {}).get('version') == version and record.get('status') in reusable_statuses
-                and dependencies_current(record, current_tokens)):
-            try:
-                owned_file(raw_root, record['raw'], verify=integrity)
-                for ref in record['extraction']['indexes'].values():
-                    owned_file(raw_root, ref, verify=integrity)
-                for dependency in record['extraction'].get('dependencies', []):
-                    owned_file(raw_root, dependency['raw'], verify=integrity)
-                return record
-            except (OSError, ValueError):
-                record['attempts'].append({'time': now(), 'code': 'SOURCE_OWNED_FILE_INVALID'})
         try:
             if record.get('active_extraction_path'):
                 record['attempts'].append({'time': now(), 'code': 'SOURCE_PREVIOUS_ATTEMPT_INCOMPLETE',
@@ -555,6 +600,7 @@ def process_asset(item, *, profile, state_root, raw_root, client, acquire, integ
                 try:
                     raw_path = owned_file(raw_root, record['raw'])
                 except (OSError, ValueError):
+                    record.pop('raw', None)
                     record['attempts'].append({'time': now(), 'code': 'SOURCE_RAW_IDENTITY'})
             if raw_path is None:
                 staging = check_private_root(raw_root / 'partial' / asset_id)
@@ -566,9 +612,11 @@ def process_asset(item, *, profile, state_root, raw_root, client, acquire, integ
                     if file_hash(target) != item['vendor_token']:
                         raise ValueError('SOURCE_PC_IDENTITY_CHANGED')
                 else:
-                    path = '/secure/data/production/webgl/resources/' + item['asset_key']
-                    fetch_file(client, 'https://cdn-r18.gc.dmmgames.com' + path, target,
+                    path = resource_path + item['asset_key']
+                    fetch_file(client, CDN + path, target, max_bytes=item['vendor_size'] or 0,
                                params=get_url_params(path, item['vendor_token']), cancelled=cancelled)
+                if item['vendor_size'] is not None and target.stat().st_size != item['vendor_size']:
+                    raise ValueError('SOURCE_VENDOR_SIZE_MISMATCH')
                 record['raw'] = preserve_file(raw_root, target)
                 raw_path = raw_root / record['raw']['path']
                 record['vendor_size_matches'] = item['vendor_size'] is None or item['vendor_size'] == record['raw']['size']
@@ -686,36 +734,54 @@ def run(args):
         # Replace an older success report before any new observation can fail.
         atomic_json(args.output, {'status': 'OBSERVING', 'full_extraction_complete': False})
         try:
-            manifests = load_inventories(args, state_root, client)
+            deployment, manifests = load_inventories(args, state_root, client)
+            for data in manifests.values():
+                if not isinstance(data, dict) or not isinstance(data.get('d'), list):
+                    raise ValueError('SOURCE_INVENTORY_SCHEMA')
+            combined = {'d': [row for manifest in manifests.values() for row in manifest['d']]}
+            normalized = normalize_inventory(combined, 'All', max_entries=None)
+            if normalized['collisions']:
+                raise ValueError('SOURCE_INVENTORY_COLLISION')
+            catalog_coverage = manifest_coverage(manifests, args.platform)
         except (ValueError, OSError) as error:
             atomic_json(args.output, {'status': 'SOURCE_METADATA_OBSERVATION_FAILED',
                                      'code': safe_error(error, 'SOURCE_METADATA_OBSERVATION_FAILED'),
                                      'full_extraction_complete': False})
             raise
-        catalog_coverage = manifest_coverage(manifests, args.platform)
-        combined = {'d': [row for manifest in manifests.values() for row in manifest['d']]}
-        normalized = normalize_inventory(combined, 'All', max_entries=None)
-        if normalized['collisions']:
-            atomic_json(args.output, {'status': 'SOURCE_INVENTORY_COLLISION', 'collisions': normalized['collisions']})
-            raise ValueError('SOURCE_INVENTORY_COLLISION')
         items = normalized['items']
         current_tokens = {item['asset_key']: item['vendor_token'] for item in items}
         dependency_loader = OwnedDependencies(state_root, raw_root, profile, current_tokens)
-        if any(re.search(r'[?#%\x00-\x1f]', item['asset_key']) for item in items):
-            raise ValueError('SOURCE_ASSET_PATH')
         complete = catalog_coverage['complete'] and not (args.asset_key or args.asset_pattern or args.partial)
         if args.asset_key:
             items = [i for i in items if i['asset_key'] == args.asset_key]
         if args.asset_pattern:
             items = [i for i in items if any(fnmatchcase(i['asset_key'], p) for p in args.asset_pattern)]
         if not items:
+            atomic_json(args.output, {'status': 'SOURCE_SELECTION_EMPTY', 'full_extraction_complete': False})
             raise ValueError('SOURCE_SELECTION_EMPTY')
         observation = {**inventory_report(items, raw_root, complete), 'sha256': normalized['sha256'],
-                       'observed_at': now(), 'source': 'SAVED_INVENTORY' if args.inventory else 'LIVE_INVENTORY',
+                       'observed_at': now(), 'source': 'LOCAL_PC' if args.platform == 'PC' else
+                       'SAVED_INVENTORY' if args.inventory else 'LIVE_INVENTORY',
                        'manifests': len(manifests), 'manifest_coverage': catalog_coverage}
+        if deployment:
+            observation['deployment'] = deployment.report()
+        observation['changes'] = catalog_diff(state_root, observation['source'], combined,
+                                              catalog_coverage['complete'] and not args.partial)
         atomic_json(state_root / 'inventory.json', combined)
-        atomic_json(args.output, {'status': 'OBSERVED', 'inventory': observation})
+        atomic_json(args.output, {'status': 'OBSERVED', 'inventory': observation, 'full_extraction_complete': False})
         atomic_json(args.output.with_name('progress.json'), {'processed': 0, 'selected': len(items), 'at': now()})
+        if not args.acquire:
+            # Inventory is the recovery plan. No per-asset writes or old
+            # extraction reads on an observation of tens of thousands of keys.
+            pending = [{**item, 'status': 'PENDING'} for item in items]
+            coverage = {'status': 'NOT_MEASURED_METADATA_ONLY', 'asset_statuses': {'PENDING': len(items)}}
+            result = {'status': 'METADATA_ONLY', 'profile': asdict(profile), 'inventory': observation,
+                      'raw_assets': 0, 'raw_bytes': 0, 'attempted_this_run': 0, 'coverage': coverage,
+                      'manifest_results': manifest_results(manifests, items, pending),
+                      'full_extraction_complete': False, 'state_root': str(state_root), 'raw_root': str(raw_root)}
+            atomic_json(args.output.with_name('coverage.json'), coverage)
+            atomic_json(args.output, result)
+            return result
         known_master = {t: set(fs) for t, fs in read_json(args.master_package / 'master.json').items()}
         field_scope = read_json(args.master_field_scope)
         if field_scope.get('schema') != 'gc-master-source-field-selectors-v1':
@@ -723,8 +789,8 @@ def run(args):
         for selector in field_scope['fields']:
             known_master.setdefault(selector['table'], set()).add(selector['runtime_field'])
         scope = read_json(args.ui_scope)
-        helper = private_helper() if args.acquire else None
-        version = extractor_version(helper.ng03_helper_sha256 if helper else 'none', args.all_max_objects, known_master) if args.acquire else None
+        helper = private_helper() if args.platform == 'WebGL' or 'master.dmm' in current_tokens else None
+        version = extractor_version(helper.ng03_helper_sha256 if helper else 'none', args.all_max_objects, known_master)
         # Coverage-bearing assets first; all remaining paths remain selected.
         items.sort(key=lambda i: (0 if i['asset_key'] == 'master.dmm' else 1 if any(fnmatchcase(i['asset_key'], p) for p in scope['include']) else 2, i['asset_key']))
         attempted, completed = 0, 0
@@ -732,22 +798,23 @@ def run(args):
         def cancelled():
             return stop.is_set() or bool(args.cancel_file and args.cancel_file.exists())
 
-        def work(item, acquire, retry=None):
+        def work(item, retry=None):
             return process_asset(item, profile=profile, state_root=state_root, raw_root=raw_root, client=client,
-                acquire=acquire, integrity=args.integrity, version=version, decode_master=decrypt_master_text if helper else None,
+                acquire=True, integrity=args.integrity, version=version, decode_master=decrypt_master_text if helper else None,
                 known_master=known_master, max_objects=args.all_max_objects,
                 local_asset=args.local_asset if args.platform == 'PC' else None, cancelled=cancelled,
                 retry_extraction_failures=args.retry_extraction_failures if retry is None else retry,
-                dependency_loader=dependency_loader, current_tokens=current_tokens)
+                dependency_loader=dependency_loader, current_tokens=current_tokens,
+                resource_path=deployment.resource_path if deployment else DEFAULT_RESOURCE)
 
-        def needs_work(item):
+        def cached(item):
             asset_id = digest(item['asset_key'].encode())
             state_path = state_root / 'assets' / asset_id[:2] / (asset_id + '.json')
             previous = read_json(state_path) if state_path.exists() else {}
-            reusable_statuses = ('EXTRACTED',) if args.retry_extraction_failures else ('EXTRACTED', 'PARTIAL', 'UNSUPPORTED')
-            reusable = (previous.get('vendor_token') == item['vendor_token'] and previous.get('extraction', {}).get('version') == version
-                        and previous.get('status') in reusable_statuses and dependencies_current(previous, current_tokens))
-            return not reusable
+            if previous.get('profile') == asdict(profile) and reusable(
+                    previous, item, raw_root, version, current_tokens, args.integrity, args.retry_extraction_failures):
+                return previous
+            return None
 
         iterator = iter(items)
         with ThreadPoolExecutor(max_workers=args.all_workers) as pool:
@@ -760,10 +827,13 @@ def run(args):
                         if item is None:
                             exhausted = True
                             break
-                        needed = needs_work(item)
-                        acquire = args.acquire and (not needed or not args.max_candidates or attempted < args.max_candidates)
-                        attempted += int(acquire and needed)
-                        pending[pool.submit(work, item, acquire)] = item
+                        previous = cached(item)
+                        if previous or (args.max_candidates and attempted >= args.max_candidates):
+                            records.append(previous or {**item, 'status': 'PENDING'})
+                            completed += 1
+                            continue
+                        attempted += 1
+                        pending[pool.submit(work, item)] = item
                     if cancelled():
                         exhausted = True
                     if not pending:
@@ -783,30 +853,30 @@ def run(args):
                     records.append(future.result())
             if cancelled():
                 for item in iterator:
-                    asset_id = digest(item['asset_key'].encode())
-                    path = state_root / 'assets' / asset_id[:2] / (asset_id + '.json')
-                    previous = read_json(path) if path.exists() else {}
-                    records.append(previous if previous.get('vendor_token') == item['vendor_token'] else
-                                   {'profile': asdict(profile), **item, 'status': 'PENDING'})
+                    records.append({**item, 'status': 'PENDING'})
         # Dependencies may be acquired after their referencing bundle. Revisit
         # only those explicit failures once the selected acquisition has ended.
-        if args.acquire and not cancelled():
+        if not cancelled():
             dependency_loader.refresh()
             by_key = {item['asset_key']: item for item in items}
             for index, record in enumerate(records):
-                if cancelled():
+                if cancelled() or (args.max_candidates and attempted >= args.max_candidates):
                     break
-                if record.get('extraction', {}).get('counts', {}).get('missing_dependency_objects'):
-                    records[index] = work(by_key[record['asset_key']], True, retry=True)
+                if record['status'] == 'PARTIAL' and record.get('extraction', {}).get('counts', {}).get('missing_dependency_objects'):
+                    records[index] = work(by_key[record['asset_key']], retry=True)
                     attempted += 1
         coverage = coverage_report(records, raw_root, args.master_package, args.output, scope)
         atomic_json(args.output.with_name('coverage.json'), coverage)
-        result = {'status': 'CANCELLED' if cancelled() else 'METADATA_ONLY' if not args.acquire else 'PARTIAL' if any(r['status'] != 'EXTRACTED' for r in records) else 'EXTRACTED',
+        atomic_json(args.output.with_name('progress.json'), {'processed': completed, 'selected': len(items),
+                    'attempted': attempted, 'statuses': coverage['asset_statuses'], 'at': now()})
+        result = {'status': 'CANCELLED' if cancelled() else 'PARTIAL' if any(r['status'] != 'EXTRACTED' for r in records) else 'EXTRACTED',
                   'profile': asdict(profile), 'inventory': observation, 'coverage': coverage,
                   'raw_assets': sum('raw' in r for r in records),
                   'raw_bytes': sum(r.get('raw', {}).get('size', 0) for r in records),
                   'attempted_this_run': attempted, 'state_root': str(state_root), 'raw_root': str(raw_root)}
         result['manifest_results'] = manifest_results(manifests, items, records)
-        result['full_extraction_complete'] = complete and result['status'] == 'EXTRACTED'
+        result['full_extraction_complete'] = (complete and result['status'] == 'EXTRACTED'
+                                              and len(records) == len(items)
+                                              and not any(m['unprocessed'] for m in result['manifest_results'].values()))
         atomic_json(args.output, result)
         return result

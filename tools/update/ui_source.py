@@ -3,9 +3,9 @@ from fnmatch import fnmatchcase
 
 
 def select_inventory(inventory, scope, asset_key=None):
-    if scope.get('schema') != 'gc-ui-source-scope-v1' or not isinstance(scope.get('include'), list) or not scope['include']:
+    if not isinstance(scope, dict) or scope.get('schema') != 'gc-ui-source-scope-v1' or not isinstance(scope.get('include'), list) or not scope['include']:
         raise ValueError('UI_SCOPE_SCHEMA')
-    if not isinstance(inventory.get('d'), list) or any(not isinstance(r, dict) or not isinstance(r.get('n'), str) for r in inventory['d']):
+    if not isinstance(inventory, dict) or not isinstance(inventory.get('d'), list) or any(not isinstance(r, dict) or not isinstance(r.get('n'), str) for r in inventory['d']):
         raise ValueError('UI_INVENTORY_SCHEMA')
     patterns = scope['include']
     if any(not isinstance(p, str) or '..' in p or ':' in p or '\\' in p for p in patterns):

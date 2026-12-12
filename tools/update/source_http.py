@@ -5,11 +5,18 @@ import ssl
 import time
 import hashlib
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ALLOWED_HOST = "cdn-r18.gc.dmmgames.com"
+BOOTSTRAP_URL = "https://www-r18.gc.dmmgames.com/manifest/webgl/r18"
 MAX_METADATA_BYTES = 16 * 1024 * 1024
+
+
+def safe_error(error, fallback='SOURCE_EXTRACTION_FAILED'):
+    code = str(error)
+    return code if re.fullmatch(r'(SOURCE|MASTER|UI)_[A-Z0-9_]{1,80}', code) else fallback
 
 
 def transport_failure_code(error):
@@ -36,7 +43,8 @@ def transport_failure_code(error):
 def fetch_bytes(client, url, *, params=None, attempts=3, max_bytes=16*1024*1024,
                 cancelled=lambda: False, sleeper=time.sleep):
     parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname != ALLOWED_HOST or parsed.port not in (None, 443) or parsed.username or parsed.password:
+    if url != BOOTSTRAP_URL and (parsed.scheme != "https" or parsed.hostname != ALLOWED_HOST
+                                 or parsed.port not in (None, 443) or parsed.username is not None):
         raise ValueError("SOURCE_HOST_REJECTED")
     if type(attempts) is not int or not 1 <= attempts <= 3:
         raise ValueError("SOURCE_RETRY_LIMIT")
@@ -67,7 +75,10 @@ def fetch_bytes(client, url, *, params=None, attempts=3, max_bytes=16*1024*1024,
                         if size > max_bytes:
                             raise ValueError("SOURCE_HTTP_SIZE")
                         parts.append(chunk)
-                    return b"".join(parts)
+                    if length and response.headers.get("content-encoding", "identity").lower() == "identity" and size != int(length):
+                        retry, retry_reason = True, "TRUNCATED"
+                    else:
+                        return b"".join(parts)
         except (TimeoutError, OSError) as error:
             retry = True
             retry_reason = transport_failure_code(error)
@@ -84,8 +95,8 @@ def fetch_bytes(client, url, *, params=None, attempts=3, max_bytes=16*1024*1024,
     raise ValueError("SOURCE_HTTP_RETRIES_EXHAUSTED")
 
 
-def fetch_json(client, url, *, attempts=3, cancelled=lambda: False):
-    raw = fetch_bytes(client, url, attempts=attempts, max_bytes=MAX_METADATA_BYTES, cancelled=cancelled)
+def fetch_json(client, url, *, params=None, attempts=3, cancelled=lambda: False):
+    raw = fetch_bytes(client, url, params=params, attempts=attempts, max_bytes=MAX_METADATA_BYTES, cancelled=cancelled)
     try:
         value = json.loads(raw)
     except (ValueError, UnicodeError):
@@ -142,7 +153,7 @@ def fetch_file(client, url, destination, *, params=None, attempts=3, max_bytes=0
                     sha.update(chunk)
                     size += len(chunk)
                 # iter_bytes decodes content-encoding, so compare only identity bodies.
-                if length and not response.headers.get('content-encoding') and size != int(length):
+                if length and response.headers.get('content-encoding', 'identity').lower() == 'identity' and size != int(length):
                     retry = True
                     raise ValueError('SOURCE_HTTP_TRUNCATED')
                 output.flush()

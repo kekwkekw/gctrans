@@ -60,15 +60,29 @@ class AllAssetsTests(unittest.TestCase):
             args.extend([flag, str(path)])
         return args
 
+    @staticmethod
+    def deployment(request):
+        if request.url.path == '/manifest/webgl/r18':
+            return httpx.Response(200, json={'timestamp': 123, 'contents': {
+                'path': 'https://cdn-r18.gc.dmmgames.com/files/manifest/webgl/r18/manifest.json'}})
+        if request.url.path.endswith('/manifest.json'):
+            return httpx.Response(200, json={'resource': {'version': 13, 'notinit_version': 9},
+                'url': {'resource': 'https://cdn-r18.gc.dmmgames.com/secure/data/production/webgl/resources'}})
+
     def test_live_all_observes_three_catalogs_and_counts_voice_without_acquisition(self):
         calls, catalogs = [], self.catalogs()
         client_type = httpx.Client
         def handler(request):
             calls.append(request.url.path)
+            config = self.deployment(request)
+            if config is not None:
+                return config
+            self.assertEqual(request.url.params['v'], '139')
             return httpx.Response(200, json=catalogs[Path(request.url.path).stem])
         with patch('httpx.Client', side_effect=lambda **kw: client_type(transport=httpx.MockTransport(handler), **kw)):
             result = run(self.all_args())
-        self.assertEqual(calls, ['/files/manifest/webgl/r18/' + name + '.json' for name in catalogs])
+        config_paths = ['/manifest/webgl/r18', '/files/manifest/webgl/r18/manifest.json']
+        self.assertEqual(calls, config_paths + ['/files/manifest/webgl/r18/' + name + '.json' for name in catalogs] + config_paths)
         self.assertEqual(result['inventory']['entries'], 3)
         self.assertTrue(result['inventory']['complete_selection'])
         self.assertEqual(result['inventory']['manifest_coverage']['missing'], [])
@@ -84,6 +98,9 @@ class AllAssetsTests(unittest.TestCase):
             with self.subTest(response=response.status_code, content=response.content[:15]):
                 atomic_json(self.root / 'out/scan.json', {'status': 'EXTRACTED', 'full_extraction_complete': True})
                 def handler(request):
+                    config = self.deployment(request)
+                    if config is not None:
+                        return config
                     name = Path(request.url.path).stem
                     return response if name == 'advvoice' else httpx.Response(200, json=self.catalogs()[name])
                 with patch('httpx.Client', side_effect=lambda **kw: client_type(transport=httpx.MockTransport(handler), **kw)):
