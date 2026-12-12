@@ -1,4 +1,8 @@
-# 현재 GCMod 한국어 업데이트 지원 범위
+# 한국어 패치 지원 범위
+
+현재 [GCCanvas 1.0.0](https://github.com/kekwkekw/gctrans/releases/tag/gccanvas-v1.0.0)은 Windows x64에서 시나리오 1,978편, UI 14,093개, 이미지 대상 289개를 포함한다. 커뮤니티 GCMod 7.3.2의 기존 CDN도 유지한다. 아래는 과거 검증 기록이다.
+
+## GCMod 7.x 이력
 
 2026-11-09 데이터 기준이다. 배포 runtime은 GCMod 7.3.1이며
 gctrans의 [GCMod.Candidate](../source/GCMod.Candidate/README_KO.md)를 사용한다.

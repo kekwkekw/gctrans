@@ -1,37 +1,31 @@
-# Girls' Creation 한국어 패치 · gctrans
+# Girls’ Creation 한국어 패치 · GCCanvas
 
-**LLM 번역·의미검수·지식 관리를 실제 게임 배포로 연결하는 현지화 프로젝트입니다.**
-GCMod로 시나리오·UI·Master·지원 이미지를 표시하고, Codex 초벌과 ChatGPT PRO 검수 결과를
-원문·문맥·적용 범위에 맞춰 관리합니다. AI가 생성한 번역과 게임에 반영할 승인본을 구분합니다.
+**[GCCanvas 1.0.0 설치 파일 다운로드](https://github.com/kekwkekw/gctrans/releases/tag/gccanvas-v1.0.0)** · [설치 및 데이터 채널 운영 문서](https://github.com/kekwkekw/gctrans/blob/main/docs/GCCANVAS_RC_KO.md)
 
-## 설치
+Girls’ Creation Windows x64용 한국어 모드입니다. GCMod 7.3.2에서 바로 이관할 수 있습니다. 7.4.x를 먼저 설치할 필요가 없습니다.
 
-**[GCMod 7.4.1 설치 파일](https://github.com/kekwkekw/gctrans/releases/tag/v7.4.1)**에서 받으세요.
-처음 설치하면 `GCMod-7.4.1-ko-full-win-x64.zip`, 기존 **7.4.0·7.3.2·7.2.1 사용자는 `GCMod-7.4.1-ko-update.zip`으로 바로 업데이트**할 수 있습니다.
-중간 버전 선행 설치는 필요하지 않습니다. GitHub의 Source code ZIP은 설치 파일이 아닙니다.
+## 설치 파일 선택
 
-1. 게임을 종료합니다.
-2. 신규 사용자는 ZIP 내용물을 `GC.exe`가 있는 폴더에 복사합니다.
-3. 평소 사용하는 DMM 실행 경로로 게임을 시작합니다. 최초 실행에는 인터넷 연결이 필요합니다.
+| 지금 사용하는 환경 | 받을 파일 |
+|---|---|
+| 로더가 없는 첫 설치 | `GCCanvas-1.0.0-full-win-x64.zip` |
+| GCMod 7.1.0, 7.2.0~7.2.1, 7.3.0~7.3.2, 7.4.0~7.4.1 | `GCCanvas-1.0.0-migrate-win-x64.zip` |
+| GCCanvas 1.0.0-rc.5 또는 1.0.0 복구 설치 | `GCCanvas-1.0.0-update-win-x64.zip` |
 
-BepInEx·.NET 런타임·Utility·한국어 폰트·번역 데이터를 포함하므로 Python이나 기존 패치는 필요하지 않습니다.
-기존 7.x 사용자는 업데이트 ZIP으로 DLL·번역 데이터와 함께 **갱신된 한국어 폰트 번들(`RHR_Medium_GFSAFE_ADH.bundle`)**까지 한 번에 업데이트할 수 있습니다.
-게임을 종료하고 기존 GCMod 폴더와 cfg를 백업한 뒤 `BepInEx/plugins/GCMod/` 내용을 덮어씁니다.
-**기존 `BepInEx/config/GCMod.cfg`는 보존하세요.** cfg가 없을 때만 패키지 기본 cfg를 설치합니다.
-구형 패치의 전체 재설치와 복구 절차는 릴리스의 `INSTALL_KO.txt`를 따르세요.
+1. 게임을 완전히 종료하고 해당 ZIP 전체를 게임 폴더 밖의 새 폴더에 풉니다. GitHub의 Source code 파일은 개발용입니다.
+2. `Setup.exe`를 실행해 게임의 `GC.exe`를 선택합니다. ‘예’를 누르고 변경 내역을 확인합니다.
+3. 평소 사용하던 런처로 시작합니다. 설치가 중단됐거나 이전 상태로 돌아가려면 게임을 종료하고 같은 설치기에서 ‘아니요’를 선택하세요.
 
-시작 시 GitHub main의 manifest를 확인해 변경된 Master·UI·Names·지원 이미지를 캐시에 갱신합니다.
-Novel은 해당 시나리오 진입 시 필요한 데이터를 로드합니다. **DLL·폰트는 자동 갱신 대상이 아닙니다.**
-상세 동작은 [데이터 갱신](docs/DATA_UPDATES_KO.md), 이미지 지원 범위는 [이미지 갱신](docs/IMAGE_UPDATES_KO.md)에 있습니다.
+기존 설정과 번역 파일, 다른 모드가 사용할 수 있는 Utility는 보존합니다. 이전 DLL은 게임 폴더의 `.GCCanvas-recovery`에 보관하므로 복구가 필요하면 이 폴더를 유지하세요. 인식되지 않는 DLL이나 개인용 CDN 설정이 감지되면 자동 이관이 중단됩니다. ZIP에 포함된 `INSTALL_KO.txt`를 확인하세요.
 
-7.4.1은 KS X 1001 전체(2,350자)·코퍼스 추가 음절·현대 호환 자모 51자(총 2,438자)를 단일 4096×4096 아틀라스에 수록해 `륙`·`뜁`·`옭` 등 70자 글리프 누락을 해소하고, Master 외국어 누출 10건과 DLL 버전 메타데이터(`7.4.1.0`)를 정비했습니다.
-[7.4.1 변경 및 업데이트 안내](docs/RELEASE_7_4_1_KO.md)를 확인하세요.
-7.4.0의 핵심 UI 19개·신규 플레이 안내·배너 90개와 확장 이미지 로더([7.4.0 안내](docs/RELEASE_7_4_0_KO.md)), 7.3.0의 옵션·대화창·전투 표시 개선을 모두 포함합니다.
-정상 시작 시 로드 완료 카드를 표시하지 않습니다. 패치 로드 오류가 발생하면 오류 카드가 표시됩니다.
-7.3.0은 게임 옵션에서 일반/CG 대화창 불투명도·가독성 보정·30/60 FPS를 조절합니다.
-미리보기 후 설정 저장을 누르면 유지되며, 미저장 변경을 폐기하면 저장값으로 돌아갑니다.
-GCMod 전용 단축키는 없습니다. cfg나 번역 파일을 직접 수정한 후에는 게임을 재시작하세요.
-[7.3.0 변경 및 검증 범위](docs/RELEASE_7_3_0_KO.md)를 확인할 수 있습니다.
+## 주요 변경
+
+- F2로 이번 실행의 한국어와 일본어를 전환합니다. 시나리오 본문·선택지·로그와 장비·스킬 설명, 용어 사전, 지원 이미지를 함께 갱신합니다.
+- CG에서 휠 위·아래로 확대·축소하고 확대 상태에서 왼쪽 버튼을 누른 채 끌어 이동합니다. Space와 A는 게임 기본 동작을 유지합니다. F12로 화면을 저장합니다.
+- 시나리오 1,978편, UI 14,093개, Names 1,105개, Master 68개 테이블, 이미지 표시 대상 289개가 포함됩니다.
+- 기본 설정에서 번역 데이터는 별도 채널에서 확인하고 검증된 판본을 사용합니다. DLL과 폰트는 설치 파일로 갱신하세요. GCMod 7.3.2의 기존 CDN은 유지됩니다.
+
+지원 범위는 번역 데이터에 포함된 항목입니다. 일부 원문 표기나 미번역 이미지가 남을 수 있습니다. 신규 설치에는 별도 Utility가 필요하지 않습니다.
 
 ## 작업 흐름
 
@@ -52,7 +46,7 @@ Knowledge는 명시된 scope 안에서 사용하고, 과거 원장과 변경 이
 | corpus 교정·Knowledge 변경·줄배치 규칙 | [CORPUS_WORKFLOW_KO.md](docs/CORPUS_WORKFLOW_KO.md) |
 | Master/UI 수집·검수·적용 | [TRANSLATION_PIPELINE_KO.md](docs/TRANSLATION_PIPELINE_KO.md) |
 | 전 자산 crawler와 남은 범위 | [CRAWLER_ALL_ASSETS_KO.md](docs/CRAWLER_ALL_ASSETS_KO.md) |
-| 게임 runtime 구조·빌드 | [GCMod.Candidate](source/GCMod.Candidate/README_KO.md) |
+| 독립판 빌드·이관 | [GCCanvas](https://github.com/kekwkekw/gctrans/blob/main/docs/GCCANVAS_RC_KO.md) |
 | 전체 문서·현재와 과거 자료 구분 | [문서 안내](docs/INDEX.md) |
 
 ## 저장소 구조
@@ -62,12 +56,13 @@ Knowledge는 명시된 scope 안에서 사용하고, 과거 원장과 변경 이
 | `translations/ko/` | 게임이 읽는 Novel·Names·Master·UI·이미지 및 UI 작성 원본 |
 | `translation/` | current Knowledge, 콘텐츠 HOLD와 번역 정책 |
 | `tools/`, `scripts/`, `contracts/`, `tests/` | 수집·검수·반영·패키지 도구와 회귀 검사 |
-| `source/GCMod.Candidate/`, `candidate/` | GCMod runtime 소스와 DLL·cfg |
+| `source/GCMod.Candidate/`, `candidate/` | 이전 GCMod 소스 및 버전별 DLL·cfg |
+| `source/GCCanvas/`, `tools/canvas/` | 독립판 런타임과 채널·설치기 도구 |
 | `knowledge-layer/provenance/` | 승인 변경의 이전·이후 값과 정책 해소 이력. 번역 입력 아님 |
 | `staging/` | [미해결 검수·후속 근거](staging/README.md) |
 | `work/`, `source-state/`, `private-source-cache/`, `source-out/` | 로컬 작업·원문·캐시. 공개 저장소 밖에서 관리 |
 
-지원 런타임은 GCMod 7.x입니다. GCMod 6.1 지원을 종료했으며, 기존 설치에서 이 저장소의 6.1 CDN 경로를 사용했다면 GCMod 7.x로 업데이트해야 합니다. [과거 소스와 데이터](docs/HISTORY_INDEX_KO.md) · [출처와 라이선스](docs/UPSTREAM_ATTRIBUTION_KO.md)
+현재 권장 런타임은 GCCanvas입니다. GCMod 6.1 지원은 종료됐으며 6.1에서의 직접 이관은 지원하지 않습니다. [과거 소스와 데이터](docs/HISTORY_INDEX_KO.md) · [출처와 라이선스](docs/UPSTREAM_ATTRIBUTION_KO.md)
 
 ## 현재 범위와 한계
 

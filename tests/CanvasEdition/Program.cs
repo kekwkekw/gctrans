@@ -11,6 +11,7 @@ static void Check(bool success, string reason)
     if (!success) throw new Exception(reason);
 }
 var root=Path.GetFullPath(args[0]);
+if (args.Length == 2 && args[1] == "--live") { await LiveChannel.Verify(root); return; }
 var cache=Directory.CreateTempSubdirectory("canvas-test-").FullName;
 var folder=Path.Combine(root,"ko");
 var server=new Mock();

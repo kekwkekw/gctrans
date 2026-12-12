@@ -1,12 +1,12 @@
 {
   "candidate/GCCanvas.cfg": "5a249bfec9306249de72daddfd75370a1ac4edf96b5ab1c9aece15d89577719f",
-  "candidate/GCCanvas.dll": "f22b933be59c990a0c96281ad2a06be9369460bb095d47f08f0452508f304f3d",
+  "candidate/GCCanvas.dll": "2bcbfedb6ff29e58b0c985b18ec452bef2503e9016220a105077ea255b0f029a",
   "source/GCCanvas/Core/Config.cs": "46a02a0a7011f04c21b95e7dcdac8d6c5fb1ada12a05a13c61f2a00374d822da",
   "source/GCCanvas/Core/DialogueSettingsUpdater.cs": "51ddb37b82c4235556fba231f9dffc6da8ad7f0a89a682595e75f96ede15cdce",
   "source/GCCanvas/Core/HotkeyAndQolController.cs": "aebbff44cc0bdb42640c005919f6028642383865a12fd9bfc03f05a9c32f6109",
   "source/GCCanvas/Core/InteropAttributes.cs": "e6ca433874264b2aa3d4916dbf448dec7b9b1dfdd8cc50e04f9d7b17e6bf6ec6",
   "source/GCCanvas/Core/Logger.cs": "7d212ca398667ab23644c0740a2ade9dcead3170526aa72cce97e26749b4a6be",
-  "source/GCCanvas/Core/MyPluginInfo.cs": "c441fb468f6e5495d505353ca7978e3af198a136ce674e9201ff2697ecfe4130",
+  "source/GCCanvas/Core/MyPluginInfo.cs": "d59fd1113af036ff897cc5bb205e525250cf36ebd53d540d8e247df789fdcd06",
   "source/GCCanvas/Core/Plugin.cs": "ee5c99b238b81518ced449069351644e113077b3fb865a1d4a5b47ca5bdb53df",
   "source/GCCanvas/GCCanvas.csproj": "53acee8c5cef6932b6789df70b907d6ba23b705a298ca1634e82c17fb7a59833",
   "source/GCCanvas/Patches/CgMessageLayoutPatch.cs": "c2ab048dcff7152984c18eb1084982409c249613266b0458e9578f76b4a6b0c0",
@@ -48,5 +48,5 @@
   "source/GCCanvas/Services/TranslationSession.cs": "b2899104cb7e87be70460662b900a530406bed5f90aae1da9bbb498857879621",
   "source/GCCanvas/Services/TranslationState.cs": "c1653f5b41e37a623dd84f02d775050cfadfc437743db910360848361c1821ae",
   "source/GCCanvas/Services/ValueOverride.cs": "32d500d9344879af1c06c70cfcfe6d7754faf206d2ddc4b54e3e335ff66f5fe1",
-  "source/GCCanvas/product.json": "0bf20ce254543d16e7b658842806fb88594aa65b8ff45d9886aa1db56937f376"
+  "source/GCCanvas/product.json": "6886331e1aa312725dc480a215525252c3ec2718ab19bf57f5770269fc9a29c1"
 }
