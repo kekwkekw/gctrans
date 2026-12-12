@@ -7,7 +7,7 @@ def exercise(base,tmp):
     repo=tmp/'isolated.git'
     subprocess.run(['git','init','-q','--bare',str(repo)],check=True)
     data,index=source(ROOT/'translations/ko')
-    files,listing,pointer=generate(canvas_data(data),index)
+    files,listing,pointer=generate(*canvas_data(data,index))
     archive=bytearray(b'commit refs/heads/local\ncommitter Offline Test <nobody@example.invalid> 1700000000 +0000\ndata 4\ntest\n')
     for name,raw in sorted(files.items()):
         archive.extend(('M 100644 inline content/ko/'+name+'\ndata '+str(len(raw))+'\n').encode()+raw+b'\n')

@@ -110,7 +110,7 @@ public class Plugin : BasePlugin
             string root = personal ? custom : Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME, "data");
             string cache = Path.Combine(Path.Combine(Paths.BepInExRootPath, "cache"), MyPluginInfo.PLUGIN_NAME, "v1");
             // Preview builds never consume a live channel or change the saved preference.
-            string mode = MyPluginInfo.Build == MyPluginInfo.PLUGIN_VERSION ? GCCanvas.Config.UpdateMode.Value : "offline";
+            string mode = MyPluginInfo.Build == MyPluginInfo.PLUGIN_VERSION ? GCCanvas.Config.UpdateMode.Value : "preview";
             return new TranslationCache(mode, root, GCCanvas.Config.TranslationLanguage.Value,
                 _httpClient, cache, personal);
         });

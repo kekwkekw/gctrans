@@ -15,7 +15,7 @@ public sealed class TranslationCache
 {
     private readonly HttpClient _client;
     private readonly string _data, _cache;
-    private readonly bool _personal;
+    private readonly bool _personal, _preview;
     private Edition _edition;
     private Dictionary<string,DataFile> _files;
     private readonly ConcurrentDictionary<string, Dictionary<string,string>> _stories = new();
@@ -41,6 +41,7 @@ public sealed class TranslationCache
         Root = root;
         _data = Path.Combine(root,Language);
         _personal = personal;
+        _preview = mode == "preview" && !personal;
         Online = !personal && string.Equals("stable",mode,StringComparison.OrdinalIgnoreCase);
         _client = client;
         _cache = Path.Combine(cache,Language,personal ? "personal" : "stable");
@@ -193,7 +194,10 @@ public sealed class TranslationCache
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (Exception e) { RetryUpdate = true; Logger.Warn("[Edition] channel unavailable: " + e.GetType().Name); }
         }
-        foreach (var item in candidates.OrderByDescending(x=>x.edition.Sequence).DistinctBy(x=>x.edition))
+        // An unpublished preview carries a sequence-zero snapshot. Never let an
+        // older stable cache mask the bundle being tested or publish its pointer.
+        foreach (var item in candidates.OrderByDescending(x=>_preview && x.edition.Sequence==0)
+            .ThenByDescending(x=>x.edition.Sequence).DistinctBy(x=>x.edition))
         {
             try
             {
@@ -239,12 +243,63 @@ public sealed class TranslationCache
         catch (Exception e) when (e is JsonException or InvalidDataException) { return null; }
     }
 
+    // One cache belongs to one edition. Aliases of the same verified payload
+    // share one operation, without serializing different stories or editions.
+    private sealed class StoryRequest
+    {
+        internal Task<Dictionary<string,string>> Pending;
+        internal long RetryAt;
+    }
+
+    private readonly ConcurrentDictionary<string, StoryRequest> _requests = new();
+    internal Func<long> Now { get; init; } = () => Environment.TickCount64;
+    internal CancellationToken Lifetime { private get; set; }
+
+    internal long RetryAt(string id) =>
+        _files != null && _files.TryGetValue("novels/" + id + ".json", out var file)
+        && _requests.TryGetValue(file.Digest, out var request)
+            ? Volatile.Read(ref request.RetryAt) : 0;
+
+    private async Task<Dictionary<string,string>> ReadStory(string path, DataFile file, StoryRequest request)
+    {
+        try
+        {
+            var bytes = await Payload(path, file, true, Lifetime).ConfigureAwait(false);
+            return Decode<Dictionary<string,string>>(bytes);
+        }
+        catch
+        {
+            // HttpClient timeouts can also surface as cancellation. Only shutdown
+            // bypasses the cooldown. Unknown IDs and loose folders never get here.
+            if (!Lifetime.IsCancellationRequested && Remote != null)
+                Volatile.Write(ref request.RetryAt, Now() + 30000);
+            throw;
+        }
+    }
+
     internal async Task<Dictionary<string,string>> LoadAsync(string type, string id, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        if (type != "novels") return null;
+        if (_personal && _files == null) return ReadBundledStory(id);
         var path = "novels/" + id + ".json";
-        if (type == "novels" && _personal && _files == null) return ReadBundledStory(id);
-        if (type != "novels" || !_files.TryGetValue(path,out var file)) return null;
-        if (_stories.TryGetValue(id,out var story)) return story;
-        return _stories[id] = Decode<Dictionary<string,string>>(await Payload(path,file,true,token));
+        if (!_files.TryGetValue(path, out var file)) return null;
+        if (_stories.TryGetValue(id, out var story)) return story;
+
+        var request = _requests.GetOrAdd(file.Digest, _ => new StoryRequest());
+        Task<Dictionary<string,string>> work;
+        lock (request)
+        {
+            var previous = request.Pending;
+            if (previous == null || (previous.IsCompleted && !previous.IsCompletedSuccessfully
+                && Now() >= Volatile.Read(ref request.RetryAt)))
+            {
+                Volatile.Write(ref request.RetryAt, 0);
+                request.Pending = ReadStory(path, file, request);
+            }
+            work = request.Pending;
+        }
+        // Cancelling a single waiter must not cancel other readers.
+        return _stories[id] = await work.WaitAsync(token).ConfigureAwait(false);
     }
 }

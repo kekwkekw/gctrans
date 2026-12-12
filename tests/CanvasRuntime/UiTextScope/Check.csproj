@@ -3,10 +3,13 @@
   <ItemGroup>
     <Compile Include="../../../source/GCCanvas/Patches/UiTextScope.cs" Link="UiTextScope.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/UiTextLookup.cs" Link="UiTextLookup.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/GlossaryIndex.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/UiPatch.cs" Link="UiPatch.cs" />
     <Compile Include="../../../source/GCCanvas/Services/MasterDataTranslator.cs" Link="MasterDataTranslator.cs" />
     <Compile Include="../../../source/GCCanvas/Services/DisplayForms.cs" Link="DisplayForms.cs" />
     <Compile Include="../../../source/GCCanvas/Services/DisplayTemplates.cs" Link="DisplayTemplates.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/ElementLabelPatch.cs" Link="ElementLabelPatch.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/TextConfigPatch.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/TextConfigForm.cs" />
   </ItemGroup>
 </Project>
