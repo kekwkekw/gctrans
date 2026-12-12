@@ -1,0 +1,12 @@
+{
+  "name": "GCCanvas",
+  "guid": "io.github.kekwkekw.gccanvas",
+  "version": "1.0.0",
+  "phase": "rc.5",
+  "schema": 1,
+  "locale": "ko",
+  "channel": "https://raw.githubusercontent.com/kekwkekw/gctrans/data-stable",
+  "origin": "https://raw.githubusercontent.com/kekwkekw/gctrans",
+  "font": "RHR_Medium_GFSAFE_ADH.bundle",
+  "fontSha256": "402a0b490a838d2ce4515f096b70884ef44eb72df8c01d2343824fa4798915cc"
+}

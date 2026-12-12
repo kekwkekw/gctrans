@@ -1,0 +1,223 @@
+using System;
+using System.IO;
+using GCCanvas.Patches;
+
+namespace GCCanvas.Services;
+
+public static class DialogueSettings
+{
+    public static DialogueEditSession Edit { get; private set; }
+    public static bool ReadabilityEnabled => Edit?.Readability ?? Config.ModifyText.Value;
+    public static bool Committing { get; private set; }
+    private static volatile bool refreshPending;
+    private static bool _lastAppliedTranslation;
+    private static bool _hasAppliedTranslation;
+
+    public static void Initialize()
+    {
+        TranslationState.ClearSessionOverride();
+        Watch(true);
+        _lastAppliedTranslation = TranslationState.IsEnabled;
+        _hasAppliedTranslation = true;
+    }
+
+    private static void Watch(bool subscribe)
+    {
+        if (subscribe)
+        {
+            Config.NormalAlpha.SettingChanged += OnChanged;
+            Config.CgModeAlpha.SettingChanged += OnChanged;
+            Config.ModifyText.SettingChanged += OnChanged;
+            Config.FrameRate.SettingChanged += OnChanged;
+            Config.Translation.SettingChanged += OnChanged;
+            Config.ToggleHotkeyEnabled.SettingChanged += OnChanged;
+            Plugin.ConfigFile.ConfigReloaded += OnChanged;
+        }
+        else
+        {
+            Config.NormalAlpha.SettingChanged -= OnChanged;
+            Config.CgModeAlpha.SettingChanged -= OnChanged;
+            Config.ModifyText.SettingChanged -= OnChanged;
+            Config.FrameRate.SettingChanged -= OnChanged;
+            Config.Translation.SettingChanged -= OnChanged;
+            Config.ToggleHotkeyEnabled.SettingChanged -= OnChanged;
+            Plugin.ConfigFile.ConfigReloaded -= OnChanged;
+        }
+    }
+
+    private static void OnChanged(object sender, EventArgs args) => refreshPending = true;
+    public static void Shutdown()
+    {
+        Watch(false);
+        Edit = null;
+        TranslationState.ClearSessionOverride();
+        _hasAppliedTranslation = false;
+        refreshPending = false;
+    }
+
+    public static void Begin()
+    {
+        TranslationState.Preview(null);
+        Edit = Snapshot();
+        Apply();
+    }
+
+    private static DialogueEditSession Snapshot() => new(
+        Config.NormalAlpha.Value,
+        Config.CgModeAlpha.Value,
+        Config.ModifyText.Value,
+        Config.FrameRate.Value,
+        Config.Translation.Value,
+        Config.ToggleHotkeyEnabled.Value);
+
+    public static void End() { TranslationState.Preview(null); Edit = null; Apply(); }
+
+    public static void Reload()
+    {
+        refreshPending = false;
+        TranslationState.Preview(null);
+        Edit?.Reload(
+            Config.NormalAlpha.Value,
+            Config.CgModeAlpha.Value,
+            Config.ModifyText.Value,
+            Config.FrameRate.Value,
+            Config.Translation.Value,
+            Config.ToggleHotkeyEnabled.Value);
+        SettingsUiPatch.Refresh();
+        Apply();
+    }
+
+    public static void Tick()
+    {
+        SettingsUiPatch.CheckLifetime();
+        if (refreshPending && !Committing) Reload();
+    }
+
+    public static void Preview(bool cg, float value)
+    {
+        if (Edit == null) return;
+        Edit.Set(cg, value);
+        SettingsUiPatch.Refresh();
+        Apply();
+    }
+
+    public static void ToggleReadability()
+    {
+        // Ignore late UI callbacks after the options session has ended.
+        if (Edit == null) return;
+        Edit.SetReadability(!Edit.Readability);
+        SettingsUiPatch.Refresh();
+        Apply();
+    }
+
+    public static void ToggleTranslation()
+    {
+        if (Edit == null) return;
+        PreviewTranslation(!Edit.TranslationEnabled);
+    }
+
+    public static void PreviewTranslation(bool enabled)
+    {
+        if (Edit == null) return;
+        Edit.SetTranslationEnabled(enabled);
+        TranslationState.Preview(enabled);
+        SettingsUiPatch.Refresh();
+        Apply();
+    }
+
+    public static void ToggleHotkey()
+    {
+        if (Edit == null) return;
+        Edit.SetToggleHotkeyEnabled(!Edit.ToggleHotkeyEnabled);
+        SettingsUiPatch.Refresh();
+    }
+
+    public static void PreviewFrameRate(int value)
+    {
+        if (Edit == null) return;
+        Edit.SetFrameRate(value);
+        SettingsUiPatch.Refresh();
+        FrameRateSettings.Apply();
+    }
+
+    public static void Apply()
+    {
+        FrameRateSettings.Apply();
+        VisualPatch.ApplyBackgrounds(Edit?.Normal ?? Config.NormalAlpha.Value, Edit?.Cg ?? Config.CgModeAlpha.Value);
+        TextStylePatch.ApplyTracked();
+
+        ApplyLanguage();
+    }
+
+    public static void ApplyLanguage()
+    {
+        bool enabled = TranslationState.IsEnabled;
+        if (!_hasAppliedTranslation || _lastAppliedTranslation != enabled)
+        {
+            _lastAppliedTranslation = enabled;
+            _hasAppliedTranslation = true;
+            TranslationState.ApplyNow();
+        }
+    }
+
+    // Save only at the explicit UI boundary. Keep the existing config's other entries.
+    public static bool Commit() => Commit(Edit);
+    private static bool Commit(DialogueEditSession edit)
+    {
+        if (edit == null || !edit.IsDirty) return true;
+        var file = Plugin.ConfigFile;
+        float oldNormal = Config.NormalAlpha.Value, oldCg = Config.CgModeAlpha.Value;
+        bool oldReadability = Config.ModifyText.Value;
+        int oldFrameRate = Config.FrameRate.Value;
+        bool changeDefault = edit.TranslationEnabled != edit.SavedTranslationEnabled;
+        bool oldTranslation = Config.Translation.Value;
+        bool oldToggleHotkey = Config.ToggleHotkeyEnabled.Value;
+        bool autoSave = file.SaveOnConfigSet;
+        byte[] before = null;
+        bool saveStarted = false;
+        try
+        {
+            before = File.ReadAllBytes(file.ConfigFilePath);
+            Committing = true;
+            file.SaveOnConfigSet = false;
+            Config.NormalAlpha.Value = edit.Normal;
+            Config.CgModeAlpha.Value = edit.Cg;
+            Config.ModifyText.Value = edit.Readability;
+            Config.FrameRate.Value = edit.FrameRate;
+            if (changeDefault) Config.Translation.Value = edit.TranslationEnabled;
+            Config.ToggleHotkeyEnabled.Value = edit.ToggleHotkeyEnabled;
+            saveStarted = true;
+            file.Save();
+            edit.Accept();
+            if (changeDefault) TranslationState.ClearSessionOverride();
+            else TranslationState.Preview(null);
+            Plugin.Log.LogInfo($"[DialogueSettings] Saved normal={edit.Normal:0.####}, cg={edit.Cg:0.####}, readability={edit.Readability}, fps={edit.FrameRate}, translation={edit.TranslationEnabled}, hotkey={edit.ToggleHotkeyEnabled}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Config.NormalAlpha.Value = oldNormal;
+            Config.CgModeAlpha.Value = oldCg;
+            Config.ModifyText.Value = oldReadability;
+            Config.FrameRate.Value = oldFrameRate;
+            Config.Translation.Value = oldTranslation;
+            Config.ToggleHotkeyEnabled.Value = oldToggleHotkey;
+            if (saveStarted && before != null)
+            {
+                try { ConfigFileSnapshot.RestoreIfChanged(file.ConfigFilePath, before); }
+                catch (Exception restore) { Plugin.Log.LogError("[DialogueSettings] Config restore failed: " + restore.Message); }
+            }
+            Plugin.Log.LogError("[DialogueSettings] Save failed: " + ex.Message);
+            NotificationService.Error("GCCanvas", "설정 저장에 실패했습니다. 설정 파일을 확인한 뒤 다시 저장해 주세요.");
+            return false;
+        }
+        finally
+        {
+            file.SaveOnConfigSet = autoSave;
+            Committing = false;
+            refreshPending = false;
+            Apply();
+            SettingsUiPatch.Refresh();
+        }
+    }
+}

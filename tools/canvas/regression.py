@@ -1,0 +1,71 @@
+"""Run static test projects linked directly to GCCanvas production code."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+import zipfile
+
+from edition import ROOT, ZERO, export_tree, need, sha
+from package import BASE, CONFIG, PLUGIN, compile_setup
+from verify_setup import test
+from product import verify_build
+
+TESTS = ROOT / 'tests'
+
+
+def run(project, *args):
+    print('Testing', project.name, flush=True)
+    cmd = ['dotnet', 'run', '--project', str(project), '-p:NuGetAudit=false']
+    if args:
+        cmd.extend(['--', *map(str, args)])
+    subprocess.run(cmd, cwd=ROOT, check=True)
+
+
+def installer_smoke(tmp, data):
+    # Compile the real Windows setup without distributing the game or its loader.
+    # This minimal fixture is disposable and never passed to the package publisher.
+    game = tmp / 'empty'
+    game.mkdir()
+    (game / 'GC.exe').touch()
+    package = tmp / 'installer'
+    package.mkdir()
+    binary = (ROOT / 'candidate/GCCanvas.dll').read_bytes()
+    payload = package / 'payload.zip'
+    with zipfile.ZipFile(payload, 'w') as archive:
+        archive.writestr(PLUGIN + 'GCCanvas.dll', binary)
+        archive.write(ROOT / 'candidate/GCCanvas.cfg', CONFIG)
+        archive.write(data / 'ko/edition.json', PLUGIN + 'data/ko/edition.json')
+    compile_setup(package, 'full', sha(binary), sha(payload.read_bytes()))
+    test(game, package, fixture=True)
+
+
+def check(out, portable):
+    verify_build()
+    legacy = ROOT / 'candidate/GCMod.dll'
+    need(sha(legacy.read_bytes()) == BASE['legacy']['7.4.1'], 'Review changes to the 7.x baseline separately')
+    # The internal main DLL and the community client intentionally have different versions.
+    need(sha((ROOT/'translations/ko/images.json').read_bytes()) == BASE['community']['images'],
+         'Verify a changed legacy image catalog with the community client')
+    export_tree(ROOT / 'translations/ko', out, None, 'closed', ZERO, 0)
+    need({p.name for p in out.iterdir()} == {'data'}, 'Preview produced public output')
+    data = out / 'data'
+    run(TESTS / 'CanvasEdition', data)
+    run(TESTS / 'CanvasPreferences')
+    installer_smoke(out.parent, data)
+    projects = sorted((TESTS / 'CanvasRuntime').glob('*/*.csproj'))
+    need(projects, 'Missing runtime tests')
+    for csproj in projects:
+        name = csproj.parent.name
+        if portable and name == 'DialogueSettingsTests':
+            print('SKIP DialogueSettingsTests requires the local BepInEx.Core.dll')
+            continue
+        args = [data / 'ko/ui.json'] if name.startswith('UiText') else []
+        run(csproj.parent, *args)
+    print('PASS GCCanvas portable checks' if portable else 'PASS GCCanvas local checks')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--portable', action='store_true', help='Omit the local BepInEx integration test')
+    with tempfile.TemporaryDirectory(prefix='canvas-') as tmp:
+        check(Path(tmp) / 'preview', parser.parse_args().portable)

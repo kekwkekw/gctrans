@@ -1,0 +1,554 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace GCCanvas.Patches;
+
+// Exact lookup remains first. These complete labels were observed in Native UI;
+// no substring translation, hierarchy selectors, or general template parser.
+internal static class UiTextLookup
+{
+    private static readonly (Regex Pattern, string Key)[] Counters = {
+        (new Regex(@"^第([0-9]{1,3})章$"), "第{0}章"),
+        (new Regex(@"^シーズン([0-9]{1,3})$"), "シーズン{0}"),
+        (new Regex(@"^現在[：:]\s*([0-9]{1,3})周目フロア([0-9]{1,3})$"), "現在：{0}周目フロア{1}"),
+        (new Regex(@"^([0-9]{1,3})箱目$"), "{0}箱目"),
+        (new Regex(@"^ボックス[：:]\s*([0-9]{1,3})箱目$"), "ボックス：{0}箱目"),
+        (new Regex(@"^([0-9]{1,3})回[ 　]*創作完了$"), "{0}回 創作完了"),
+        (new Regex(@"^([0-9]{1,3})回開封$"), "{0}回開封"),
+        (new Regex(@"^あと([0-9]{1,3})日$"), "あと{0}日"),
+        (new Regex(@"^あと([0-9]{1,9}|[0-9]{1,3}(?:,[0-9]{3}){1,2})$"), "あと{0}"),
+        (new Regex(@"^あと([0-9]{1,3}:[0-9]{2}:[0-9]{2})$"), "あと{0}"),
+        (new Regex(@"^([0-9]{1,3})ターン$"), "{0}ターン"),
+        (new Regex(@"^([0-9]{1,4})日目$"), "{0}日目"),
+        (new Regex(@"^([0-9]{1,6}|[0-9]{1,3},[0-9]{3})/月$"), "{0}/月"),
+    };
+
+    // Bounded shop / exchange / coupon / period / limit formats from PC global-metadata.
+    // Every rule anchors the full string (\A...\z) and never performs arbitrary substring replacement.
+    private static readonly Regex ShopPercentOffCap = new(@"\A(?<pct>[0-9]{1,3})%OFF\(上限金額(?<cap>[0-9,]{1,12})pt\)\z");
+    private static readonly Regex ShopPointOffCap = new(@"\A(?<amt>[0-9,]{1,12})pt\(上限金額(?<cap>[0-9,]{1,12})pt\)\z");
+    private static readonly Regex ShopSaveAmount = new(@"\A(?<amt>[0-9,]{1,12}(?:pt|円|個)?)お得[!！]\z");
+    private static readonly Regex ShopAvailableCoupons = new(@"\A利用可能なクーポン(?<cnt>[0-9,]{1,6})件\z");
+    private static readonly Regex ShopPointUsable = new(@"\A(?<amt>[0-9,]{1,12})\s*pt利用可能\z");
+    private static readonly Regex ShopFirstComeCount = new(@"\A先着ご利用可能回数[：:]\s*(?<cnt>[0-9,]{1,9})\s*回\z");
+    private static readonly Regex ShopUpperLimit = new(@"\A上限[：:]\s*(?<val>[0-9,]{1,12})(?<unit>pt|個|回|体|人|枚)?\z");
+    private static readonly Regex ShopGrPointBonus = new(@"\A\+<b>(?<val>[0-9,]{1,12})</b>\s*GRポイント\z");
+    private static readonly Regex ShopGamesRankBonus = new(@"\AGAMESランク特典・<b>(?<val>[^<>\r\n]{1,40})</b>\z");
+    private static readonly Regex ShopCouponMinSpend = new(@"\A<color=(?<c>#[0-9a-fA-F]{6,8})>・(?<amt>[0-9,]{1,12})pt以上ご購入の場合</color>\z");
+    private static readonly Regex ShopCouponPerPerson = new(@"\A<color=(?<c>#[0-9a-fA-F]{6,8})>・お一人様(?<cnt>[0-9,]{1,6})回限り</color>\z");
+    private static readonly Regex ShopCouponFirstCome = new(@"\A<color=(?<c>#[0-9a-fA-F]{6,8})>・先着ご利用可能回数[：:]\s*(?<cnt>[0-9,]{1,9})\s*回</color>\z");
+    private static readonly Regex ShopBracketPeriod = new(@"\A【期間\s*[:：]\s*(?<date>[^\]】\r\n]{4,40})まで】\z");
+    private static readonly Regex ShopLabeledDeadline = new(@"\A(?<label>使用期限|受取期間|受け取り期間|開封期限|開催期間|購入期限|販売期間)\s*[:：]?\s*(?<date>[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}(?: [0-9]{2}:[0-9]{2})?(?:\s*[~～\-]\s*[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}(?: [0-9]{2}:[0-9]{2})?)?)(?<until>\s*まで)?\z");
+    private static readonly Regex ShopLabeledRemaining = new(@"\A(?<label>受取期間|受け取り期間|購入期限|販売終了まで|終了まで)\s*残り\s*(?<n1>[0-9]{1,4})(?<u1>日|時間|分|秒)(?:(?<n2>[0-9]{1,2})(?<u2>時間|分|秒))?\z");
+    private static readonly Regex ShopRemainingTime = new(@"\A残り\s*(?<n1>[0-9]{1,4})(?<u1>日|時間|分|秒)(?:(?<n2>[0-9]{1,2})(?<u2>時間|分|秒))?\z");
+    private static readonly Regex ShopUpdateAt = new(@"\A(?<date>[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}\s+[0-9]{2}:[0-9]{2})に更新\z");
+    private static readonly Regex ShopPerPeriod = new(@"\A(?<cnt>[0-9,]{1,6})/(?<unit>日|週)\z");
+    private static readonly Regex ShopDailyCount = new(@"\A毎日(?<cnt>[0-9,]{1,6})回\z");
+    private static readonly Regex ShopDurationSpan = new(@"\A(?<cnt>[0-9]{1,3})(?<unit>か月|週間)\z");
+    private static readonly Regex ShopStyledDays = new(@"\A<voffset=-0\.09em><size=130%><color=#F64873>(?<days>[0-9]{1,4})</color></size></voffset>日\z");
+    private static readonly Regex ShopShortDateUntil = new(@"\A(?<date>[0-9]{1,2}/[0-9]{1,2}\s+[0-9]{2}:[0-9]{2})\s*まで\z");
+    private static readonly Regex ShopOwnedCount = new(@"\A所持数\s*[：:]?\s*(?<cnt>[0-9,]{1,12})\z");
+    private static readonly Regex ShopValidUpTo = new(@"\A(?<cnt>[0-9,]{1,6})(?<unit>個|体|人)まで有効\z");
+    private static readonly Regex ShopDupUpTo = new(@"\A\(重複(?<cnt>[0-9,]{1,6})(?<unit>個|体|人)まで\)\z");
+    private static readonly Regex ShopFirstDiscountPrefix = new(@"\A初回割引価格\s+(?<rest>[0-9,]{1,12}\s*(?:pt|Pt|円)?)\z");
+    private static readonly Regex ShopFreeTrialPrefix = new(@"\A無料トライアル\s*/\s*(?<rest>[0-9]{1,3})(?<unit>日|週間|か月)\z");
+    private static readonly Regex ShopBuyConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})を購入しますか[？?]\z");
+    private static readonly Regex ShopExchangeConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
+    private static readonly Regex ShopExchangeToConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})に交換しますか[？?]\z");
+    private static readonly Regex ShopExchangedDone = new(@"\A(?<name>[^<>\r\n]{1,120})\s*[×x]\s*(?<cnt>[0-9,]{1,9})と交換しました\z");
+    private static readonly Regex ShopNeedItem = new(@"\A(?<prefix>交換に必要な|必要な)「(?<name>[^<>\r\n]{1,120})」(?<suffix>が不足しています。?|が足りません。?)?\z");
+
+    private static string TranslateTimeUnit(string unit) => unit switch
+    {
+        "日" => "일",
+        "時間" => "시간",
+        "分" => "분",
+        "秒" => "초",
+        "週" => "주",
+        "週間" => "주",
+        "か月" => "개월",
+        _ => unit
+    };
+
+    private static string TranslateCountUnit(string unit) => unit switch
+    {
+        "個" => "개",
+        "回" => "회",
+        "体" => "체",
+        "人" => "명",
+        "枚" => "매",
+        _ => unit ?? ""
+    };
+
+    private static string TranslatePeriodLabel(string label) => label switch
+    {
+        "使用期限" => "사용 기한",
+        "受取期間" or "受け取り期間" => "수령 기간",
+        "開封期限" => "개봉 기한",
+        "開催期間" => "개최 기간",
+        "購入期限" => "구매 기한",
+        "販売期間" => "판매 기간",
+        "販売終了まで" => "판매 종료까지",
+        "終了まで" => "종료까지",
+        _ => label
+    };
+
+    private static bool TryGetHangulBatchim(string text, out bool hasBatchim, out bool isRieul)
+    {
+        hasBatchim = false;
+        isRieul = false;
+        if (string.IsNullOrEmpty(text)) return false;
+        string clean = Regex.Replace(text, @"<[^<>]*>", "").TrimEnd(' ', '\t', '」', '』', ')', ']', '”', '"', '\'');
+        if (clean.Length == 0) return false;
+        char last = clean[^1];
+        if (last < '\uac00' || last > '\ud7a3') return false;
+        int jong = (last - '\uac00') % 28;
+        hasBatchim = jong != 0;
+        isRieul = jong == 8;
+        return true;
+    }
+
+    private static string ParticleEulReul(string text) =>
+        TryGetHangulBatchim(text, out bool b, out _) ? (b ? "을" : "를") : "을(를)";
+
+    private static string ParticleGwaWa(string text) =>
+        TryGetHangulBatchim(text, out bool b, out _) ? (b ? "과" : "와") : "과(와)";
+
+    private static string ParticleEuroRo(string text) =>
+        TryGetHangulBatchim(text, out bool b, out bool r) ? (!b || r ? "로" : "으로") : "(으)로";
+
+    private static bool TryTranslateCouponBullets(string original, out string translated)
+    {
+        translated = null;
+        if (!original.Contains("・", StringComparison.Ordinal) || !original.Contains("<color=", StringComparison.Ordinal))
+            return false;
+        string[] lines = original.Split('\n');
+        bool any = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i].TrimEnd('\r');
+            if (line.Length == 0) continue;
+            Match m;
+            if ((m = ShopCouponMinSpend.Match(line)).Success)
+            {
+                lines[i] = $"<color={m.Groups["c"].Value}>・{m.Groups["amt"].Value}pt 이상 구매 시</color>";
+                any = true;
+            }
+            else if ((m = ShopCouponPerPerson.Match(line)).Success)
+            {
+                lines[i] = $"<color={m.Groups["c"].Value}>・1인당 {m.Groups["cnt"].Value}회 한정</color>";
+                any = true;
+            }
+            else if ((m = ShopCouponFirstCome.Match(line)).Success)
+            {
+                lines[i] = $"<color={m.Groups["c"].Value}>・선착순 이용 가능 횟수: {m.Groups["cnt"].Value}회</color>";
+                any = true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        if (!any) return false;
+        translated = string.Join(original.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n", lines);
+        return true;
+    }
+
+    private static bool IsShopDate(string text)
+    {
+        string[] parts = Regex.Split(text.Trim(), @"\s*[~～\-]\s*");
+        if (parts.Length > 2) return false;
+        foreach (string part in parts)
+        {
+            // A leap year validates month/day-only labels without rejecting Feb 29.
+            string value = part.Trim();
+            if (value.Count(c => c == '/') == 1) value = "2000/" + value;
+            if (!DateTime.TryParseExact(value,
+                new[] { "yyyy/M/d", "yyyy/M/d HH:mm" },
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AllowWhiteSpaces, out _)) return false;
+        }
+        return true;
+    }
+
+    private static bool TryTranslateShopPattern(string original, out string translated)
+    {
+        translated = null;
+        Match m;
+
+        if (TryTranslateCouponBullets(original, out translated)) return true;
+
+        if ((m = ShopPercentOffCap.Match(original)).Success)
+        {
+            translated = $"{m.Groups["pct"].Value}% OFF (최대 {m.Groups["cap"].Value}pt)";
+            return true;
+        }
+        if ((m = ShopPointOffCap.Match(original)).Success)
+        {
+            translated = $"{m.Groups["amt"].Value}pt (최대 {m.Groups["cap"].Value}pt)";
+            return true;
+        }
+        if ((m = ShopSaveAmount.Match(original)).Success)
+        {
+            translated = $"{m.Groups["amt"].Value.Replace("円", "엔").Replace("個", "개")} 이득!";
+            return true;
+        }
+        if ((m = ShopAvailableCoupons.Match(original)).Success)
+        {
+            translated = $"이용 가능한 쿠폰 {m.Groups["cnt"].Value}장";
+            return true;
+        }
+        if ((m = ShopPointUsable.Match(original)).Success)
+        {
+            translated = $"{m.Groups["amt"].Value}pt 이용 가능";
+            return true;
+        }
+        if ((m = ShopFirstComeCount.Match(original)).Success)
+        {
+            translated = $"선착순 이용 가능 횟수: {m.Groups["cnt"].Value}회";
+            return true;
+        }
+        if ((m = ShopUpperLimit.Match(original)).Success)
+        {
+            translated = $"상한: {m.Groups["val"].Value}{TranslateCountUnit(m.Groups["unit"].Value)}";
+            return true;
+        }
+        if ((m = ShopGrPointBonus.Match(original)).Success)
+        {
+            translated = $"+<b>{m.Groups["val"].Value}</b> GR 포인트";
+            return true;
+        }
+        if ((m = ShopGamesRankBonus.Match(original)).Success)
+        {
+            translated = $"GAMES 랭크 특전・<b>{m.Groups["val"].Value}</b>";
+            return true;
+        }
+        if ((m = ShopBracketPeriod.Match(original)).Success && IsShopDate(m.Groups["date"].Value))
+        {
+            translated = $"[기간: {m.Groups["date"].Value.Trim()}까지]";
+            return true;
+        }
+        if ((m = ShopLabeledDeadline.Match(original)).Success && IsShopDate(m.Groups["date"].Value))
+        {
+            string label = TranslatePeriodLabel(m.Groups["label"].Value);
+            string suffix = m.Groups["until"].Success ? "까지" : "";
+            translated = $"{label} {m.Groups["date"].Value.Trim()}{suffix}";
+            return true;
+        }
+        if ((m = ShopLabeledRemaining.Match(original)).Success)
+        {
+            string label = TranslatePeriodLabel(m.Groups["label"].Value);
+            string t1 = m.Groups["n1"].Value + TranslateTimeUnit(m.Groups["u1"].Value);
+            string t2 = m.Groups["n2"].Success ? " " + m.Groups["n2"].Value + TranslateTimeUnit(m.Groups["u2"].Value) : "";
+            translated = $"{label} {t1}{t2} 남음";
+            return true;
+        }
+        if ((m = ShopRemainingTime.Match(original)).Success)
+        {
+            string t1 = m.Groups["n1"].Value + TranslateTimeUnit(m.Groups["u1"].Value);
+            string t2 = m.Groups["n2"].Success ? " " + m.Groups["n2"].Value + TranslateTimeUnit(m.Groups["u2"].Value) : "";
+            translated = $"{t1}{t2} 남음";
+            return true;
+        }
+        if ((m = ShopUpdateAt.Match(original)).Success && IsShopDate(m.Groups["date"].Value))
+        {
+            translated = $"{m.Groups["date"].Value}에 갱신";
+            return true;
+        }
+        if ((m = ShopPerPeriod.Match(original)).Success)
+        {
+            translated = $"{m.Groups["cnt"].Value}/{TranslateTimeUnit(m.Groups["unit"].Value)}";
+            return true;
+        }
+        if ((m = ShopDailyCount.Match(original)).Success)
+        {
+            translated = $"매일 {m.Groups["cnt"].Value}회";
+            return true;
+        }
+        if ((m = ShopDurationSpan.Match(original)).Success)
+        {
+            translated = $"{m.Groups["cnt"].Value}{TranslateTimeUnit(m.Groups["unit"].Value)}";
+            return true;
+        }
+        if ((m = ShopStyledDays.Match(original)).Success)
+        {
+            translated = $"<voffset=-0.09em><size=130%><color=#F64873>{m.Groups["days"].Value}</color></size></voffset>일";
+            return true;
+        }
+        if ((m = ShopShortDateUntil.Match(original)).Success && IsShopDate(m.Groups["date"].Value))
+        {
+            translated = $"{m.Groups["date"].Value}까지";
+            return true;
+        }
+        if ((m = ShopOwnedCount.Match(original)).Success)
+        {
+            translated = $"보유 수 {m.Groups["cnt"].Value}";
+            return true;
+        }
+        if ((m = ShopValidUpTo.Match(original)).Success)
+        {
+            translated = $"{m.Groups["cnt"].Value}{TranslateCountUnit(m.Groups["unit"].Value)}까지 유효";
+            return true;
+        }
+        if ((m = ShopDupUpTo.Match(original)).Success)
+        {
+            translated = $"(중복 {m.Groups["cnt"].Value}{TranslateCountUnit(m.Groups["unit"].Value)}까지)";
+            return true;
+        }
+        if ((m = ShopFirstDiscountPrefix.Match(original)).Success)
+        {
+            translated = $"첫 회 할인가 {m.Groups["rest"].Value.Replace("円", "엔")}";
+            return true;
+        }
+        if ((m = ShopFreeTrialPrefix.Match(original)).Success)
+        {
+            translated = $"무료 체험 / {m.Groups["rest"].Value}{TranslateTimeUnit(m.Groups["unit"].Value)}";
+            return true;
+        }
+        if ((m = ShopBuyConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
+        {
+            string name = m.Groups["name"].Value;
+            translated = $"{name}{ParticleEulReul(name)} 구매하시겠습니까?";
+            return true;
+        }
+        if ((m = ShopExchangeConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
+        {
+            string name = m.Groups["name"].Value;
+            translated = $"{name}{ParticleGwaWa(name)} 교환합니다.{m.Groups["nl"].Value}진행하시겠습니까?";
+            return true;
+        }
+        if ((m = ShopExchangeToConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
+        {
+            string name = m.Groups["name"].Value;
+            translated = $"{name}{ParticleEuroRo(name)} 교환하시겠습니까?";
+            return true;
+        }
+        if ((m = ShopExchangedDone.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
+        {
+            string name = m.Groups["name"].Value;
+            translated = $"{name} ×{m.Groups["cnt"].Value}과(와) 교환했습니다";
+            return true;
+        }
+        if ((m = ShopNeedItem.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
+        {
+            string prefix = m.Groups["prefix"].Value == "交換に必要な" ? "교환에 필요한" : "필요한";
+            string suffix = m.Groups["suffix"].Success ? "이(가) 부족합니다." : "";
+            translated = $"{prefix} 「{m.Groups["name"].Value}」{suffix}";
+            return true;
+        }
+        return false;
+    }
+    private static readonly Regex ItemUnlock = new Regex(@"^([^<>\r\n]{1,80}) ([0-9]{1,5})個で解放$");
+    private static readonly Regex EpisodeUnlock = new Regex(@"^([^<>\r\n]{1,120}) の閲覧が必要$");
+    // The deck-copy producer inserts a user-owned team name in one color tag.
+    // Preserve that entire span verbatim; never look up or translate the name.
+    private static readonly Regex DeckCopy = new Regex(@"\A編成の内容を(<color=#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?>[^<>\r\n]{1,120}</color>)に上書きします\z");
+
+    // Final values observed in Dungeon and ADF. Match only these complete labels.
+    private static readonly Regex SupportCount = new(@"\A応援編成(?<separator>\r?\n| )(?<count>[0-9]{1,2})/(?<total>[0-9]{1,2})\z");
+    private static readonly Regex ScoreMultiplier = new(@"\Aスコア倍率×(?<value>[0-9]{1,3}\.[0-9])\z");
+    private static readonly Regex RecommendedPower = new(@"\A<color=(?<color>#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?)>推奨戦闘力</color> (?<value>[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})\z");
+    private static readonly Regex ReceiptDeadline = new(@"\A受け取り期間 (?<date>[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}) まで\z");
+    private static readonly Regex SeasonNotice = new(@"\A<color=#F64873>(?:シーズン|시즌) ?(?<number>[0-9]{1,3})</color>を開始しました！(?<newline>\r?\n)フロアの最奥へ挑戦しよう\z");
+    private static readonly Regex SeasonSchedule = new(@"\A開催期間：(?<dates>[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2} ~ [0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2})\z");
+
+    // Only the ADF score-feed caller may use this. Both fields are supplied by
+    // the game; never dictionary-translate the player-owned name.
+    internal static bool TryTranslateRaidScoreLine(string original, out string translated)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(original) || !original.EndsWith(" で", StringComparison.Ordinal)) return false;
+        int separator = original.LastIndexOf(" が ", StringComparison.Ordinal);
+        if (separator <= 0 || separator + 3 >= original.Length - 2) return false;
+        string name = original.Substring(0, separator);
+        string visibleName = Regex.Replace(name, @"<[^<>]*>", "").TrimEnd();
+        string particle = "이(가)";
+        if (visibleName.Length > 0)
+        {
+            char last = visibleName[^1];
+            if (last >= '\uac00' && last <= '\ud7a3')
+                particle = (last - '\uac00') % 28 == 0 ? "가" : "이";
+        }
+        translated = name + particle + " " + original.Substring(separator + 3, original.Length - separator - 5) + "에서";
+        return true;
+    }
+
+    // CommandView.ConvertToUnusableText joins a reviewed heading, Int32 values
+    // and Environment.NewLine. Match only its three complete numeric shapes;
+    // preserve the suffix verbatim instead of translating arbitrary text lines.
+    private static readonly Regex[] BattleUnusable = {
+        new Regex(@"\A(?<label>必要熱情)(?<suffix>(?<nl>\r?\n)[0-9]{1,10}\k<nl>\(-[0-9]{1,10}\))\z"),
+        new Regex(@"\A(?<label>必要HP)(?<suffix>(?<nl>\r?\n)[0-9]{1,10}%\k<nl>\(-[0-9]{1,10}%\))\z"),
+        new Regex(@"\A(?<label>残りCT)(?<suffix>\r?\n[0-9]{1,10})\z"),
+    };
+
+    // Native supplies an already translated item/title followed by a static JP
+    // suffix. Only these two complete labels are supported; leave JP names alone.
+    private static bool IsKoreanLabel(string text)
+    {
+        bool hangul = false;
+        foreach (char c in text)
+        {
+            if ((c >= '\u3040' && c <= '\u30ff') || (c >= '\u3400' && c <= '\u9fff')) return false;
+            hangul |= c >= '\uac00' && c <= '\ud7a3';
+        }
+        return hangul;
+    }
+    // Upstream ui.json contains this date format. Deliberately does not match
+    // 更新まで or 開封期限 prefixes absent from the upstream coverage baseline.
+    private static readonly Regex DateUntil = new Regex(@"^([0-9]{4}/[0-9]{1,2}/[0-9]{1,2} [0-9]{2}:[0-9]{2})[ 　]*まで$");
+    // Two observed Research UI producers; preserve the date verbatim. These
+    // formats do not authorize translating arbitrary date prefixes or prose.
+    private static readonly (Regex Pattern, string Key, string Token)[] ResetDates = {
+        (new Regex(@"^リセット[：:][ 　]*([0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2})$"),
+            "リセット：{0:MM/dd HH:mm}", "{0:MM/dd HH:mm}"),
+        (new Regex(@"^次回リセット[：:][ 　]*([0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2})$"),
+            "次回リセット：{0:yyyy/MM/dd HH:mm}", "{0:yyyy/MM/dd HH:mm}"),
+    };
+
+    private static bool TryGetOuterTagBounds(string text, out int contentStart, out int closingStart, out int end)
+    {
+        contentStart = closingStart = 0;
+        end = text[^1] == '\n' ? text.Length - 1 : text.Length;
+        if (end < 8 || text[0] != '<' || text[end - 1] != '>') return false;
+
+        int openingEnd = text.IndexOf('>');
+        if (openingEnd < 2) return false;
+        contentStart = openingEnd + 1;
+
+        // A closing tag starts after the preceding '>' and leaves a nonempty body.
+        int suffixStart = Math.Max(contentStart + 1, text.LastIndexOf('>', end - 2) + 1);
+        if (suffixStart > end - 4) return false;
+        closingStart = text.IndexOf("</", suffixStart, StringComparison.Ordinal);
+        if (closingStart < 0 || closingStart + 3 >= end) return false;
+        var tag = text.AsSpan(1, openingEnd - 1);
+        int split = tag.IndexOfAny('=', ' ');
+        if (split >= 0) tag = tag[..split];
+        return tag.Equals(text.AsSpan(closingStart + 2, end - closingStart - 3), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasSingleToken(string text, string token)
+    {
+        int i = text?.IndexOf(token, StringComparison.Ordinal) ?? -1;
+        return i >= 0 && text.IndexOf(token, i + token.Length, StringComparison.Ordinal) < 0;
+    }
+
+    public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated, int depth = 0)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(original)) return false;
+        if (dictionary.TryGetValue(original, out translated)) return true;
+        if (original.Length > 200 || depth >= 8) return false;
+
+        Match support = SupportCount.Match(original);
+        if (support.Success && int.Parse(support.Groups["count"].Value) <= int.Parse(support.Groups["total"].Value)
+            && dictionary.TryGetValue("応援編成", out string supportLabel))
+        {
+            translated = supportLabel + support.Groups["separator"].Value + support.Groups["count"].Value + "/" + support.Groups["total"].Value;
+            return true;
+        }
+        Match multiplier = ScoreMultiplier.Match(original);
+        if (multiplier.Success && dictionary.TryGetValue("スコア倍率×{0:0.0}", out string multiplierFormat))
+        {
+            translated = multiplierFormat.Replace("{0:0.0}", multiplier.Groups["value"].Value);
+            return true;
+        }
+        Match power = RecommendedPower.Match(original);
+        if (power.Success && dictionary.TryGetValue("推奨戦闘力", out string powerLabel))
+        {
+            translated = "<color=" + power.Groups["color"].Value + ">" + powerLabel + "</color> " + power.Groups["value"].Value;
+            return true;
+        }
+        Match deadline = ReceiptDeadline.Match(original);
+        if (deadline.Success && DateTime.TryParseExact(deadline.Groups["date"].Value, "yyyy/MM/dd HH:mm",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _)
+            && dictionary.TryGetValue("受け取り期間 2023/12/31 23:59 まで", out string deadlineExample) && HasSingleToken(deadlineExample, "2023/12/31 23:59"))
+        {
+            translated = deadlineExample.Replace("2023/12/31 23:59", deadline.Groups["date"].Value);
+            return true;
+        }
+        Match season = SeasonNotice.Match(original);
+        if (season.Success && dictionary.TryGetValue("<color=#F64873>シーズンNN</color>を開始しました！\nフロアの最奥へ挑戦しよう", out string seasonExample) && HasSingleToken(seasonExample, "NN"))
+        {
+            translated = seasonExample.Replace("NN", season.Groups["number"].Value)
+                .Replace("\r\n", "\n").Replace("\n", season.Groups["newline"].Value);
+            return true;
+        }
+        Match schedule = SeasonSchedule.Match(original);
+        if (schedule.Success && dictionary.TryGetValue("開催期間", out string periodLabel))
+        {
+            translated = periodLabel + ": " + schedule.Groups["dates"].Value;
+            return true;
+        }
+
+        var text = original.AsSpan();
+        var core = text.Trim();
+        if (!core.IsEmpty && core.Length != text.Length &&
+            TryTranslate(dictionary, core.ToString(), out var body, depth + 1))
+        {
+            int leading = text.Length - text.TrimStart().Length;
+            translated = string.Concat(text[..leading], body.AsSpan(), text[(leading + core.Length)..]);
+            return true;
+        }
+
+        if (TryGetOuterTagBounds(original, out int contentStart, out int closingStart, out int end) &&
+            TryTranslate(dictionary, original[contentStart..closingStart], out var tagBody, depth + 1))
+        {
+            translated = string.Concat(text[..contentStart], tagBody.AsSpan(), text[closingStart..end]);
+            return true;
+        }
+        foreach (Regex rule in BattleUnusable)
+        {
+            Match battle = rule.Match(original);
+            if (!battle.Success || !dictionary.TryGetValue(battle.Groups["label"].Value, out string heading)) continue;
+            translated = heading + battle.Groups["suffix"].Value;
+            return true;
+        }
+        foreach (var rule in Counters)
+        {
+            Match match = rule.Pattern.Match(original);
+            if (!match.Success || !dictionary.TryGetValue(rule.Key, out string format)) continue;
+            translated = format;
+            for (int i = 1; i < match.Groups.Count; i++) translated = translated.Replace("{" + (i - 1) + "}", match.Groups[i].Value);
+            return true;
+        }
+        Match deck = DeckCopy.Match(original);
+        if (deck.Success && dictionary.TryGetValue("編成の内容を{0}に上書きします", out string deckFormat))
+        {
+            translated = deckFormat.Replace("{0}", deck.Groups[1].Value);
+            return true;
+        }
+        Match item = ItemUnlock.Match(original);
+        if (item.Success && IsKoreanLabel(item.Groups[1].Value) && dictionary.TryGetValue("{0} {1}個で解放", out string itemFormat))
+        {
+            translated = itemFormat.Replace("{0}", item.Groups[1].Value).Replace("{1}", item.Groups[2].Value);
+            return true;
+        }
+        Match episode = EpisodeUnlock.Match(original);
+        if (episode.Success && IsKoreanLabel(episode.Groups[1].Value) && dictionary.TryGetValue("{0} の閲覧が必要", out string episodeFormat))
+        {
+            translated = episodeFormat.Replace("{0}", episode.Groups[1].Value);
+            return true;
+        }
+        Match date = DateUntil.Match(original);
+        if (date.Success && dictionary.TryGetValue("{0:yyyy/MM/dd HH:mm} まで", out string dateFormat))
+        {
+            translated = dateFormat.Replace("{0:yyyy/MM/dd HH:mm}", date.Groups[1].Value);
+            return true;
+        }
+        foreach (var rule in ResetDates)
+        {
+            Match reset = rule.Pattern.Match(original);
+            if (!reset.Success || !dictionary.TryGetValue(rule.Key, out string resetFormat)) continue;
+            translated = resetFormat.Replace(rule.Token, reset.Groups[1].Value);
+            return true;
+        }
+        if (TryTranslateShopPattern(original, out translated))
+        {
+            return true;
+        }
+        return false;
+    }
+}
