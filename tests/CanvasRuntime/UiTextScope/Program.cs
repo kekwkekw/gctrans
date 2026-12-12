@@ -273,6 +273,14 @@ if (TextConfigForm.Bind("残{0}/{1}個","残1/2/3個") != null ||
     TextConfigForm.Bind("残{0}と{0}個","残1と2個") != null ||
     TextConfigForm.Bind("残{0}{1}個","残123個")!.TryRender("{1}개 {0}",out _))
     throw new Exception("Ambiguous or inconsistent argument assignment");
+foreach (string bad in new[]{"{", "}", "{0", "{:X}", "{0:}", "{0,}", "{0,-}", "{0:X\n}", "{{0}}", "{0}}", "{0:{1}}", new string('{', 1019)})
+    if (TextConfigForm.Bind("残" + bad, "残7") != null) throw new Exception("Invalid format accepted");
+var padded = TextConfigForm.Bind("残{0,-4:N0}個", "残7   個");
+if (padded == null || !padded.TryRender("남은 수량 {0,-4:N0}개", out var countText) ||
+    countText != "남은 수량 7   개" || padded.TryRender("{0,-4:N0}개}",out _))
+    throw new Exception("Native padding lost or malformed target accepted");
+if (TextConfigForm.Bind("残{0}/{0}/{1}個", "残1/1/2個")!.TryRender("{0}/{1}/{1}개", out _))
+    throw new Exception("Duplicate token count changed");
 var swapped = TextConfigForm.Bind("残{0}と{1}個","残3と4個")!;
 if (!swapped.TryRender("{1}개 {0}",out var pair) || pair!="4개 3") throw new Exception("Argument order");
 int tested = 0, passed = 0;
