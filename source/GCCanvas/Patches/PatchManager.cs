@@ -42,6 +42,7 @@ public static class PatchManager
         if (story) Install(typeof(ChoicePatch));
         if (ui)
         {
+            if (Install(typeof(TextConfigPatch))) TextConfigPatch.Initialize();
             Install(typeof(GlossaryPatch));
             Install(typeof(SkillDescriptionPatch));
         }
@@ -62,7 +63,7 @@ public static class PatchManager
             CgZoomController.Reset, SettingsUiPatch.Cleanup, FrameRateSettings.RestoreNative,
             TextStylePatch.Clear, VisualPatch.ClearBackgrounds, CgMessageLayoutPatch.Clear,
             () => GlossaryPatch.Refresh(false), () => ChoicePatch.Refresh(false),
-            UiPatch.Clear, TranslationPatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
+            TextConfigPatch.Clear, UiPatch.Clear, TranslationPatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
         })
         {
             try { cleanup(); }

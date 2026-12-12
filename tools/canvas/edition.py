@@ -4,7 +4,7 @@ from pathlib import Path
 from product import PRODUCT,ROOT
 
 sys.path.insert(0,str(ROOT/'tools'))
-from image_data import collect_image_files
+from image_data import collect_image_files, validate_image_index
 from legacy_semantic import compute, root_hash
 from build_manifests import previous_inventory
 from export_ui import export
@@ -102,20 +102,39 @@ def snapshot(old,dest):
             z.writestr(zipfile.ZipInfo('BepInEx/plugins/GCMod/translations/ko/'+k,(2026,1,1,0,0,0)),v,compress_type=zipfile.ZIP_DEFLATED,compresslevel=3)
     put(dest.with_suffix('.sha256'),(sha(dest.read_bytes())+'  '+dest.name+'\n').encode())
 
-def canvas_data(data):
-    """Merge approved Canvas UI only into the independent edition."""
+def canvas_data(data, index):
+    """Build the independent edition without mutating any legacy input."""
     extra = json.loads(Path(__file__).with_name('ui-exact.ko.json').read_bytes())
     ui = json.loads(data['ui.json'])
     need(all(isinstance(k,str) and isinstance(v,str) and k and v and
              (k not in ui or ui[k] == v) for k,v in extra.items()), 'Invalid or conflicting Canvas UI')
+    # Fit the one-line navigation diamond; keep any later editorial update.
+    if ui.get('遊び方') == '플레이 방법':
+        ui['遊び方'] = '이용법'
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
-    return {**data, 'ui.json': merged.encode()}
+    files = {**data, 'ui.json': merged.encode()}
+    folder = ROOT / 'translations/canvas-ko'
+    overlay = (folder / 'images.json').read_bytes()
+    paths = validate_image_index(overlay, lambda k: (folder/k).read_bytes())
+    need(paths == {p.relative_to(folder).as_posix() for p in (folder/'images').glob('*.png')},
+         'Canvas image payload inventory')
+    for name in paths:
+        files[name] = (folder/name).read_bytes()
+    catalog = json.loads(files.pop(index))
+    additions = json.loads(overlay)
+    catalog['entries'].extend(additions['entries'])
+    catalog['prefetch'].extend(additions['prefetch'])
+    raw = encode(catalog)
+    validate_image_index(raw, files.__getitem__)
+    index = 'image-indexes/' + sha(raw) + '.json'
+    files[index] = raw
+    return files, index
 
 def export_tree(root,out,baseline,phase,commit,sequence,repo=ROOT):
     need(not out.exists(),'Choose a fresh directory outside the source')
     need(not out.resolve().is_relative_to(root.resolve()),'Nested output')
     data,index=source(root)
-    files,inventory,pointer=generate(canvas_data(data),index,commit,sequence)
+    files,inventory,pointer=generate(*canvas_data(data,index),commit,sequence)
     if sequence:verify_commit(repo,commit,files)
     for name,raw in files.items():put(out/'data/ko'/name,raw)
     put(out/'data/ko/inventory.json',inventory)

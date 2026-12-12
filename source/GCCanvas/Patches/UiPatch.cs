@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Gc;
 using GCCanvas.Services;
 using HarmonyLib;
@@ -28,7 +29,13 @@ public static class UiPatch
     internal static void Publish(Dictionary<string, string> entries)
     {
         _forms.Clear();
-        _translations = entries ?? new(StringComparer.Ordinal);
+        TextConfigPatch.Publish();
+        _translations = entries == null ? new(StringComparer.Ordinal) : new(entries, StringComparer.Ordinal);
+        // Japanese compact labels sometimes apply extreme negative tracking.
+        // Keep the native spacing for long labels and the original F2 buffer.
+        foreach (var (jp, ko) in _translations)
+            if (ko != null && ko.Contains("<cspace=-", StringComparison.Ordinal))
+                _translations[jp] = ShortTracking.Replace(ko, "$1");
         Plugin.Log.LogInfo($"UI dictionary ready ({_translations.Count} entries)");
     }
 
@@ -59,7 +66,8 @@ public static class UiPatch
     {
         translated = null;
         if (ElementLabelPatch.TryTranslate(text, original, out translated) ||
-            TryScopedMaster(text, original, out translated)) return true;
+            TryScopedMaster(text, original, out translated) ||
+            TextConfigPatch.TryGet(text, original, out translated)) return true;
         if (Plugin.Trans != null && Plugin.Trans.Names.TryGetValue(original, out var name))
         {
             var frame = text.GetComponentInParent<EventMessageParentFrame>(true);
@@ -94,6 +102,17 @@ public static class UiPatch
         return false;
     }
 
+    // The database and story popup can both inline the entire Setup call.
+    // Match the actual reading label, never the reading as a global JP key.
+    private static bool HideGlossaryReading(TMP_Text text)
+    {
+        var detail = text.GetComponentInParent<NovelKeyWordDetailParts>(true);
+        if (detail == null || detail.titleRubyText != text || detail.titleText == null) return false;
+        string title = ReadBuffer(detail.titleText) ?? detail.titleText.text;
+        return GlossaryIndex.HasHangul(title) ||
+            (!string.IsNullOrEmpty(title) && TryLabel(title, out var ko) && GlossaryIndex.HasHangul(ko));
+    }
+
     private static bool TryScopedMaster(TMP_Text text, string source, out string target)
     {
         target = null;
@@ -108,16 +127,85 @@ public static class UiPatch
             if (field != null && Plugin.Trans.TryField("slim_mLoadingTips", field, source, out target))
                 return true;
         }
+        // Floating combat effects and passive names share Japanese keys but
+        // have distinct reviewed translations. Bind the view, including pooled
+        // TMP children with a leading effect icon, before the global fallback.
+        if (text.GetComponentInParent<Gc.Battle.Object.BattleSkillEffectText>(true) != null)
+        {
+            int start = source.StartsWith("<sprite", StringComparison.Ordinal) ? source.IndexOf('>') + 1 : 0;
+            while (start < source.Length && char.IsWhiteSpace(source[start])) start++;
+            if (Plugin.Trans.TryField("mSkillEffectVisualConfigs", "ml_name", source[start..], out var effect))
+            {
+                target = source[..start] + effect;
+                return true;
+            }
+        }
         var passive = text.GetComponentInParent<LayerPassiveSkillCellView>(true);
         return passive != null && passive._skillNameText == text
             && Plugin.Trans.TryField("mPassiveSkills", "ml_name", source, out target);
+    }
+
+    private static readonly Regex ShortTracking = new(@"<cspace=-0\.[2-9]\d*em>([가-힣]{1,3}(?:\n[가-힣]{1,3})?)</cspace>");
+    private static readonly Regex Quantity = new(@"\A([^<>\r\n]{1,100}?)([ 　]*×[ 　]*[0-9]{1,12}(?:,[0-9]{3}){0,3})\z");
+    private static readonly Regex Calendar = new(@"\A(\d{4})年(\d{1,2})月(\d{1,2})日( \d{1,2}:\d{2}(?::\d{2})?)?[ 　]*(まで)?\z");
+
+    private static bool TryComposite(string source, out string target)
+    {
+        target = null;
+        if (source.Length > 192) return false;
+        if (source.Contains('年') && Calendar.Match(source) is { Success:true } date)
+        {
+            target = date.Result("$1년 $2월 $3일$4") + (date.Groups[5].Success ? "까지" : "");
+            return true;
+        }
+        if (Plugin.Trans == null) return false;
+        if (source.Contains('×') && Quantity.Match(source) is { Success:true } count)
+        {
+            string name = count.Groups[1].Value;
+            if (Plugin.Trans.TryField("mItems", "ml_name", name, out var item) ||
+                Plugin.Trans.TryField("mCurrencies", "ml_name", name, out item) ||
+                Plugin.Trans.TryForwardLookupMaster(name, out item))
+            {
+                target = item + count.Groups[2].Value;
+                return true;
+            }
+        }
+        const string birthday = "生誕祭プレゼント", login = "ログインボーナス", reward = "]報酬";
+        if (source.EndsWith(birthday, StringComparison.Ordinal) &&
+            Plugin.Trans.TryField("mUnits", "ml_name", source[..^birthday.Length], out var unit))
+        {
+            target = unit + " 탄생제 선물";
+            return true;
+        }
+        if (!source.EndsWith(reward, StringComparison.Ordinal)) return false;
+        bool gacha = source.StartsWith("ガチャ[", StringComparison.Ordinal);
+        int offset = gacha ? "ガチャ[".Length : 1;
+        if ((!gacha && !source.StartsWith('[')) || source.Length <= reward.Length + offset) return false;
+        string title = source[offset..^reward.Length];
+        // Resolve the whole title first. A bonus may have no corresponding event,
+        // or the event name can contain an extra series prefix such as 【A.S.】.
+        if (Plugin.Trans.TryField(gacha ? "slim_mGachaGroups" : "slim_mLoginBonuses", "ml_name", title, out var label) ||
+            Plugin.Trans.TryField(gacha ? "mGachaMileages" : "mEvents", gacha ? "ml_name" : "ml_title", title, out label) ||
+            TryTranslate(title, out label) || Plugin.Trans.TryForwardLookupMaster(title, out label))
+        {
+            target = (gacha ? "가챠 [" : "[") + label + "] 보상";
+            return true;
+        }
+        if (!gacha && title.EndsWith(login, StringComparison.Ordinal) && title.Length > login.Length &&
+            Plugin.Trans.TryField("mEvents", "ml_title", title[..^login.Length], out label))
+        {
+            target = "[" + label + " 로그인 보너스] 보상";
+            return true;
+        }
+        return false;
     }
 
     private static bool TryLabel(string source, out string target, int depth = 0)
     {
         target = null;
         if (string.IsNullOrEmpty(source) || depth > 5) return false;
-        if (DisplayForms.TryGet(source, out target) || TryTranslate(source, out target) ||
+        if (DisplayForms.TryGet(source, out target) || _translations.TryGetValue(source, out target) ||
+            TryComposite(source, out target) || TryTranslate(source, out target) ||
             (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(source, out target))) return true;
         string core = source.Trim();
         if (core.Length != source.Length && TryLabel(core, out var inner, depth + 1))
@@ -184,7 +272,7 @@ public static class UiPatch
         {
             if (pair.Value == null) dead.Add(pair.Key);
         }
-        foreach (int id in dead) { _trackedTmp.Remove(id); _forms.Remove(id); }
+        foreach (int id in dead) { _trackedTmp.Remove(id); _forms.Remove(id); TextConfigPatch.Forget(id); }
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.PopulateTextProcessingArray))]
@@ -201,7 +289,10 @@ public static class UiPatch
 
             TrackTmp(__instance);
 
-            if (!TranslationState.IsEnabled || !TryTranslateDisplay(__instance, source, out var target) ||
+            if (!TranslationState.IsEnabled) return;
+            string target;
+            if (HideGlossaryReading(__instance)) target = string.Empty;
+            else if (!TryTranslateDisplay(__instance, source, out target) ||
                 string.IsNullOrEmpty(target) || StringComparer.Ordinal.Equals(source, target)) return;
             __state = source;
             _isTranslating = true;
@@ -278,7 +369,9 @@ public static class UiPatch
     [HarmonyPrefix]
     public static void SetLegacyTextPrefix(Text __instance, ref string value)
     {
-        if (_isTranslating || __instance == null || UiTextScope.IsProtected(__instance)) return;
+        if (_isTranslating) return;
+        TextConfigPatch.Bind(__instance, value);
+        if (__instance == null || UiTextScope.IsProtected(__instance)) return;
 
         int id = __instance.GetInstanceID();
         if (string.IsNullOrEmpty(value))
@@ -288,7 +381,8 @@ public static class UiPatch
         }
 
         _legacyOriginals[id] = (__instance, value);
-        if (TranslationState.IsEnabled && TryLabel(value, out var translated)) value = translated;
+        if (TranslationState.IsEnabled && (TextConfigPatch.TryGet(__instance, value, out var translated) ||
+            TryLabel(value, out translated))) value = translated;
     }
 
     public static void RefreshActiveTexts()
@@ -311,7 +405,7 @@ public static class UiPatch
             }
             catch (Exception ex) { WarnOnce("TMP refresh", ex); }
         }
-        foreach (int id in deadTmp) { _trackedTmp.Remove(id); _forms.Remove(id); }
+        foreach (int id in deadTmp) { _trackedTmp.Remove(id); _forms.Remove(id); TextConfigPatch.Forget(id); }
 
         var deadLegacy = new List<int>();
         bool enabled = TranslationState.IsEnabled;
@@ -323,14 +417,15 @@ public static class UiPatch
             try
             {
                 string next = original;
-                if (enabled && TryLabel(original, out var translated)) next = translated;
+                if (enabled && (TextConfigPatch.TryGet(component, original, out var translated) ||
+                    TryLabel(original, out translated))) next = translated;
                 _isTranslating = true;
                 try { component.text = next; }
                 finally { _isTranslating = false; }
             }
             catch (Exception ex) { WarnOnce("Legacy refresh", ex); }
         }
-        foreach (int id in deadLegacy) _legacyOriginals.Remove(id);
+        foreach (int id in deadLegacy) { _legacyOriginals.Remove(id); TextConfigPatch.Forget(id); }
     }
 
     public static void Clear()

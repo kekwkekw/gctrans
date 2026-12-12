@@ -36,8 +36,6 @@ namespace GCCanvas.Services
             ko = jp switch { "歌" => "가곡", "花" => "화초", "絵" => "삽화", _ => null };
             return table == "mNovelKeyWords" && field == "ml_keyword" && ko != null;
         }
-        public bool TryForwardLookupMaster(string jp, out string ko) =>
-            TryField("mNovelKeyWords", "ml_keyword", jp, out ko);
     }
 }
 
@@ -67,11 +65,5 @@ namespace Gc
         public List<NovelKeyWordCellData> Items;
         public List<NovelKeyWordCellData> GetData() => Items;
         public void SetPosition(int i, float x, float y) => Position = i;
-    }
-    public class Label(string value) { public string text = value; }
-    public class NovelKeyWordDetailParts(string jp, string ruby, int id)
-    {
-        public Label titleText = new(jp), titleRubyText = new(ruby);
-        public int GetInstanceID() => id;
     }
 }

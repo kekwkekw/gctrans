@@ -10,7 +10,6 @@ namespace GCCanvas.Patches;
 [HarmonyPatch]
 public static class GlossaryPatch
 {
-    private static readonly System.Collections.Generic.Dictionary<int, (NovelKeyWordDetailParts Owner, string Original, bool Translated)> Rubies = new();
     private static bool Enabled => TranslationState.IsEnabled && Config.TranslationLanguage.Value == "ko";
 
     private static string SortTitle(string jp) =>
@@ -69,17 +68,6 @@ public static class GlossaryPatch
         return false;
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NovelKeyWordDetailParts), "Setup")]
-    public static void HideJapaneseRuby(NovelKeyWordDetailParts __instance)
-    {
-        if (__instance.titleText == null || __instance.titleRubyText == null) return;
-        bool translated = GlossaryIndex.HasHangul(__instance.titleText.text)
-            || (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(__instance.titleText.text, out _));
-        Rubies[__instance.GetInstanceID()] = (__instance, __instance.titleRubyText.text, translated);
-        if (Enabled && translated) __instance.titleRubyText.text = "";
-    }
-
     public static void Refresh(bool korean)
     {
         if (_page != null && _page.keywordList != null && _page.keywordList.isActiveAndEnabled &&
@@ -96,13 +84,6 @@ public static class GlossaryPatch
                 break;
             }
         }
-        foreach (var pair in Rubies.ToArray())
-        {
-            var row = pair.Value;
-            if (row.Owner == null) { Rubies.Remove(pair.Key); continue; }
-            if (row.Owner.titleRubyText != null)
-                row.Owner.titleRubyText.text = korean && row.Translated ? "" : row.Original;
-        }
     }
-    public static void Clear() { ForgetPage(); Rubies.Clear(); }
+    public static void Clear() => ForgetPage();
 }

@@ -39,12 +39,12 @@ def stage(out, sequence, content_parent=None, channel_parent=None):
              'Unexpected channel parents or sequence')
     root = ROOT/'translations/ko'
     data, index = source(root)
-    files, listing, _ = generate(canvas_data(data), index)
+    files, listing, _ = generate(*canvas_data(data, index))
     tracked = {}
     for row in git('ls-tree', '-r', 'HEAD:translations/ko').splitlines():
         meta, path = row.split('\t', 1)
         tracked[path] = meta.split()[-1]
-    ids = {'content/ko/' + key: blob(raw) if key == 'ui.json' else tracked[key]
+    ids = {'content/ko/' + key: tracked[key] if key in tracked and raw == data.get(key) else blob(raw)
            for key, raw in files.items()}
     content = commit(ids, f'GCCanvas ko data {sequence} ({sha(listing)})', content_parent)
     verify_commit(ROOT, content, files)

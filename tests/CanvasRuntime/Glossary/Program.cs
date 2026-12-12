@@ -15,12 +15,8 @@ var selected = new NovelKeyWordCellData("花", true);
 var first = new NovelKeyWordCellData("歌");
 var rows = new Rows { selected, first, new("絵") };
 page.keywordList.Items = rows;
-var detail = new NovelKeyWordDetailParts("花", "はな", 1);
-var original = new NovelKeyWordDetailParts("未訳", "みやく", 2);
 GlossaryPatch.SortKeywords(page, rows);
-GlossaryPatch.HideJapaneseRuby(detail);
-GlossaryPatch.HideJapaneseRuby(original);
-Check(rows[0] == first && detail.titleRubyText.text == "", "Initial Korean view");
+Check(rows[0] == first, "Initial Korean view");
 for (int i = 0; i < 6; i++)
 {
     bool ko = TranslationState.IsEnabled = i % 2 == 1;
@@ -32,8 +28,6 @@ for (int i = 0; i < 6; i++)
             "Initial groups and offsets");
     Check(page.keywordList.Position == (ko ? 2 : 0) && rows[page.keywordList.Position] == selected,
         "Preserve the selected instance and scroll to it");
-    Check(detail.titleRubyText.text == (ko ? "" : "はな") && original.titleRubyText.text == "みやく",
-        "Restore the source ruby only where hidden");
 }
 GlossaryPatch.Leave(new DatabaseTopController());
 GlossaryPatch.Refresh(false);
@@ -43,4 +37,4 @@ int count = page._sortAndOrderButtonSet.Calls;
 GlossaryPatch.Refresh(true);
 Check(count == page._sortAndOrderButtonSet.Calls && rows[0] == selected, "Closed page retained");
 GlossaryPatch.Clear();
-Console.WriteLine("PASS glossary order, indices, ruby, selected item, owner and close");
+Console.WriteLine("PASS glossary order, indices, selected item, owner and close");

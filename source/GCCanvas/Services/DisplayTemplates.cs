@@ -11,11 +11,33 @@ namespace GCCanvas.Services;
 internal sealed class DisplayTemplates
 {
     private static readonly Regex Slot = new(@"(?<!\{)\{\d+(?:[^{}\n]*)\}(?!\})|\[\[[^\[\]\n]+\][^\[\]\n]*\]");
-    private sealed record Rule(Regex Pattern, string Target, Dictionary<string, int> Indices);
+    private sealed record Rule(Regex Pattern, string Required, string Target, Dictionary<string, int> Indices);
     private readonly Dictionary<char, List<Rule>> _byAnchor = new();
     private readonly HashSet<char> _suffix = new();
 
+    private static readonly Regex Help = new(@"</?help(?:=[A-Za-z0-9_]+)?>");
+    private static readonly Regex Turns = new(@"(\[\[[a-zA-Z0-9_]+\])(?:ターン|턴)\]");
+    // Only a number may carry style tags. Keep every byte of the formatter's
+    // markup, including the optional zero-width break, inside that argument.
+    private const string Number = @"[+\-−]?[０-９0-9][０-９0-9.,]{0,19}";
+    private const string Styled = @"\u200B?<material=[\w-]{1,80}><gradient=[\w-]{1,80}><size=\d{1,3}%>";
+    private const string EndStyle = @"</size></gradient></material>";
+
     public void Add(string jp, string ko)
+    {
+        if (jp.Contains("[[", StringComparison.Ordinal))
+        {
+            jp = Turns.Replace(jp, "$1]ターン");
+            ko = Turns.Replace(ko, "$1]턴");
+            // TinyHelp's stripped rendering also occurs in prebuilt slide data,
+            // with no preceding SkillDescriptionHelper call in the current frame.
+            if (jp.Contains("<help=", StringComparison.Ordinal))
+                Register(Help.Replace(jp, ""), Help.Replace(ko, ""));
+        }
+        Register(jp, ko);
+    }
+
+    private void Register(string jp, string ko)
     {
         if (jp.Length > 1024 || !(jp.Contains('{') || jp.Contains("[[", StringComparison.Ordinal))) return;
         var slots = Slot.Matches(jp).Cast<Match>().ToArray();
@@ -41,15 +63,21 @@ internal sealed class DisplayTemplates
             {
                 indices.Add(m.Value, indices.Count + 1);
                 // Preserve native rich-text markup; never treat a whole sentence as a number.
-                pattern.Append(m.Value.StartsWith("[[", StringComparison.Ordinal)
-                    ? @"([+\-−０-９0-9.,%％/〜~×]{1,40})" : @"([^\r\n]{1,128}?)");
+                if (m.Value.StartsWith("[[", StringComparison.Ordinal))
+                {
+                    string number = Number + (m.Value.EndsWith("%]", StringComparison.Ordinal) ? "[%％]" : "");
+                    pattern.Append('(').Append(number).Append('|').Append(Styled)
+                        .Append(number).Append(EndStyle).Append(')');
+                }
+                else pattern.Append(@"([^\r\n]{1,128}?)");
             }
             pos = m.Index + m.Length;
         }
         pattern.Append(Regex.Escape(jp[pos..])).Append(@"\z");
         if (!_byAnchor.TryGetValue(anchor, out var bucket)) _byAnchor[anchor] = bucket = new();
         if (!start) _suffix.Add(anchor);
-        bucket.Add(new Rule(new Regex(pattern.ToString(), RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(4)), ko, indices));
+        string required = Slot.Split(jp).OrderByDescending(x => x.Length).First();
+        bucket.Add(new Rule(new Regex(pattern.ToString(), RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(25)), required, ko, indices));
     }
 
     public bool TryRender(string text, Dictionary<string, string> values, out string translated)
@@ -62,6 +90,7 @@ internal sealed class DisplayTemplates
             if (!_byAnchor.TryGetValue(pass == 0 ? text[0] : text[^1], out var rules)) continue;
             foreach (var r in rules)
             {
+                if (!text.Contains(r.Required, StringComparison.Ordinal)) continue;
                 Match hit;
                 try { hit = r.Pattern.Match(text); }
                 catch (RegexMatchTimeoutException) { translated = null; return false; }
@@ -69,6 +98,7 @@ internal sealed class DisplayTemplates
                 var candidate = Slot.Replace(r.Target, m =>
                 {
                     string arg = hit.Groups[r.Indices[m.Value]].Value;
+                    if (m.Value.StartsWith("[[", StringComparison.Ordinal)) return arg;
                     return values.TryGetValue(arg, out var val) && !string.IsNullOrEmpty(val) ? val : arg;
                 });
                 if (translated != null && translated != candidate) { translated = null; return false; }
