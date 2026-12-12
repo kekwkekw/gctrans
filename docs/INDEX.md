@@ -6,6 +6,7 @@
 
 | 문서 | 용도 |
 |---|---|
+| [GCCanvas 1.0.0](https://github.com/kekwkekw/gctrans/releases/tag/gccanvas-v1.0.0) / [빌드와 채널](https://github.com/kekwkekw/gctrans/blob/main/docs/GCCANVAS_RC_KO.md) | 독립판 설치, 7.3.2 이관, 업데이트와 복구 |
 | [7.4.1 릴리스](RELEASE_7_4_1_KO.md) / [7.4.0 릴리스](RELEASE_7_4_0_KO.md) / [이미지 로더 검증](IMAGE_LOADER_74_VALIDATION_KO.md) | 한국어 폰트 글리프 보완(2,438자)·Master 정비, 7.4.0·7.3.2·7.2.1 직접 업데이트와 실기 범위 |
 | [OPERATOR_KO.md](OPERATOR_KO.md) | Novel 원문 취득 → 초벌 → PRO → check/apply, current Knowledge |
 | [CORPUS_WORKFLOW_KO.md](CORPUS_WORKFLOW_KO.md) | 위치별 corpus 교정, Knowledge 증분 변경, 본문 34칸 규칙 |

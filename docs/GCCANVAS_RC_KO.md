@@ -1,6 +1,8 @@
-# GCCanvas 독립판 실기 후보
+# GCCanvas 1.0.0 빌드와 배포
 
-Windows x64용 1.0.0-rc.5 개발 기록이다. 커뮤니티 배포본은 **GCMod 7.3.2**다. 7.4.x는 내부 검증본이다. main 병합만으로 현재 사용자의 설치나 CDN을 전환하지 않는다. 이 문서의 절차는 공개 릴리스, 실게임 실행, CDN 변경을 수행하지 않는다.
+[설치 파일과 사용자 안내](https://github.com/kekwkekw/gctrans/releases/tag/gccanvas-v1.0.0) · Windows x64
+
+GCMod 7.3.2의 기존 CDN을 유지한다. 7.4.x는 커뮤니티 이관의 선행 조건이 아니다. 저장소 주소는 7.3.2 지원 기간에 유지한다.
 
 ## 구조와 경계
 
@@ -22,7 +24,8 @@ Windows x64, Python 3, .NET SDK 9, 기존 프로젝트의 .NET 6 참조 팩과 �
 python tools/canvas/product.py --check
 dotnet build source/GCCanvas -c Release
 python tools/canvas/regression.py
-python tools/canvas/edition.py ../canvas-data --phase bridge --snapshot "$env:GC_COMMUNITY_ZIP"
+git fetch github data-content data-stable
+python tools/canvas/edition.py ../canvas-data --commit 3bf3f9933ec40cf7d0f9e7179712ede9a6f751c5 --sequence 1
 python tools/canvas/verify_channel.py "$env:GC_COMMUNITY_ZIP"
 python tools/canvas/verify_legacy.py "$env:GC_COMMUNITY_ZIP" --live
 python tools/canvas/package.py ../canvas-full ../canvas-data "$env:GC_BASE_ZIP" full
@@ -30,11 +33,12 @@ python tools/canvas/package.py ../canvas-migrate ../canvas-data "$env:GC_BASE_ZI
 python tools/canvas/package.py ../canvas-update ../canvas-data "$env:GC_BASE_ZIP" update
 python tools/canvas/verify_archive.py ../canvas-full ../canvas-migrate ../canvas-update
 python tools/canvas/verify_update.py ../canvas-full ../canvas-update
-python tools/canvas/package.py ../canvas-fault ../canvas-data "$env:GC_BASE_ZIP" migrate --test-faults
-python tools/canvas/verify_recovery.py "$env:GC_COMMUNITY_ZIP" ../canvas-fault ../canvas-migrate
+dotnet run --project tests/CanvasEdition -- ../canvas-data/data --live
 ~~~
 
-이관판은 7.1.0, 7.2.0, 7.2.1, 7.3.0, 7.3.1, 7.3.2와 내부 7.4.0, 7.4.1의 알려진 DLL을 검사한다. R2 개발판은 별도 보관한 파일을 `--internal-baseline <R2 DLL 경로>`로 지정한 내부 이관판만 허용한다. main의 candidate/GCMod.dll은 R2가 아니다. 테스트 중단 기능은 `--test-faults` 전용이며 배포 ZIP을 생성하지 않는다. 두 옵션 모두 안정판 빌드에서 거부한다. update는 기존 GCCanvas 전용이다. 향후 다른 빌드에서 올 때 baselines.json의 upgrades에 지원할 이전 GCCanvas 해시를 등록하고 업데이트와 복구를 다시 검증한다.
+위 명령은 첫 판본 태그에서 재현한다. 실채널 검사는 현재 발행한 판본과 동일한 출력으로 실행한다. 네트워크를 사용하지 않는 검사는 두 live 명령을 생략한다. 강제 중단 검사는 RC 전용이다.
+
+이관판은 7.1.0, 7.2.0, 7.2.1, 7.3.0, 7.3.1, 7.3.2와 내부 7.4.0, 7.4.1의 알려진 DLL을 검사한다. 정식 이관판은 R2 개발판을 거부한다. GCCanvas RC5 사용자는 update로 이관한다. main의 candidate/GCMod.dll은 R2가 아니다. 테스트 중단 기능은 `--test-faults` 전용이며 배포 ZIP을 생성하지 않는다. 두 옵션 모두 안정판 빌드에서 거부한다. update는 기존 GCCanvas 전용이다. 향후 다른 빌드에서 올 때 baselines.json의 upgrades에 지원할 이전 GCCanvas 해시를 등록하고 업데이트와 복구를 다시 검증한다.
 
 다중 버전 재현 시 별도 시험 디렉터리의 각 하위 폴더에 해당 배포본을 풀고 0바이트 GC.exe를 둔다. 신규 설치용 fresh 폴더에는 0바이트 GC.exe만 둔다. `python tools/canvas/verify_setup.py <시험디렉터리> ../canvas-migrate ../canvas-full`은 plan, apply, 변경한 설정 보존, 재설치, 복구 두 번을 확인한다. 실제 게임 폴더에는 이 시험을 실행하지 않는다.
 
@@ -50,14 +54,20 @@ python tools/canvas/verify_recovery.py "$env:GC_COMMUNITY_ZIP" ../canvas-fault .
 
 ## 데이터 채널
 
-현재 작성 루트는 translations/ko로 유지한다. 전환 시 검수 도구의 작성 루트를 content/ko로 함께 옮긴 후 이전 경로에는 호환 산출물만 제공한다. 전환 전에는 원본 경로에 내보내기 결과를 덮어쓰지 않는다.
+- 작성 도구의 기존 입력은 translations/ko다. [독립판 UI 28건](../tools/canvas/ui-exact.ko.json)은 검수한 정식 추가 사전이다. 같은 키의 번역이 다르면 중단한다. 7.x 원본은 이 사전으로 덮어쓰지 않는다.
+- data-content에는 판본별 content/ko 파일만 둔다. data-stable은 v1/ko.json과 해시별 inventories만 제공한다. 채널에서 가리키는 커밋과 번역 파일을 먼저 검증한다. GitHub의 main 병합만으로 독립판 자료가 바뀌지 않는다.
+- 최초 발행은 `python tools/canvas/stage_channel.py ../edition 1`을 사용했다. 이후 발행은 최신 원격 두 브랜치를 가져와 아래처럼 직전 커밋을 지정한다. 도구는 변경된 작업 파일을 커밋하지 않으며 예상 Git 파일과 다르면 거부한다. 기존 인벤토리를 보존한다.
 
-- sequence 0은 오프라인 검증판이다. rc 빌드는 사용자의 stable 설정을 보존하고 원격 요청을 끈다. 실제 채널을 사용하려면 정식 빌드 및 별도 발행 검증이 필요하다.
-- 발행 준비 시 edition.py에 `--root content/ko --commit <40자 커밋> --sequence <증가하는 양수>`를 지정한다. 선택한 Git 커밋의 content/ko 파일과 바이트가 일치해야 한다. 인벤토리와 고정 커밋 자료를 먼저 검증한 뒤 마지막으로 data-stable의 v1/ko.json을 공개한다. 같은 순번을 재사용하지 않는다. 복구도 더 높은 순번으로 발행한다.
-- RC5의 [추가 UI 28건](../tools/canvas/preview-ui.json)은 로컬 시험 판본에만 포함한다. 같은 키의 충돌은 거부한다. 정식 전환 전에는 이 항목을 새 정식 작성 원본에 반영하고 대조한 뒤 미리보기 목록을 비운다.
-- `verify_legacy.py`는 7.3.2 태그의 원래 캐시 코드를 사용한다. ZIP에서 임시 캐시를 만들고 시작 시 Names, Master, UI, 이미지 자료를 받은 뒤 바뀐 시나리오를 열어 전체 의미 해시를 대조한다. 기본값은 로컬 응답이다. `--live`는 기본 CDN을 읽기만 하며 해당 main과 같은 소스에서 실행한다.
-- bridge는 7.3.2의 manifest 형식에 최신 승인 문장과 현재 제공 중인 v1 이미지 목록을 묶는다. 7.3.2 ZIP의 179개로 되돌리지 않고 CDN의 199개를 유지한다. v2 전용 색인은 호환본에서 제외한다. v1 목록을 수정하면 7.3.2 호환성 검증 후 기준 해시를 갱신한다. 마지막 bridge의 legacy.zip과 체크섬을 보존하고 frozen은 이 ZIP을 snapshot으로 사용한다. closed는 새 형식만 내보낸다. 도구는 원격에 푸시하거나 기존 트리를 삭제하지 않는다.
-- D+30 동결과 D+90 종료는 운영 제안이다. 배포 전 구버전에서 채널 장애 시 동작과 이전 URL 유지를 확인하고 일정을 확정한다.
+~~~powershell
+git fetch github data-content data-stable
+$previous = git rev-parse github/data-content
+$channel = git rev-parse github/data-stable
+python tools/canvas/stage_channel.py ../edition2 2 --content-parent $previous --channel-parent $channel
+~~~
+
+- 출력의 commits.json을 확인하고 content 커밋부터 data-content에 일반 푸시한다. 해당 고정 주소의 실제 바이트 검증 후 channel 커밋을 data-stable에 일반 푸시한다. 강제 푸시나 순번 재사용을 하지 않는다. 복구는 이전 콘텐츠로 더 높은 순번을 발행한다. 게시 후 빈 캐시와 오프라인 재사용 검사를 실행한다.
+- `verify_legacy.py`는 7.3.2 태그의 캐시 코드를 사용한다. 기본은 로컬 응답이다. `--live`는 커뮤니티 기본 CDN을 읽으므로 같은 시점의 main에서 실행한다. 7.3.2 ZIP의 이미지 대상은 179개이며 현재 CDN의 199개를 유지한다. 7.x 동결이나 종료 날짜는 정하지 않았다.
+- 첫 판본의 데이터는 RC5와 같은 2,270개 파일이다. 실행 시 검증된 번들을 우선 사용하고, 정식 빌드에서 설정에 따라 채널을 확인한다. 사용자가 지정한 개인 번역 폴더는 자동 업데이트에서 제외된다.
 
 ## 실기 수정 이력
 

@@ -102,15 +102,12 @@ def snapshot(old,dest):
             z.writestr(zipfile.ZipInfo('BepInEx/plugins/GCMod/translations/ko/'+k,(2026,1,1,0,0,0)),v,compress_type=zipfile.ZIP_DEFLATED,compresslevel=3)
     put(dest.with_suffix('.sha256'),(sha(dest.read_bytes())+'  '+dest.name+'\n').encode())
 
-def canvas_data(data, sequence):
-    """Keep preview additions out of both 7.x exports and public Git snapshots."""
-    extra = json.loads(Path(__file__).with_name('preview-ui.json').read_bytes())
+def canvas_data(data):
+    """Merge approved Canvas UI only into the independent edition."""
+    extra = json.loads(Path(__file__).with_name('ui-exact.ko.json').read_bytes())
     ui = json.loads(data['ui.json'])
-    need(all(k not in ui or ui[k] == v for k, v in extra.items()), 'Conflicting preview UI key')
-    if not PRODUCT['phase']:
-        need(all(ui.get(k) == v for k, v in extra.items()), 'Move preview UI to the stable source first')
-    if sequence or not PRODUCT['phase'] or not extra:
-        return data
+    need(all(isinstance(k,str) and isinstance(v,str) and k and v and
+             (k not in ui or ui[k] == v) for k,v in extra.items()), 'Invalid or conflicting Canvas UI')
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     return {**data, 'ui.json': merged.encode()}
 
@@ -118,7 +115,7 @@ def export_tree(root,out,baseline,phase,commit,sequence,repo=ROOT):
     need(not out.exists(),'Choose a fresh directory outside the source')
     need(not out.resolve().is_relative_to(root.resolve()),'Nested output')
     data,index=source(root)
-    files,inventory,pointer=generate(canvas_data(data,sequence),index,commit,sequence)
+    files,inventory,pointer=generate(canvas_data(data),index,commit,sequence)
     if sequence:verify_commit(repo,commit,files)
     for name,raw in files.items():put(out/'data/ko'/name,raw)
     put(out/'data/ko/inventory.json',inventory)

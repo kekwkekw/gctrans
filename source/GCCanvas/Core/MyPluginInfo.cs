@@ -5,7 +5,7 @@ using System.Reflection;
 [assembly: AssemblyTitle("GCCanvas")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0-rc.5")]
+[assembly: AssemblyInformationalVersion("1.0.0")]
 
 namespace GCCanvas;
 public static class MyPluginInfo
@@ -13,7 +13,7 @@ public static class MyPluginInfo
     public const string PLUGIN_NAME = "GCCanvas";
     public const string PLUGIN_GUID = "io.github.kekwkekw.gccanvas";
     public const string PLUGIN_VERSION = "1.0.0";
-    public const string Build = "1.0.0-rc.5";
+    public const string Build = "1.0.0";
     public const string Origin = "https://raw.githubusercontent.com/kekwkekw/gctrans";
     public const string Channel = "https://raw.githubusercontent.com/kekwkekw/gctrans/data-stable";
 }
