@@ -54,7 +54,17 @@ class RepositoryLayoutTests(unittest.TestCase):
             p=subprocess.run([sys.executable,str(ROOT/'tools/export_git_rc.py'),'--repo',str(ROOT),'--ref','HEAD','--output',str(out)],capture_output=True,text=True)
             self.assertEqual(0,p.returncode,p.stderr+p.stdout)
             names=subprocess.check_output(['git','-C',str(ROOT),'ls-tree','-r','--name-only','HEAD','--','docs/','staging/']).decode().splitlines()
+            # The separate GCCanvas manual refers to files outside this 7.x export.
+            self.assertFalse((out/'docs/GCCANVAS_RC_KO.md').exists())
+            for path in ('source/GCCanvas', 'tools/canvas', 'tests/CanvasEdition', 'tests/CanvasRuntime',
+                         'tests/CanvasLegacy732', 'tests/CanvasPreferences', 'candidate/GCCanvas.cfg',
+                         '.github/workflows/gccanvas.yml'):
+                self.assertFalse((out/path).exists(), path)
+            dlls = [p.relative_to(out).as_posix() for p in out.rglob('*.dll')]
+            self.assertEqual(['candidate/GCMod.dll'], dlls)
             for name in names:
+                if name == 'docs/GCCANVAS_RC_KO.md':
+                    continue
                 expected=subprocess.check_output(['git','-C',str(ROOT),'show','HEAD:'+name])
                 self.assertEqual(expected,(out/name).read_bytes())
             self.assertFalse((out/'OPERATOR_KO.md').exists())

@@ -9,6 +9,11 @@ PREFIXES=('source/','tools/','tests/','contracts/','THIRD_PARTY_LICENSES/','stag
 ROOT_FILES={'.gitattributes','LICENSE','NuGet.Config',
  'README.md','.gitignore','.github/workflows/crawl_only.yml','.github/workflows/translation_update.yml'}
 SCRIPTS={'scripts/__init__.py','scripts/crawl_only.py','scripts/crypto.py'}
+# This exporter feeds only GCMod 7.x. Keep the one-DLL rule below intact.
+CANVAS_DIRS = ('source/GCCanvas/', 'tools/canvas/', 'tests/CanvasEdition/',
+               'tests/CanvasPreferences/', 'tests/CanvasRuntime/', 'tests/CanvasLegacy732/')
+CANVAS_FILES = ('candidate/GCCanvas.dll', 'candidate/GCCanvas.cfg', 'docs/GCCANVAS_RC_KO.md')
+
 def run(repo,*args):return subprocess.check_output(['git','-C',str(repo),*args])
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--repo',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--ref',default='HEAD');a=p.parse_args()
@@ -16,7 +21,8 @@ def main():
  assert not any(p.name.casefold()=='bepinex' or (p/'GC.exe').is_file() for p in (out,*out.parents)), 'OUTSIDE_GAME_EXPORT_REQUIRED'
  commit=run(repo,'rev-parse',a.ref+'^{commit}').decode().strip();tree=run(repo,'rev-parse',commit+'^{tree}').decode().strip()
  paths=[x for x in run(repo,'ls-tree','-r','--name-only','-z',commit).decode().split('\0') if x]
- selected=[x for x in paths if x.startswith(PREFIXES) or x in ROOT_FILES or x in SCRIPTS]
+ selected=[x for x in paths if (x.startswith(PREFIXES) or x in ROOT_FILES or x in SCRIPTS)
+           and not x.startswith(CANVAS_DIRS) and x not in CANVAS_FILES]
  for x in selected:
   assert not any(k.lower() in {'audit','private_backup','bin','obj','__pycache__','.git'} for k in PurePosixPath(x).parts)
   assert Path(x).suffix.lower() not in {'.bundle','.raw','.assetbundle','.zip','.exe','.key','.pem','.pdb'}
@@ -27,6 +33,7 @@ def main():
  # Membership is still checked against every prevalidated selected leaf below.
  selectors=[prefix.rstrip('/') for prefix in PREFIXES if any(x.startswith(prefix) for x in selected)]
  selectors+=sorted(x for x in selected if x in ROOT_FILES or x in SCRIPTS)
+ selectors += [':(exclude)' + key.rstrip('/') for key in CANVAS_DIRS + CANVAS_FILES]
  raw=run(repo,'archive','--format=tar',commit,'--',*selectors)
  with tarfile.open(fileobj=io.BytesIO(raw),mode='r:') as archive:
   for m in archive.getmembers():

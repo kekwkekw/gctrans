@@ -40,7 +40,7 @@ python tools/canvas/verify_recovery.py "$env:GC_COMMUNITY_ZIP" ../canvas-fault .
 
 ## 독립 CI와 최종 감사
 
-[Windows 워크플로](../.github/workflows/gccanvas.yml)는 PR과 main에서 `python tools/canvas/regression.py --portable`을 실행한다. 읽기 권한만 사용하며 릴리스와 CDN 쓰기 단계는 없다. 기존 GCMod 검사와 배포 도구는 그대로 둔다.
+[Windows 워크플로](../.github/workflows/gccanvas.yml)는 PR과 main에서 `python tools/canvas/regression.py --portable`을 실행한다. 읽기 권한만 사용하며 릴리스와 CDN 쓰기 단계는 없다. 7.x 운영본 내보내기에서 GCCanvas 경로를 제외하고 GCMod.dll만 허용한다. 기존 7.x 워크플로와 런타임, 번역 원본은 유지한다.
 
 - 런타임 프로젝트 9개가 실제 제품 코드를 직접 참조한다. 실행 중 기존 GCMod 테스트를 치환하지 않는다. 로컬 BepInEx.Core를 사용하는 설정 통합 시험만 공개 검사에서 제외한다. 별도로 판본·설정 이관 검사와 실제 설치기를 컴파일한 최소 설치·복구 시험이 있다.
 - F2는 원문과 표시값을 분리한다. 시나리오와 선택지는 원래 객체와 콜백을 보존한다. 용어 사전에서는 정렬과 색인, 선택 위치, 후리가나 복원 및 화면 해제를 함께 확인한다. 새 표시 형식은 원문 소유자와 번역 범위를 먼저 확인한다.
