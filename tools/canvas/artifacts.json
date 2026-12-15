@@ -1,6 +1,6 @@
 {
   "candidate/GCCanvas.cfg": "5b5bfcc2f9d5d7701b76a76408f1cb62508bc864ebfdf1e66acdadb3cd7077e5",
-  "candidate/GCCanvas.dll": "9dfb4c1e6ed2d607272611b43d8963981d15961ff27f61f1ac1a4aa9f6401091",
+  "candidate/GCCanvas.dll": "c61480938b9895a7cd9a1680d2ee567708717ab71953b2aae7a5a99856710a47",
   "source/GCCanvas/Core/Config.cs": "68fa433d43977d684437e9be7e6dfc287e9d389ffc16808de1aba9d37f719f2d",
   "source/GCCanvas/Core/DialogueSettingsUpdater.cs": "51ddb37b82c4235556fba231f9dffc6da8ad7f0a89a682595e75f96ede15cdce",
   "source/GCCanvas/Core/HotkeyAndQolController.cs": "aebbff44cc0bdb42640c005919f6028642383865a12fd9bfc03f05a9c32f6109",
@@ -28,7 +28,7 @@
   "source/GCCanvas/Patches/TranslationPatch.cs": "a55890b8782ad0bfee64622d9cc4c16f6147a7928f7650044775e493d6deee04",
   "source/GCCanvas/Patches/TypedItemPatch.cs": "9abab581d0624455c699b7d2820c55a13608598b90f057e2bbcd5f498926d20c",
   "source/GCCanvas/Patches/UiPatch.cs": "936e97e5a55dbe38e94982d165443dc83df76185dd691aaa96cfe6699b820d01",
-  "source/GCCanvas/Patches/UiTextLookup.cs": "db3a89ac52bd5cf52e31816558dddaf0daeb86313ce11c3eb977ea52db387acf",
+  "source/GCCanvas/Patches/UiTextLookup.cs": "d7962f50987534818f5f195120f80b82386b38712ec514e4b0075c15dc874387",
   "source/GCCanvas/Patches/UiTextScope.cs": "8886aff837428f5dca3df9d26f7408cfdc0b9f0232d068b3a10119f1ae6ffa9a",
   "source/GCCanvas/Patches/UltimateDescriptionPatch.cs": "ea05449862db26a87b0933fe4678e1c4aeaab37e98231ff37bd0f9922fb8fc9b",
   "source/GCCanvas/Patches/VisualPatch.cs": "8e88f30f7f6ef767d6e03ee70386f0de8df6263bc282ffa5643034413a19965d",

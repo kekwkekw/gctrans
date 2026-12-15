@@ -8,7 +8,8 @@ internal static class PipelineTests
         {
             ["重複"] = "사전", ["銀貨 ×1"] = "정확", ["第{0}章"] = "제{0}장",
             ["{0} の閲覧が必要"] = "{0} 열람 필요", ["{0} {1}個で解放"] = "{0} {1}개",
-            ["祝祭"] = "사전 축제", ["単独"] = "단독"
+            ["祝祭"] = "사전 축제", ["単独"] = "단독",
+            ["あと{0}回"] = "남은 횟수 {0}회", ["あと{0}/{1}回"] = "{0}/{1}회 남음", ["本日あと{0}回"] = "오늘 앞으로 {0}회"
         };
         static bool Display(string input, out string output)
         {
@@ -63,6 +64,9 @@ internal static class PipelineTests
         Check("不明 3個で解放", null);
         Check("<b>既知 の閲覧が必要</b>", "<b>제목 열람 필요</b>");
         Check("重複\r\n未登録\r\n原文\r\n第3章", "표시\r\n未登録\r\n마스터\r\n제3장");
+        Check("あと1回", "남은 횟수 1회");
+        Check("あと2/5回", "2/5회 남음");
+        Check("本日あと3回", "오늘 앞으로 3회");
         Console.WriteLine("PASS label precedence, shop and unlock guards, composites, nested wrappers and multiline");
     }
 }
