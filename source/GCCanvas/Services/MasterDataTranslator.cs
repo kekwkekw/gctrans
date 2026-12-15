@@ -35,6 +35,14 @@ public sealed partial class MasterDataTranslator
                     if (field == "ml_name") AddUnique(_names, key, value);
                     AddUnique(map, key, value);
                     AddUnique(_plain, key, value);
+                    // Both gacha notice presenters remove only a break immediately before LF.
+                    if (table == "mGachaNotes" && field == "note" && key.Contains("<br>\n", StringComparison.Ordinal))
+                    {
+                        string shown = key.Replace("<br>\n", "\n", StringComparison.Ordinal);
+                        string target = value.Replace("<br>\n", "\n", StringComparison.Ordinal);
+                        AddUnique(map, shown, target);
+                        AddUnique(_plain, shown, target);
+                    }
                     // The compact unit header puts the variant on a second line.
                     // Index only complete pairs, never an isolated parenthetical.
                     if (table == "mSubunits" && field == "ml_name" &&

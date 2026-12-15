@@ -96,6 +96,40 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
     UiPatch.Publish(dictionary);
     {
+        var notice = master["mGachaNotes"]["note"].First(p => p.Key.Contains("<br>\n") && p.Key.EndsWith("<br>"));
+        foreach (var (jp, ko) in new[] {
+            (notice.Key, notice.Value),
+            (notice.Key.Replace("<br>\n", "\n"), notice.Value.Replace("<br>\n", "\n")),
+            ("狙われたデスクランプ の閲覧が必要", "노려진 데스크 램프 열람 필요"),
+            ("天ぷら 22個で解放", "덴푸라 22개로 해제"),
+            ("★4美術品創作確率50%", "★4 미술품 창작 확률 50%"),
+            ("美術品創作確率100%", "미술품 창작 확률 100%"),
+            ("★5イマージュ創作確率100%", "★5 이마쥬 창작 확률 100%"),
+            ("イマージュ創作確率50%", "이마쥬 창작 확률 50%"),
+            ("★4創作確率100%", "★4 창작 확률 100%"),
+            ("創作時間50%減", "창작 시간 50% 감소") })
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, ko);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, jp);
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, ko);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+        }
+        foreach (string jp in new[] { "未登録 の閲覧が必要", "未登録 22個で解放", "銀貨 22個で解放",
+            "天ぷら の閲覧が必要", "狙われたデスクランプ 1個で解放", "天ぷら 123456個で解放",
+            "★45美術品創作確率50%", "創作時間-10%減", "★5創作確率99999%", "創作時間50%減\n" })
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, jp);
+        }
+        Console.WriteLine("PASS: native notices, scoped unlocks, six atelier formats and F2");
+    }
+    {
         var flavors = master["mLayers"]["ml_flavor_text[]"];
         var loading = master["slim_mLoadingTips"]["ml_desc[]"];
         int shared = 0;
@@ -311,6 +345,62 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         Equal(cell.Visible, "비품");
         cell.Parent = null;
         TextConfigPatch.Initialize();
+        {
+            // Characterize the single pending lookup. Ordinary UI translation can
+            // mask a missing binding, so check TryGet independently of Visible.
+            var first = new TMPro.TMP_Text();
+            var second = new TMPro.TMP_Text();
+            const string a = "あと3回", b = "あと5日";
+            void LookupBoth()
+            {
+                TextConfigPatch.Observe("あと{0}回", "A");
+                TextConfigPatch.Observe("あと{0}日", "B");
+            }
+            void Binding(TMPro.TMP_Text owner, string source, string expected)
+            {
+                bool bound = TextConfigPatch.TryGet(owner, source, out var result);
+                if (bound != (expected != null) || result != expected)
+                    throw new Exception("Unexpected TextConfig binding: " + source);
+            }
+
+            LookupBoth();
+            first.Set(a);
+            second.Set(b);
+            Binding(first, a, null);
+            Binding(second, b, null);
+
+            LookupBoth();
+            second.Set(b);
+            first.Set(a);
+            Binding(first, a, null);
+            Binding(second, b, "5일 남음");
+
+            // An unused lookup still captures the next identical, unrelated label.
+            first.Set("調度品");
+            Equal(first.Visible, "비품");
+            TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
+            first.Set("調度品");
+            Binding(first, "調度品", "가구");
+            Equal(first.Visible, "가구");
+
+            first.Parent = new Gc.Shop.ShopCategoryFrame { _cellText = first };
+            TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
+            first.Set("調度品");
+            Binding(first, "調度品", "가구");
+            Equal(first.Visible, "비품");
+            first.Parent = null;
+
+            TextConfigPatch.Observe("あと{0}回", "A");
+            Time.frameCount++;
+            first.Set(a);
+            Binding(first, a, null);
+
+            Binding(second, b, "5일 남음");
+            second.SetText("閉じる");
+            Binding(second, b, null);
+            Equal(second.Visible, "닫기");
+            Console.WriteLine("PASS: TextConfig order 0/2, reverse B only, unused lookup, master priority, stale frame and reuse");
+        }
         var settings = new Gc.TestFilterSettings { NameAndValues = new Gc.TestFilterOption[] { new() { Name = "調度品" } } };
         foreach (var group in new Component[] { new Gc.ToggleFilterGroup { _setting = settings }, new Gc.CheckBoxFilterGroup { _setting = settings } })
         {

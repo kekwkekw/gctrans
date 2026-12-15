@@ -39,7 +39,15 @@ public static class UiPatch
 
     public static bool TryTranslate(string original, out string translated)
     {
-        return UiTextLookup.TryTranslate(_translations, original, out translated);
+        return UiTextLookup.TryTranslate(_translations, original, out translated, unlockName: UnlockName);
+    }
+
+    private static string UnlockName(string key, bool episode)
+    {
+        if (Plugin.Trans == null) return null;
+        if (episode)
+            return Plugin.Trans.TryField("mNovels", "ml_title", key, out var title) ? title : null;
+        return Plugin.Trans.TryField("mItems", "ml_name", key, out var item) ? item : null;
     }
 
     private static readonly HashSet<string> Reported = new();
@@ -160,8 +168,12 @@ public static class UiPatch
         if (string.IsNullOrEmpty(source) || depth > 5) return false;
         if (DisplayForms.TryGet(source, out target) || _translations.TryGetValue(source, out target)) return true;
         if (UiTextLookup.MatchShop(source, ShopName, out target)) return target != null;
-        if (TryComposite(source, out target) || TryTranslate(source, out target) ||
-            (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(source, out target))) return true;
+        if (TryComposite(source, out target) ||
+            UiTextLookup.TryTranslate(_translations, source, out target, depth, UnlockName)) return true;
+        // Never resolve an unknown unlock slot via a different master field.
+        if (source.EndsWith(" の閲覧が必要", StringComparison.Ordinal) ||
+            source.EndsWith("個で解放", StringComparison.Ordinal)) return false;
+        if (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(source, out target)) return true;
         string core = source.Trim();
         if (core.Length != source.Length && TryLabel(core, out var inner, depth + 1))
         {

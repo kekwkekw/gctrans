@@ -95,9 +95,17 @@ public sealed partial class MasterDataTranslator
         // Two independent formatter calls have separate slot environments.
         // Only an exact pair of complete active-skill descriptions is eligible.
         if (source.Length > 2048 || !_templates.CanStart(source, 0)) return false;
+        // Reject repeated prefixes before allocating either half of any split.
+        Span<int> cuts = stackalloc int[64];
+        int count = 0;
         for (int cut = 2; cut + 1 < source.Length; cut++)
         {
             if (!_templates.CanStart(source, cut)) continue;
+            if (count == cuts.Length) return false;
+            cuts[count++] = cut;
+        }
+        foreach (int cut in cuts[..count])
+        {
             if (!Part(source[cut..], out var second) || !Part(source[..cut], out var first)) continue;
             string combined = first + second;
             if (result != null && result != combined) { result = null; return false; }

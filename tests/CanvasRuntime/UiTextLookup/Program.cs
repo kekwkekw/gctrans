@@ -26,6 +26,12 @@ var cases=new Dictionary<string,string> {
  ["1箱目"]="1번째 박스",["ボックス：1箱目"]="박스: 1번째",
  ["1回 創作完了"]="1회 창작 완료",["3回創作完了"]="3회 창작 완료",
  ["1回  創作完了"]="1회 창작 완료",
+ ["★5美術品創作確率100%"]="★5 미술품 창작 확률 100%",
+ ["美術品創作確率50%"]="미술품 창작 확률 50%",
+ ["★4イマージュ創作確率50%"]="★4 이마쥬 창작 확률 50%",
+ ["イマージュ創作確率100%"]="이마쥬 창작 확률 100%",
+ ["★5創作確率50%"]="★5 창작 확률 50%",
+ ["創作時間100%減"]="창작 시간 100% 감소",
  ["<color=#99928a>好物：</color>イヴェール地区"]="<color=#99928a>선호 선물:</color>이베르 지구",
  ["回開封"]="회 개봉", ["クエスト"]="퀘스트",
  ["1回開封"]="1회 개봉",["10回開封"]="10회 개봉",["あと7日"]="7일 남음",
@@ -68,6 +74,23 @@ var cases=new Dictionary<string,string> {
  ["<color=#F64873>シーズン28</color>を開始しました！\nフロアの最奥へ挑戦しよう"]="<color=#F64873>시즌 28</color>이 시작되었습니다!\n층의 가장 깊은 곳에 도전해 보세요",
 };
 foreach(var c in cases)if(!UiTextLookup.TryTranslate(ui,c.Key,out var ko)||ko!=c.Value)throw new Exception("Lookup mismatch: "+c.Key+" -> "+ko);
+string UnlockName(string name, bool episode) => (name, episode) switch {
+    ("狙われたデスクランプ", true) => "노려진 데스크 램프",
+    ("天ぷら", false) => "덴푸라",
+    _ => null
+};
+foreach (var (jp, expected) in new[] {
+    ("狙われたデスクランプ の閲覧が必要", "노려진 데스크 램프 열람 필요"),
+    ("天ぷら 22個で解放", "덴푸라 22개로 해제") })
+    if (!UiTextLookup.TryTranslate(ui, jp, out var ko, unlockName: UnlockName) || ko != expected)
+        throw new Exception("Unlock mismatch: " + jp);
+foreach (string jp in new[] { "天ぷら の閲覧が必要", "狙われたデスクランプ 22個で解放",
+    "不明 の閲覧が必要", "不明 1個で解放", "天ぷら 100000個で解放", "天ぷら 22個で解放する",
+    "★10創作確率50%", "★0創作確率50%", "★5美術品創作確率101%", "創作時間999999%減",
+    "★5イマージュ創作確率-1%", "創作時間50.5%減", "美術品創作確率５０%", "創作確率50%",
+    "説明★4創作確率50%", "イマージュ創作確率50%増", "創作時間50%減\n", "★5 創作確率50%" })
+    if (UiTextLookup.TryTranslate(ui, jp, out _, unlockName: UnlockName))
+        throw new Exception("Unexpected unlock or tool translation: " + jp);
 var shopCases = new Dictionary<string,string> {
  ["開封期限：2026/11/08 12:59 まで"]="개봉 기한 2026/11/08 12:59까지",
  ["使用期限：2026/12/12 23:59まで"]="사용 기한 2026/12/12 23:59까지",

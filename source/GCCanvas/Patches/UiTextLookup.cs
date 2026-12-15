@@ -386,8 +386,19 @@ internal static class UiTextLookup
         }
         return false;
     }
-    private static readonly Regex ItemUnlock = new Regex(@"^([^<>\r\n]{1,80}) ([0-9]{1,5})個で解放$");
-    private static readonly Regex EpisodeUnlock = new Regex(@"^([^<>\r\n]{1,120}) の閲覧が必要$");
+    private static readonly Regex ItemUnlock = new(@"\A([^<>\r\n]{1,80}) ([0-9]{1,5})個で解放\z");
+    private static readonly Regex EpisodeUnlock = new(@"\A([^<>\r\n]{1,120}) の閲覧が必要\z");
+
+    // AtelierItemSelectPopup formats whole percentages from the support item's value.
+    private const string Percent = @"(100|[1-9]?[0-9])%";
+    private static readonly (Regex Pattern, string Target)[] AtelierTools = {
+        (new(@"\A★([1-5])美術品創作確率" + Percent + @"\z"), "★$1 미술품 창작 확률 $2%"),
+        (new(@"\A美術品創作確率" + Percent + @"\z"), "미술품 창작 확률 $1%"),
+        (new(@"\A★([1-5])イマージュ創作確率" + Percent + @"\z"), "★$1 이마쥬 창작 확률 $2%"),
+        (new(@"\Aイマージュ創作確率" + Percent + @"\z"), "이마쥬 창작 확률 $1%"),
+        (new(@"\A★([1-5])創作確率" + Percent + @"\z"), "★$1 창작 확률 $2%"),
+        (new(@"\A創作時間" + Percent + @"減\z"), "창작 시간 $1% 감소"),
+    };
     // The deck-copy producer inserts a user-owned team name in one color tag.
     // Preserve that entire span verbatim; never look up or translate the name.
     private static readonly Regex DeckCopy = new Regex(@"\A編成の内容を(<color=#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?>[^<>\r\n]{1,120}</color>)に上書きします\z");
@@ -431,8 +442,7 @@ internal static class UiTextLookup
         new Regex(@"\A(?<label>残りCT)(?<suffix>\r?\n[0-9]{1,10})\z"),
     };
 
-    // Native supplies an already translated item/title followed by a static JP
-    // suffix. Only these two complete labels are supported; leave JP names alone.
+    // An already translated slot needs no master lookup.
     private static bool IsKoreanLabel(string text)
     {
         bool hangul = false;
@@ -482,12 +492,24 @@ internal static class UiTextLookup
         return i >= 0 && text.IndexOf(token, i + token.Length, StringComparison.Ordinal) < 0;
     }
 
-    public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated, int depth = 0)
+    public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated,
+        int depth = 0, Func<string, bool, string> unlockName = null)
     {
         translated = null;
         if (string.IsNullOrEmpty(original)) return false;
         if (dictionary.TryGetValue(original, out translated)) return true;
         if (original.Length > 200 || depth >= 8) return false;
+
+        if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))
+        {
+            foreach (var rule in AtelierTools)
+            {
+                Match tool = rule.Pattern.Match(original);
+                if (!tool.Success) continue;
+                translated = tool.Result(rule.Target);
+                return true;
+            }
+        }
 
         Match support = SupportCount.Match(original);
         if (support.Success && int.Parse(support.Groups["count"].Value) <= int.Parse(support.Groups["total"].Value)
@@ -584,16 +606,17 @@ internal static class UiTextLookup
             translated = deckFormat.Replace("{0}", deck.Groups[1].Value);
             return true;
         }
-        Match item = ItemUnlock.Match(original);
-        if (item.Success && IsKoreanLabel(item.Groups[1].Value) && dictionary.TryGetValue("{0} {1}個で解放", out string itemFormat))
+        bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
+        if (episode || original.EndsWith("個で解放", StringComparison.Ordinal))
         {
-            translated = itemFormat.Replace("{0}", item.Groups[1].Value).Replace("{1}", item.Groups[2].Value);
-            return true;
-        }
-        Match episode = EpisodeUnlock.Match(original);
-        if (episode.Success && IsKoreanLabel(episode.Groups[1].Value) && dictionary.TryGetValue("{0} の閲覧が必要", out string episodeFormat))
-        {
-            translated = episodeFormat.Replace("{0}", episode.Groups[1].Value);
+            Match unlock = (episode ? EpisodeUnlock : ItemUnlock).Match(original);
+            string key = episode ? "{0} の閲覧が必要" : "{0} {1}個で解放";
+            if (!unlock.Success || !dictionary.TryGetValue(key, out var format)) return false;
+            string name = unlock.Groups[1].Value;
+            if (!IsKoreanLabel(name)) name = unlockName?.Invoke(name, episode);
+            if (string.IsNullOrEmpty(name)) return false;
+            if (!episode) format = format.Replace("{1}", unlock.Groups[2].Value);
+            translated = format.Replace("{0}", name);
             return true;
         }
         Match date = DateUntil.Match(original);

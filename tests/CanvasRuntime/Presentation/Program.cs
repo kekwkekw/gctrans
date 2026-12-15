@@ -67,12 +67,44 @@ foreach(var (jp,expected) in new[]{
 foreach(string negative in new[]{"星の未登録","星の光。","威力175%/招来「未登録」","威力175%/対象に-減少"})
     Check(!pairs.TryForwardLookup(negative,out _),"Partial composition "+negative);
 Check(!new MasterDataTranslator(pairData,["mQuestObjects"]).TryForwardLookup("星の光",out _),"Disabled field pair");
+// The first cut is valid in both strings. Reject the entire join only above 64 cuts.
+string Prefixes(int count) => string.Concat(Enumerable.Repeat("範囲", count));
+var bounded = new MasterDataTranslator(new() {
+    ["mActiveSkills"] = new() { ["ml_description[]"] = new() {
+        ["威力"] = "위력", [Prefixes(64)] = "범위64", [Prefixes(65)] = "범위65"
+    } }
+}, ["*"]);
+Check(bounded.TryForwardLookup("威力"+Prefixes(64),out ko) && ko=="위력범위64","64 Ultimate candidates");
+Check(!bounded.TryForwardLookup("威力"+Prefixes(65),out ko) && ko==null,"65 Ultimate candidates");
 Console.WriteLine("PASS: field boundaries, cold title and description, scoped slots, disabled and ambiguous joins.");
 var fullPath="translations/ko/master.json";
 var json=File.ReadAllText(fullPath);
 var data=JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,string>>>>(json);
 var before=JsonSerializer.Serialize(data);
 var approved=Plugin.Trans.Source=new MasterDataTranslator(data,new[]{"*"});
+string repeated = Prefixes(1000);
+Check(!approved.TryForwardLookup(repeated,out ko) && ko==null,"Repeated active prefix");
+long allocated = GC.GetAllocatedBytesForCurrentThread();
+Check(!approved.TryForwardLookup(repeated,out ko) && ko==null,"Repeated active prefix after warm-up");
+Check(GC.GetAllocatedBytesForCurrentThread()-allocated < 4096,"Repeated prefix allocated split strings");
+foreach (var (jp, target) in data["mGachaNotes"]["note"])
+{
+    string shown = jp.Replace("<br>\n", "\n"), expected = target.Replace("<br>\n", "\n");
+    Check(approved.TryField("mGachaNotes","note",shown,out ko) && ko==expected,"Native notice field");
+    Check(approved.TryForwardLookup(shown,out ko) && ko==expected,"Native notice display");
+    Check(approved.TryForwardLookup(jp,out ko) && ko==target,"Original notice after F2");
+}
+var notices = new MasterDataTranslator(new() {
+    ["mGachaNotes"] = new() { ["note"] = new() {
+        ["甲<br>\r\n乙<br>丙"] = "갑<br>\r\n을<br>병",
+        ["衝突<br>\n例"] = "충돌\n예", ["衝突\n例"] = "다른 값"
+    } },
+    ["mItems"] = new() { ["note"] = new() { ["別<br>\n例"] = "별도<br>\n예" } }
+}, ["*"]);
+Check(notices.TryForwardLookup("甲\r\n乙<br>丙",out ko) && ko=="갑\r\n을<br>병","Only remove br before LF");
+Check(!notices.TryForwardLookup("甲\n乙丙",out _) && !notices.TryForwardLookup("別\n例",out _),"Notice scope");
+Check(!notices.TryField("mGachaNotes","note","衝突\n例",out _) && !notices.TryForwardLookup("衝突\n例",out _),
+    "Conflicting notice aliases must stay ambiguous");
 int entries=0;
 foreach(var (table,fields) in data)
 foreach(var (raw,rows) in fields)
