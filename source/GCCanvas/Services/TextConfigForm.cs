@@ -67,9 +67,10 @@ internal sealed class TextConfigForm
     internal static TextConfigForm Bind(string template, string source)
     {
         if (string.IsNullOrEmpty(template) || template.Length > 1024 ||
-            string.IsNullOrEmpty(source) || source.Length > 4096 || source == template ||
+            string.IsNullOrEmpty(source) || source.Length > 4096 ||
             source.Contains('{') || source.Contains('}')) return null;
 
+        if (template == source) return new TextConfigForm(template, source, new(), new());
         if (!Split(template, out var literals, out var tokens) ||
             !literals.Any(x => x.Any(c => c is >= 'ぁ' and <= 'ヿ' or >= '一' and <= '鿿')) ||
             !source.StartsWith(literals[0], StringComparison.Ordinal) ||
@@ -109,8 +110,14 @@ internal sealed class TextConfigForm
     internal bool TryRender(string target, out string result, Func<string,string,string> slot = null)
     {
         result = null;
-        if (string.IsNullOrEmpty(target) || target.Length > 2048 || target == Template ||
-            !Split(target, out var literals, out var tokens) || tokens.Count != _tokens.Count) return false;
+        if (string.IsNullOrEmpty(target) || target.Length > 2048 || target == Template) return false;
+        if (_tokens.Count == 0)
+        {
+            if (target.Contains('{') || target.Contains('}')) return false;
+            result = target;
+            return true;
+        }
+        if (!Split(target, out var literals, out var tokens) || tokens.Count != _tokens.Count) return false;
         // Compare the complete multiset including duplicates before invoking any renderer.
         var pending = new List<string>(_tokens);
         foreach (var token in tokens)

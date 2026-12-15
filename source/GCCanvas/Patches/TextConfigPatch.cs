@@ -45,6 +45,16 @@ internal static class TextConfigPatch
             token == "{0}" && Plugin.Trans != null && Plugin.Trans.TryField("mItems", "ml_name", value, out var ko)
                 ? ko : value;
 
+        // Utility time formats can take a native "remaining" prefix as a slot.
+        // Translate the entire countdown so Korean can reorder that prefix.
+        // Never reinterpret free-form arguments from unrelated templates.
+        if (form.Template is ("{1}{0}日" or "{1}{0}時間" or "{1}{0:0;0;1}分" or
+                "{0}{1:0;0;1}秒" or "{0}{1}時間{2}分" or "{0}{1}分{2}秒") &&
+            (form.Source.StartsWith("あと", StringComparison.Ordinal) ||
+             form.Source.StartsWith("残り", StringComparison.Ordinal)) &&
+            UiPatch.TryTranslate(form.Source, out var remaining))
+            return remaining;
+
         form.TryRender(target, out var translated, key switch
         {
             "Recovery_Ap_ItemCount_MessageFormat" or "Recovery_Bp_ItemCount_MessageFormat" => ItemName,
@@ -65,10 +75,15 @@ internal static class TextConfigPatch
     {
         if (Environment.CurrentManagedThreadId != _mainThread) return;
         _next = null;
-        if (string.IsNullOrEmpty(__result) || !__result.Contains('{')) return;
+        if (string.IsNullOrEmpty(__result)) return;
         try
         {
-            _next = new Pending(Time.frameCount, __result, Lookup(__result), __0);
+            var target = Lookup(__result);
+            // A literal TextConfig can conflict with the UI or another table.
+            // Carry it only to the next exact, same-frame assignment.
+            if (!__result.Contains('{') && (target == null || target == __result ||
+                (UiPatch.TryTranslate(__result, out var ui) && ui == target))) return;
+            _next = new Pending(Time.frameCount, __result, target, __0);
             Trace(__0, "lookup");
         }
         catch (Exception ex) { Warn(ex); }

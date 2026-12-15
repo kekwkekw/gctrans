@@ -122,6 +122,18 @@ public sealed class TranslationManager : IDisposable
 
     internal void Refresh() => _requested = true;
 
+    internal bool TryName(string source, out string result)
+    {
+        result = null;
+        return _session?.Master.TryName(source, out result) == true;
+    }
+
+    internal string ResolveSkillArgument(bool activeSkill, string name) =>
+        _session?.Master.ResolveSkillArgument(activeSkill, name);
+
+    internal void RememberUltimateTitle(string main, string partner) =>
+        _session?.Master.RememberUltimateTitle(main, partner);
+
     public bool TryForwardLookupMaster(string jp, out string ko)
     {
         ko = null;

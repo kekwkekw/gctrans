@@ -164,7 +164,7 @@ internal static class NotificationService
             {
                 if (_root == null) Create();
                 Layout(true);
-                _label.text = _language.Value ? "한국어  ·  이번 실행" : "일본어  ·  이번 실행";
+                _label.text = _language.Value ? "한국어 번역 ON" : "한국어 번역 OFF";
                 _language = null;
                 _card.SetActive(true);
                 _until = Time.unscaledTime + 1.2f;

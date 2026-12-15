@@ -14,6 +14,7 @@
     <Compile Include="../../../source/GCCanvas/Services/DisplayTemplates.cs" Link="DisplayTemplates.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/UiTextLookup.cs" Link="UiTextLookup.cs" />
     <Compile Include="../../../source/GCCanvas/Services/MasterDataTranslator.cs" Link="MasterDataTranslator.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/MasterComposition.cs" Link="MasterComposition.cs" />
     <Compile Include="../../../source/GCCanvas/Services/DisplayForms.cs" Link="DisplayForms.cs" />
   </ItemGroup>
 </Project>

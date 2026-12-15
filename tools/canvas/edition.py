@@ -113,6 +113,16 @@ def canvas_data(data, index):
         ui['遊び方'] = '이용법'
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     files = {**data, 'ui.json': merged.encode()}
+    # Only replace untranslated source echoes. Future reviewed text wins.
+    master = json.loads(data['master.json'])
+    for table, fields in json.loads(Path(__file__).with_name('master-exact.ko.json').read_bytes()).items():
+        for field, entries in fields.items():
+            labels = master[table][field]
+            for key, value in entries.items():
+                need(key in labels and isinstance(value, str) and value.strip(), 'Invalid Canvas master entry')
+                if labels[key] == key:
+                    labels[key] = value
+    files['master.json'] = json.dumps(master, ensure_ascii=False, indent=2).encode() + b'\n'
     folder = ROOT / 'translations/canvas-ko'
     overlay = (folder / 'images.json').read_bytes()
     paths = validate_image_index(overlay, lambda k: (folder/k).read_bytes())
