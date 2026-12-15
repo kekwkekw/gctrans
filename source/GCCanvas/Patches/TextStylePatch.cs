@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DMM.OLG.Unity.Extensions.Novel;
+using Gc;
 using GCCanvas.Services;
 using HarmonyLib;
 using TMPro;
@@ -14,17 +15,19 @@ public static class TextStylePatch
     private sealed class TextState
     {
         public TextMeshProUGUI Text;
-        public bool IsName;
+        public SpacingState Body;
+        public bool NameCg;
         public readonly ValueOverride<Color> Color = new(DialogueMaterialStyle.SameColor);
         public DialogueMaterialStyle Style;
     }
     private sealed class SpacingState
     {
         public EventText Owner;
+        public bool Cg;
         public readonly ValueOverride<float> Spacing = new();
     }
     private static readonly Dictionary<int, TextState> Texts = new();
-    private static readonly Dictionary<long, SpacingState> Spacing = new();
+    private static readonly Dictionary<int, SpacingState> Spacing = new();
 
     private static Color Rgb(Color value) => new(value.r, value.g, value.b, 1f);
 
@@ -32,7 +35,7 @@ public static class TextStylePatch
     {
         var text = state.Text;
         if (text == null) return;
-        if (!DialogueSettings.ReadabilityEnabled) { Restore(state); return; }
+        if (!DialogueSettings.IsReadabilityEnabled(state.Body?.Cg ?? state.NameCg)) { Restore(state); return; }
         if (state.Style != null && state.Style.Material != text.fontSharedMaterial)
         {
             // The game assigned a different font/material. Release our old property overrides.
@@ -44,7 +47,7 @@ public static class TextStylePatch
         state.Style.Apply(Config.FaceDilate.Value, Config.OutlineColor, Config.OutlineWidth.Value, Config.OutlineSoftness.Value);
         // Alpha belongs to the native typewriter/fade animation. Preserve it on both paths.
         var color = text.color;
-        var styled = state.Color.Apply(Rgb(color), Rgb(state.IsName ? Config.NameTextColor : Config.MessageTextColor));
+        var styled = state.Color.Apply(Rgb(color), Rgb(state.Body == null ? Config.NameTextColor : Config.MessageTextColor));
         styled.a = color.a;
         text.color = styled;
         RefreshMesh(text);
@@ -90,38 +93,75 @@ public static class TextStylePatch
         text.SetMaterialDirty();
     }
 
-    private static void Track(TextMeshProUGUI text, bool name)
+    private static void Track(TextMeshProUGUI text, SpacingState body, bool nameCg = false)
     {
         if (text == null) return;
         int id = text.GetInstanceID();
         if (!Texts.TryGetValue(id, out var state))
             Texts[id] = state = new TextState { Text = text };
-        state.IsName = name;
+        state.Body = body;
+        state.NameCg = nameCg;
         Apply(state);
     }
 
     public static void ApplyTracked()
     {
         var expired = new List<int>();
+        // Resolve once per parser before applying the same mode to all of its glyphs and ruby.
+        foreach (var pair in Spacing)
+        {
+            if (pair.Value.Owner == null) expired.Add(pair.Key);
+            else ApplySpacing(pair.Value);
+        }
+        foreach (var id in expired) Spacing.Remove(id);
+        expired.Clear();
         foreach (var pair in Texts)
         {
-            if (pair.Value.Text == null) { Restore(pair.Value); expired.Add(pair.Key); }
+            if (pair.Value.Text == null || (pair.Value.Body != null && pair.Value.Body.Owner == null))
+            { Restore(pair.Value); expired.Add(pair.Key); }
             else Apply(pair.Value);
         }
         foreach (var id in expired) Texts.Remove(id);
-        foreach (var state in Spacing.Values) ApplySpacing(state);
+    }
+
+    private static bool IsCg(EventText owner)
+    {
+        // A pooled glyph need not be under its window. Match the actual parser,
+        // giving the current window priority when both frames share a parser.
+        var message = owner.GetComponentInParent<EventMessage>(true);
+        var parent = owner.parent;
+        if (message == null && parent != null) message = parent.GetComponentInParent<EventMessage>(true);
+        var frames = message != null ? message.parentFrames : null;
+        if (frames != null && frames.Length > 0)
+        {
+            var current = message.CurrentParentFrame;
+            if (current != null && current.Message?.eventText == owner) return current.name == "CgModeFrame";
+            foreach (var frame in frames)
+                if (frame != null && frame.Message?.eventText == owner) return frame.name == "CgModeFrame";
+        }
+        // Auxiliary parsers may only expose their display parent.
+        var container = parent != null ? parent.GetComponentInParent<EventMessageParentFrame>(true) : null;
+        if (container == null) container = owner.GetComponentInParent<EventMessageParentFrame>(true);
+        return container?.name switch
+        {
+            "CgModeFrame" => true,
+            "NormalFrame" => false,
+            _ => frames != null && frames.Length > 0 && message.CurrentParentFrame?.name == "CgModeFrame"
+        };
     }
 
     private static void ApplySpacing(SpacingState state)
     {
-        state.Owner.fontSpacing = DialogueSettings.ReadabilityEnabled
+        state.Cg = IsCg(state.Owner);
+        state.Owner.fontSpacing = DialogueSettings.IsReadabilityEnabled(state.Cg)
             ? state.Spacing.Apply(state.Owner.fontSpacing, Config.CharacterSpacing.Value)
             : state.Spacing.Restore(state.Owner.fontSpacing);
     }
 
     public static void PrepareText(EventText owner)
     {
-        long id = owner.Pointer.ToInt64();
+        if (owner == null) return;
+        int id = owner.GetInstanceID();
         if (!Spacing.TryGetValue(id, out var state))
             Spacing[id] = state = new SpacingState { Owner = owner };
         ApplySpacing(state);
@@ -148,22 +188,33 @@ public static class TextStylePatch
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(EventMessage), "SetName")]
-    public static void AfterName(EventMessage __instance) => Track(__instance.MessageName, true);
+    public static void AfterName(EventMessage __instance) =>
+        Track(__instance.MessageName, null, __instance.CurrentParentFrame?.name == "CgModeFrame");
 
     [HarmonyPostfix, HarmonyPatch(typeof(EventMessage), "ChangeParentFrameType")]
-    public static void AfterParentFrame(EventMessage __instance) => AfterName(__instance);
+    public static void AfterParentFrame(EventMessage __instance) => AfterFrame(__instance);
 
     [HarmonyPostfix, HarmonyPatch(typeof(EventMessage), "ChangeFrameType")]
-    public static void AfterFrame(EventMessage __instance) => AfterName(__instance);
+    public static void AfterFrame(EventMessage __instance)
+    {
+        AfterName(__instance);
+        ApplyTracked();
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(EventText), "SetRuby")]
-    public static void AfterLetter(GameObject go, TextMeshProUGUI text)
+    public static void AfterLetter(EventText __instance, GameObject go, TextMeshProUGUI text)
     {
-        Track(text, false);
+        int id = __instance.GetInstanceID();
+        if (!Spacing.TryGetValue(id, out var body))
+        {
+            PrepareText(__instance);
+            body = Spacing[id];
+        }
+        Track(text, body);
         // Ruby may be a separate TMP child; limit traversal to this one native glyph object.
         if (go != null)
             foreach (var child in go.GetComponentsInChildren<TextMeshProUGUI>(true))
-                Track(child, false);
+                if (child != text) Track(child, body);
     }
 
     public static void Clear()
@@ -171,7 +222,7 @@ public static class TextStylePatch
         foreach (var state in Texts.Values) Restore(state);
         Texts.Clear();
         foreach (var state in Spacing.Values)
-            state.Owner.fontSpacing = state.Spacing.Restore(state.Owner.fontSpacing);
+            if (state.Owner != null) state.Owner.fontSpacing = state.Spacing.Restore(state.Owner.fontSpacing);
         Spacing.Clear();
     }
 }

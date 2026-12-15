@@ -18,6 +18,7 @@ internal static class NotificationService
     private static bool _hidden, _failed;
     private static bool? _language;
     private static bool _showingLanguage;
+    private static LanguageToastMotion _motion = new();
     private static Image _key;
     private static Sprite _frame, _keycap;
     private static float _nextSkinLookup;
@@ -132,7 +133,7 @@ internal static class NotificationService
     {
         var box = _background.rectTransform;
         box.anchorMin = box.anchorMax = box.pivot = compact ? new Vector2(.5f, 1) : new Vector2(1, 0);
-        box.anchoredPosition = compact ? new Vector2(0, -16) : new Vector2(-20, 22);
+        box.anchoredPosition = compact ? new Vector2(0, _motion.Y) : new Vector2(-20, 22);
         box.sizeDelta = compact ? new Vector2(292, 66) : new Vector2(456, 96);
         _label.rectTransform.offsetMin = compact ? new Vector2(88, 3) : new Vector2(20, 10);
         _label.rectTransform.offsetMax = compact ? new Vector2(-27, -5) : new Vector2(-20, -10);
@@ -160,17 +161,30 @@ internal static class NotificationService
         try
         {
             // Coalesce rapid toggles without interrupting a pending error.
-            if (_language.HasValue && (_showingLanguage || Time.unscaledTime >= _until))
+            float now = Time.unscaledTime;
+            if (_language.HasValue && (_showingLanguage || now >= _until))
             {
                 if (_root == null) Create();
-                Layout(true);
+                bool starting = !_showingLanguage;
+                if (starting) Layout(true);
                 _label.text = _language.Value ? "한국어 번역 ON" : "한국어 번역 OFF";
                 _language = null;
-                _card.SetActive(true);
-                _until = Time.unscaledTime + 1.2f;
-                return;
+                _motion.Show(now);
+                if (!_card.activeSelf) _card.SetActive(true);
+                if (starting) return;
             }
-            if (Time.unscaledTime < _until)
+            if (_showingLanguage)
+            {
+                _showingLanguage = _motion.Tick(now, Time.unscaledDeltaTime);
+                _background.rectTransform.anchoredPosition = new Vector2(0, _motion.Y);
+                if (_showingLanguage)
+                {
+                    if (!_card.activeSelf) _card.SetActive(true);
+                    return;
+                }
+                _card.SetActive(false);
+            }
+            if (now < _until)
             {
                 if (_card != null && !_card.activeSelf) _card.SetActive(true);
                 return;
@@ -205,6 +219,7 @@ internal static class NotificationService
         _background = _key = null;
         _language = null;
         _showingLanguage = false;
+        _motion = new();
         _failed = _hidden = false;
         _until = 0;
         Pending.Clear();

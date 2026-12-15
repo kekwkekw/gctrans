@@ -1899,6 +1899,24 @@
       "file": "images/c1db8875cac6e57d150ee70145b81eec9ecc6632434e0385962a87af0cf02510.png",
       "sha256": "c1db8875cac6e57d150ee70145b81eec9ecc6632434e0385962a87af0cf02510",
       "bytes": 77277
+    },
+    {
+      "name": "HeaderSerialCode",
+      "kind": "texture",
+      "width": 880,
+      "height": 164,
+      "file": "images/495b02d924df3147f7ac1f5e88eb600560ba5e85f4b4fb702fc5742303bb50a6.png",
+      "sha256": "495b02d924df3147f7ac1f5e88eb600560ba5e85f4b4fb702fc5742303bb50a6",
+      "bytes": 193813
+    },
+    {
+      "name": "HeaderSerialCode",
+      "kind": "sprite",
+      "width": 880,
+      "height": 164,
+      "file": "images/495b02d924df3147f7ac1f5e88eb600560ba5e85f4b4fb702fc5742303bb50a6.png",
+      "sha256": "495b02d924df3147f7ac1f5e88eb600560ba5e85f4b4fb702fc5742303bb50a6",
+      "bytes": 193813
     }
   ],
   "prefetch": []

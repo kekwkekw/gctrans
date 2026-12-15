@@ -2,6 +2,8 @@ using System;
 
 namespace GCCanvas.Services;
 
+public enum ReadabilityMode { Auto, On, Off }
+
 // Pure value state: preview never mutates the persisted configuration.
 public sealed class DialogueEditSession
 {
@@ -11,8 +13,8 @@ public sealed class DialogueEditSession
     public float Cg { get; private set; }
     public float SavedNormal { get; private set; }
     public float SavedCg { get; private set; }
-    public bool Readability { get; private set; }
-    public bool SavedReadability { get; private set; }
+    public ReadabilityMode Readability { get; private set; }
+    public ReadabilityMode SavedReadability { get; private set; }
     public int FrameRate { get; private set; }
     public int SavedFrameRate { get; private set; }
     public bool TranslationEnabled { get; private set; }
@@ -31,7 +33,7 @@ public sealed class DialogueEditSession
     public DialogueEditSession(
         float normal,
         float cg,
-        bool readability,
+        ReadabilityMode readability,
         int frameRate = 60,
         bool translationEnabled = true,
         bool toggleHotkeyEnabled = true)
@@ -45,7 +47,12 @@ public sealed class DialogueEditSession
         if (cg) Cg = Normalize(value); else Normal = Normalize(value);
     }
 
-    public void SetReadability(bool enabled) => Readability = enabled;
+    public void CycleReadability() => Readability = Readability switch
+    {
+        ReadabilityMode.Auto => ReadabilityMode.On,
+        ReadabilityMode.On => ReadabilityMode.Off,
+        _ => ReadabilityMode.Auto
+    };
     public void SetTranslationEnabled(bool enabled) => TranslationEnabled = enabled;
     public void SetToggleHotkeyEnabled(bool enabled) => ToggleHotkeyEnabled = enabled;
 
@@ -59,7 +66,7 @@ public sealed class DialogueEditSession
     public void Reload(
         float normal,
         float cg,
-        bool readability,
+        ReadabilityMode readability,
         int frameRate = 60,
         bool translationEnabled = true,
         bool toggleHotkeyEnabled = true)

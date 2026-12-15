@@ -4,6 +4,12 @@
     <GameDependencyRoot Condition="'$(GameDependencyRoot)' == ''">$(GC_GAME_DEPENDENCY_ROOT)</GameDependencyRoot>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../DialogueRenderingTests/Adapters.cs" Link="RenderingAdapters.cs" />
+    <Compile Include="../../../source/GCCanvas/Core/Config.cs" Link="Config.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/TextStylePatch.cs" Link="TextStylePatch.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/DialogueMaterialStyle.cs" Link="DialogueMaterialStyle.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/ValueOverride.cs" Link="ValueOverride.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/LanguageToastMotion.cs" Link="LanguageToastMotion.cs" />
     <Compile Include="../../../source/GCCanvas/Core/DialogueSettingsUpdater.cs" Link="DialogueSettingsUpdater.cs" />
     <Reference Include="BepInEx.Core"><HintPath>$(GameDependencyRoot)/BepInEx/core/BepInEx.Core.dll</HintPath></Reference>
     <Compile Include="../../../source/GCCanvas/Services/DialogueSettings.cs" Link="DialogueSettings.cs" />

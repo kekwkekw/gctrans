@@ -86,6 +86,52 @@ UiPatch.Clear();
 Console.WriteLine("PASS: late publication, TMP buffer, wrapped skill, native settings, legacy Text, 12 language switches, recycled KO and Unicode");
 
 {
+    TMPro.TMP_Text Mission(string name, string parent, float x = -10) => new()
+    {
+        transform = new Transform { name = name, parent = new Transform { name = parent } },
+        rectTransform = new RectTransform { anchoredPosition = (x, 8) }
+    };
+    var normal = Mission("Text", "BtMission");
+    var otherNormal = Mission("Text", "BtMission", -12);
+    var panel = Mission("Text", "BtMission");
+    var progress = Mission("Progress", "BtMission");
+    var bar = Mission("Text", "ProgressBar");
+    var reused = Mission("Text", "BtMission");
+    TranslationState.IsEnabled = true;
+    normal.Set("ミッション");
+    if (normal.rectTransform.anchoredPosition != (-10, 8)) throw new Exception("Untranslated mission moved");
+    UiPatch.Publish(new() { ["ミッション"] = "미션", ["AP 1040 消費"] = "AP 1040 소모" });
+    normal.Set("ミッション");
+    otherNormal.Set("ミッション");
+    panel.Set("<color=red>ミッション</color>");
+    progress.Set("ミッション");
+    bar.Set("ミッション");
+    reused.Set("AP 1040 消費");
+    Equal(normal.Visible, "미션");
+    Equal(reused.Visible, "AP 1040 소모");
+    if (normal.rectTransform.anchoredPosition != (0, 8) || otherNormal.rectTransform.anchoredPosition != (0, 8)
+        || panel.rectTransform.anchoredPosition != (0, 8) || progress.rectTransform.anchoredPosition != (-10, 8)
+        || bar.rectTransform.anchoredPosition != (-10, 8) || reused.rectTransform.anchoredPosition != (-10, 8))
+        throw new Exception("Mission alignment leaked outside translated BtMission/Text");
+    normal.rectTransform.anchoredPosition = (0, 17);
+    UiPatch.RefreshActiveTexts();
+    TranslationState.IsEnabled = false;
+    UiPatch.RefreshActiveTexts();
+    Equal(normal.Visible, "ミッション");
+    if (normal.rectTransform.anchoredPosition != (-10, 17) || otherNormal.rectTransform.anchoredPosition != (-12, 8))
+        throw new Exception("F2 failed to restore per-instance X with latest Y");
+    TranslationState.IsEnabled = true;
+    UiPatch.RefreshActiveTexts();
+    UiPatch.ForgetTmp(otherNormal.GetInstanceID());
+    if (otherNormal.rectTransform.anchoredPosition != (-12, 8)) throw new Exception("Forget failed to restore X");
+    normal.Set("AP 1040 消費");
+    if (normal.rectTransform.anchoredPosition != (-10, 17)) throw new Exception("Recycled mission retained adjustment");
+    UiPatch.Clear();
+    if (panel.rectTransform.anchoredPosition != (-10, 8)) throw new Exception("Clear failed to restore panel X");
+    Console.WriteLine("PASS: translated mission labels, progress isolation, F2, reuse, ForgetTmp and Clear");
+}
+
+{
 // Drive the actual TextConfig and UI patches with the published field, not a
 // reconstructed UI dictionary. Japanese backing buffers must survive toggles.
 var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,string>>>>(
@@ -803,7 +849,7 @@ namespace UnityEngine
     // CPU scene-tree adapter. The production policy above is compiled unchanged;
     // Native smoke checks the game's actual component ancestry separately.
     public class Transform { public string name = ""; public Transform parent; }
-    public class RectTransform { public (float width, float height) rect; }
+    public class RectTransform { public (float width, float height) rect; public (float x, float y) anchoredPosition; }
     public class Component
     {
         public int GetInstanceID()=>GetHashCode();

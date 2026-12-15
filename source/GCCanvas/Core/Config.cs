@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BepInEx.Configuration;
 using BepInEx.Core.Logging.Interpolation;
 using BepInEx.Logging;
@@ -35,6 +36,7 @@ public static class Config
     public static ConfigEntry<float> CgModeAlpha;
 
     public static ConfigEntry<bool> ModifyText;
+    public static ConfigEntry<bool> AutoReadability;
 
     public static ConfigEntry<string> NameTextColorHex;
 
@@ -70,6 +72,7 @@ public static class Config
 
     private static void BindAllEntries()
     {
+        bool existingConfig = File.Exists(Plugin.ConfigFile.ConfigFilePath);
         FrameRate = Plugin.ConfigFile.Bind<int>("General", "FrameRate", 60, "프레임 제한. 게임 옵션에서 30/60/120/240 FPS를 선택하고 저장할 수 있습니다. 0 이하는 게임 기본값을 따르는 고급 설정입니다.");
         CustomTranslationPath = Plugin.ConfigFile.Bind<string>("Translation", "CustomPath", "", "고급 사용자 번역 폴더의 절대 경로. 비워 두면 BepInEx/plugins/GCCanvas/data를 사용합니다.");
         Translation = Plugin.ConfigFile.Bind<bool>("Translation", "Enabled", true, "대사·Master·UI·이미지 번역 기본 활성화 설정. 게임 옵션에서 변경하고 저장할 수 있습니다.");
@@ -96,6 +99,9 @@ public static class Config
         NormalAlpha = Plugin.ConfigFile.Bind<float>("Message.Window", "NormalAlpha", 0f, "일반 대화창과 화자명 배경 불투명도. 0=투명, 1=불투명. 게임 옵션에서 미리보기 후 저장할 수 있습니다.");
         CgModeAlpha = Plugin.ConfigFile.Bind<float>("Message.Window", "CgModeAlpha", 0f, "CG 대화창 배경 불투명도. 0=투명, 1=불투명. 게임 옵션에서 미리보기 후 저장할 수 있습니다.");
         ModifyText = Plugin.ConfigFile.Bind<bool>("Message.Text", "Modified", true, "대화 글자 가독성 보정. 게임 옵션에서 미리보기 후 설정 저장을 눌러 적용합니다.");
+        // Bind uses the default only for a missing key. Preserve a legacy manual OFF.
+        AutoReadability = Plugin.ConfigFile.Bind<bool>("Message.Text", "AutoReadability", !existingConfig || ModifyText.Value,
+            "일반·CG 대화창 불투명도가 각각 75% 이하일 때 자동으로 가독성을 보정합니다. 끄면 Modified 설정을 따릅니다.");
         NameTextColorHex = Plugin.ConfigFile.Bind<string>("Message.Text", "NameColor", "FFFFFFFF", "화자명 보정 색상. RGB만 적용하고 글자 표시/페이드의 알파는 게임이 제어합니다.");
         MessageTextColorHex = Plugin.ConfigFile.Bind<string>("Message.Text", "MessageColor", "FFFFFFFF", "본문·루비 보정 색상. RGB만 적용하고 글자 표시/페이드의 알파는 게임이 제어합니다.");
         FaceDilate = Plugin.ConfigFile.Bind<float>("Message.Text", "FaceDilate", 0.3f, "고급 글자 굵기 보정. 설정 범위 -1~1.");
@@ -110,7 +116,9 @@ public static class Config
         Plugin.ConfigFile.SettingChanged += delegate (object _, SettingChangedEventArgs e)
         {
             ConfigEntryBase changedSetting = e.ChangedSetting;
-            if (Services.DialogueSettings.Committing && (changedSetting == NormalAlpha || changedSetting == CgModeAlpha || changedSetting == ModifyText || changedSetting == FrameRate || changedSetting == Translation || changedSetting == ToggleHotkeyEnabled)) return;
+            if (Services.DialogueSettings.Committing && (changedSetting == NormalAlpha || changedSetting == CgModeAlpha
+                || changedSetting == ModifyText || changedSetting == AutoReadability || changedSetting == FrameRate
+                || changedSetting == Translation || changedSetting == ToggleHotkeyEnabled)) return;
             Plugin.Log.LogInfo($"Changed [{changedSetting.Definition.Section}] {changedSetting.Definition.Key}");
             NotificationService.Info("설정 변경", changedSetting.Definition.Key);
         };
