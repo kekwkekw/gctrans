@@ -13,6 +13,7 @@
     <Compile Include="../../source/GCCanvas/Services/ImageCache.cs" />
     <Compile Include="../../source/GCCanvas/Services/ImagePayloadStore.cs" />
     <Compile Include="../../source/GCCanvas/Services/MasterDataTranslator.cs" />
+    <Compile Include="../../source/GCCanvas/Services/MasterComposition.cs" />
     <Compile Include="../../source/GCCanvas/Services/DisplayTemplates.cs" />
     <Compile Include="../../source/GCCanvas/Services/TranslationManager.cs" />
     <Compile Include="../../source/GCCanvas/Services/TranslationSession.cs" />

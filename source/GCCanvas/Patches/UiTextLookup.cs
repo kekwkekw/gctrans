@@ -42,7 +42,7 @@ internal static class UiTextLookup
     private static readonly Regex ShopBracketPeriod = new(@"\A【期間\s*[:：]\s*(?<date>[^\]】\r\n]{4,40})まで】\z");
     private static readonly Regex ShopLabeledDeadline = new(@"\A(?<label>使用期限|受取期間|受け取り期間|開封期限|開催期間|購入期限|販売期間)\s*[:：]?\s*(?<date>[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}(?: [0-9]{2}:[0-9]{2})?(?:\s*[~～\-]\s*[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}(?: [0-9]{2}:[0-9]{2})?)?)(?<until>\s*まで)?\z");
     private static readonly Regex ShopLabeledRemaining = new(@"\A(?<label>受取期間|受け取り期間|購入期限|販売終了まで|終了まで)\s*残り\s*(?<n1>[0-9]{1,4})(?<u1>日|時間|分|秒)(?:(?<n2>[0-9]{1,2})(?<u2>時間|分|秒))?\z");
-    private static readonly Regex ShopRemainingTime = new(@"\A残り\s*(?<n1>[0-9]{1,4})(?<u1>日|時間|分|秒)(?:(?<n2>[0-9]{1,2})(?<u2>時間|分|秒))?\z");
+    private static readonly Regex RemainingTime = new(@"\A(?:残り\s*|あと[ \u3000]*)(?<n1>[0-9]{1,4})(?<u1>日|時間|分|秒)(?:(?<n2>[0-9]{1,2})(?<u2>時間|分|秒))?\z");
     private static readonly Regex ShopUpdateAt = new(@"\A(?<date>[0-9]{2,4}/[0-9]{1,2}/[0-9]{1,2}\s+[0-9]{2}:[0-9]{2})に更新\z");
     private static readonly Regex ShopPerPeriod = new(@"\A(?<cnt>[0-9,]{1,6})/(?<unit>日|週)\z");
     private static readonly Regex ShopDailyCount = new(@"\A毎日(?<cnt>[0-9,]{1,6})回\z");
@@ -54,11 +54,88 @@ internal static class UiTextLookup
     private static readonly Regex ShopDupUpTo = new(@"\A\(重複(?<cnt>[0-9,]{1,6})(?<unit>個|体|人)まで\)\z");
     private static readonly Regex ShopFirstDiscountPrefix = new(@"\A初回割引価格\s+(?<rest>[0-9,]{1,12}\s*(?:pt|Pt|円)?)\z");
     private static readonly Regex ShopFreeTrialPrefix = new(@"\A無料トライアル\s*/\s*(?<rest>[0-9]{1,3})(?<unit>日|週間|か月)\z");
-    private static readonly Regex ShopBuyConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})を購入しますか[？?]\z");
-    private static readonly Regex ShopExchangeConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
-    private static readonly Regex ShopExchangeToConfirm = new(@"\A(?<name>[^<>\r\n]{1,120})に交換しますか[？?]\z");
-    private static readonly Regex ShopExchangedDone = new(@"\A(?<name>[^<>\r\n]{1,120})\s*[×x]\s*(?<cnt>[0-9,]{1,9})と交換しました\z");
-    private static readonly Regex ShopNeedItem = new(@"\A(?<prefix>交換に必要な|必要な)「(?<name>[^<>\r\n]{1,120})」(?<suffix>が不足しています。?|が足りません。?)?\z");
+    // Keep transaction slots intact until every required name can be resolved.
+    // A recognized sentence with an unknown slot must not fall through to
+    // a generic suffix template or line-by-line translation.
+    private const string Slot = @"[^\r\n]{1,180}";
+    private static readonly Regex Purchase = new(@"\A(?:(?<cost>" + Slot + @")で(?<nl>\r?\n))?(?<item>" + Slot + @")を購入しますか[？?]\z");
+    private static readonly Regex Exchange = new(@"\A(?:(?<cost>" + Slot + @")を(?<nl>\r?\n))?(?<item>" + Slot + @")に交換しますか[？?]\z");
+    private static readonly Regex ExchangeFor = new(@"\A(?<item>" + Slot + @")と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
+    private static readonly Regex Shortage = new(@"\A(?<exchange>交換に)?必要な「(?<cost>" + Slot + @")」(?<short>が不足しています|が足りません)?。?\z");
+    private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*[0-9]{1,12}(?:,[0-9]{3}){0,3})\z");
+    private static readonly Regex Colored = new(@"\A<(?:color=(?:[a-zA-Z]{1,16}|#[a-fA-F0-9]{3,8})|#[a-fA-F0-9]{3,8})>(?<body>[^<>]+)</color>\z", RegexOptions.IgnoreCase);
+
+    internal static bool MatchShop(string text, Func<string,bool,string> lookup, out string result)
+    {
+        result = null;
+        if (string.IsNullOrEmpty(text) || text.Length > 400) return false;
+        string Name(string slot, bool cost = false)
+        {
+            var span = Colored.Match(slot);
+            Group body = span.Groups["body"];
+            string key = span.Success ? body.Value : slot;
+            if (key.Contains('<') || key.Contains('>')) return null;
+            string label = IsKoreanLabel(key) ? key : lookup?.Invoke(key, cost);
+            if (string.IsNullOrEmpty(label)) return null;
+            return span.Success ? slot[..body.Index] + label + slot[(body.Index + body.Length)..] : label;
+        }
+
+        const string done = "と交換しました", daily = "＜毎日＞";
+        bool completed = text.EndsWith(done, StringComparison.Ordinal);
+        bool pass = text.StartsWith(daily, StringComparison.Ordinal);
+        if (completed || pass || text.Contains('×'))
+        {
+            var count = Quantity.Match(completed ? text[..^done.Length] : pass ? text[daily.Length..] : text);
+            if (count.Success)
+            {
+                string item = Name(count.Groups["item"].Value);
+                if (item != null)
+                {
+                    string amount = count.Groups["amount"].Value;
+                    if (completed) result = $"{item} {amount.TrimStart()} 교환 완료";
+                    else if (pass) result = $"＜매일＞ {item} {amount.TrimStart()}";
+                    else result = item + amount;
+                }
+                return completed || pass || result != null;
+            }
+        }
+        if (text.Contains("必要な「", StringComparison.Ordinal) && Shortage.Match(text) is { Success:true } need)
+        {
+            string cost = Name(need.Groups["cost"].Value, true);
+            if (cost == null) return true;
+            result = (need.Groups["exchange"].Success ? "교환에 필요한 " : "필요한 ") + "「" + cost + "」";
+            if (need.Groups["short"].Success)
+            {
+                string particle = TryGetHangulBatchim(cost, out var final, out _) ? (final ? "이" : "가") : "이(가)";
+                result += particle + " 부족합니다.";
+            }
+            return true;
+        }
+        if (text[^1] is not ('？' or '?')) return false;
+        bool buy = text.Contains("を購入しますか", StringComparison.Ordinal);
+        Match question = buy ? Purchase.Match(text) :
+            text.Contains("に交換しますか", StringComparison.Ordinal) ? Exchange.Match(text) :
+            text.Contains("と交換します。", StringComparison.Ordinal) ? ExchangeFor.Match(text) : Match.Empty;
+        if (!question.Success) return false;
+        string product = Name(question.Groups["item"].Value);
+        if (product == null) return true;
+        string line = question.Groups["nl"].Value;
+        string prefix = "";
+        if (question.Groups["cost"].Success)
+        {
+            string cost = Name(question.Groups["cost"].Value, true);
+            if (cost == null) return true;
+            prefix = cost + (buy ? ParticleEuroRo(cost) : ParticleEulReul(cost)) + line;
+        }
+        else if (line.Length != 0)
+        {
+            result = $"{product}{ParticleGwaWa(product)} 교환합니다.{line}진행하시겠습니까?";
+            return true;
+        }
+        result = prefix + product + (buy ? ParticleEulReul(product) + " 구매하시겠습니까?" :
+            ParticleEuroRo(product) + " 교환하시겠습니까?");
+        return true;
+    }
 
     private static string TranslateTimeUnit(string unit) => unit switch
     {
@@ -100,7 +177,7 @@ internal static class UiTextLookup
         hasBatchim = false;
         isRieul = false;
         if (string.IsNullOrEmpty(text)) return false;
-        string clean = Regex.Replace(text, @"<[^<>]*>", "").TrimEnd(' ', '\t', '」', '』', ')', ']', '”', '"', '\'');
+        string clean = Regex.Replace(text, @"<[^<>]*>", "").TrimEnd(' ', '\t', '」', '』', '）', ')', ']', '”', '"', '\'');
         if (clean.Length == 0) return false;
         char last = clean[^1];
         if (last < '\uac00' || last > '\ud7a3') return false;
@@ -245,7 +322,7 @@ internal static class UiTextLookup
             translated = $"{label} {t1}{t2} 남음";
             return true;
         }
-        if ((m = ShopRemainingTime.Match(original)).Success)
+        if ((m = RemainingTime.Match(original)).Success)
         {
             string t1 = m.Groups["n1"].Value + TranslateTimeUnit(m.Groups["u1"].Value);
             string t2 = m.Groups["n2"].Success ? " " + m.Groups["n2"].Value + TranslateTimeUnit(m.Groups["u2"].Value) : "";
@@ -307,41 +384,21 @@ internal static class UiTextLookup
             translated = $"무료 체험 / {m.Groups["rest"].Value}{TranslateTimeUnit(m.Groups["unit"].Value)}";
             return true;
         }
-        if ((m = ShopBuyConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
-        {
-            string name = m.Groups["name"].Value;
-            translated = $"{name}{ParticleEulReul(name)} 구매하시겠습니까?";
-            return true;
-        }
-        if ((m = ShopExchangeConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
-        {
-            string name = m.Groups["name"].Value;
-            translated = $"{name}{ParticleGwaWa(name)} 교환합니다.{m.Groups["nl"].Value}진행하시겠습니까?";
-            return true;
-        }
-        if ((m = ShopExchangeToConfirm.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
-        {
-            string name = m.Groups["name"].Value;
-            translated = $"{name}{ParticleEuroRo(name)} 교환하시겠습니까?";
-            return true;
-        }
-        if ((m = ShopExchangedDone.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
-        {
-            string name = m.Groups["name"].Value;
-            translated = $"{name} ×{m.Groups["cnt"].Value}과(와) 교환했습니다";
-            return true;
-        }
-        if ((m = ShopNeedItem.Match(original)).Success && IsKoreanLabel(m.Groups["name"].Value))
-        {
-            string prefix = m.Groups["prefix"].Value == "交換に必要な" ? "교환에 필요한" : "필요한";
-            string suffix = m.Groups["suffix"].Success ? "이(가) 부족합니다." : "";
-            translated = $"{prefix} 「{m.Groups["name"].Value}」{suffix}";
-            return true;
-        }
         return false;
     }
-    private static readonly Regex ItemUnlock = new Regex(@"^([^<>\r\n]{1,80}) ([0-9]{1,5})個で解放$");
-    private static readonly Regex EpisodeUnlock = new Regex(@"^([^<>\r\n]{1,120}) の閲覧が必要$");
+    private static readonly Regex ItemUnlock = new(@"\A([^<>\r\n]{1,80}) ([0-9]{1,5})個で解放\z");
+    private static readonly Regex EpisodeUnlock = new(@"\A([^<>\r\n]{1,120}) の閲覧が必要\z");
+
+    // AtelierItemSelectPopup formats whole percentages from the support item's value.
+    private const string Percent = @"(100|[1-9]?[0-9])%";
+    private static readonly (Regex Pattern, string Target)[] AtelierTools = {
+        (new(@"\A★([1-5])美術品創作確率" + Percent + @"\z"), "★$1 미술품 창작 확률 $2%"),
+        (new(@"\A美術品創作確率" + Percent + @"\z"), "미술품 창작 확률 $1%"),
+        (new(@"\A★([1-5])イマージュ創作確率" + Percent + @"\z"), "★$1 이마쥬 창작 확률 $2%"),
+        (new(@"\Aイマージュ創作確率" + Percent + @"\z"), "이마쥬 창작 확률 $1%"),
+        (new(@"\A★([1-5])創作確率" + Percent + @"\z"), "★$1 창작 확률 $2%"),
+        (new(@"\A創作時間" + Percent + @"減\z"), "창작 시간 $1% 감소"),
+    };
     // The deck-copy producer inserts a user-owned team name in one color tag.
     // Preserve that entire span verbatim; never look up or translate the name.
     private static readonly Regex DeckCopy = new Regex(@"\A編成の内容を(<color=#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?>[^<>\r\n]{1,120}</color>)に上書きします\z");
@@ -351,6 +408,7 @@ internal static class UiTextLookup
     private static readonly Regex ScoreMultiplier = new(@"\Aスコア倍率×(?<value>[0-9]{1,3}\.[0-9])\z");
     private static readonly Regex RecommendedPower = new(@"\A<color=(?<color>#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?)>推奨戦闘力</color> (?<value>[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})\z");
     private static readonly Regex ReceiptDeadline = new(@"\A受け取り期間 (?<date>[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}) まで\z");
+    private static readonly Regex FloorLimit = new(@"※フロア(?<number>[0-9]{1,3})まで有効\z");
     private static readonly Regex SeasonNotice = new(@"\A<color=#F64873>(?:シーズン|시즌) ?(?<number>[0-9]{1,3})</color>を開始しました！(?<newline>\r?\n)フロアの最奥へ挑戦しよう\z");
     private static readonly Regex SeasonSchedule = new(@"\A開催期間：(?<dates>[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2} ~ [0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2})\z");
 
@@ -384,8 +442,7 @@ internal static class UiTextLookup
         new Regex(@"\A(?<label>残りCT)(?<suffix>\r?\n[0-9]{1,10})\z"),
     };
 
-    // Native supplies an already translated item/title followed by a static JP
-    // suffix. Only these two complete labels are supported; leave JP names alone.
+    // An already translated slot needs no master lookup.
     private static bool IsKoreanLabel(string text)
     {
         bool hangul = false;
@@ -435,12 +492,24 @@ internal static class UiTextLookup
         return i >= 0 && text.IndexOf(token, i + token.Length, StringComparison.Ordinal) < 0;
     }
 
-    public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated, int depth = 0)
+    public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated,
+        int depth = 0, Func<string, bool, string> unlockName = null)
     {
         translated = null;
         if (string.IsNullOrEmpty(original)) return false;
         if (dictionary.TryGetValue(original, out translated)) return true;
         if (original.Length > 200 || depth >= 8) return false;
+
+        if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))
+        {
+            foreach (var rule in AtelierTools)
+            {
+                Match tool = rule.Pattern.Match(original);
+                if (!tool.Success) continue;
+                translated = tool.Result(rule.Target);
+                return true;
+            }
+        }
 
         Match support = SupportCount.Match(original);
         if (support.Success && int.Parse(support.Groups["count"].Value) <= int.Parse(support.Groups["total"].Value)
@@ -468,6 +537,23 @@ internal static class UiTextLookup
         {
             translated = deadlineExample.Replace("2023/12/31 23:59", deadline.Groups["date"].Value);
             return true;
+        }
+        // The same NN suffix occurs in the active list and the reward popup.
+        // Bind only a complete dictionary example, never translate a fragment
+        // of unknown prose. One native example has a trailing layout space.
+        if (original.Contains("※フロア", StringComparison.Ordinal) &&
+            FloorLimit.Match(original) is { Success: true } floor)
+        {
+            var number = floor.Groups["number"];
+            string key = (original[..number.Index] + "NN" + original[(number.Index + number.Length)..])
+                .Replace("\r\n", "\n");
+            if ((dictionary.TryGetValue(key, out var example) || dictionary.TryGetValue(key + " ", out example)) &&
+                HasSingleToken(example, "NN"))
+            {
+                translated = example.TrimEnd(' ').Replace("NN", number.Value)
+                    .ReplaceLineEndings(original.Contains("\r\n") ? "\r\n" : "\n");
+                return true;
+            }
         }
         Match season = SeasonNotice.Match(original);
         if (season.Success && dictionary.TryGetValue("<color=#F64873>シーズンNN</color>を開始しました！\nフロアの最奥へ挑戦しよう", out string seasonExample) && HasSingleToken(seasonExample, "NN"))
@@ -520,16 +606,17 @@ internal static class UiTextLookup
             translated = deckFormat.Replace("{0}", deck.Groups[1].Value);
             return true;
         }
-        Match item = ItemUnlock.Match(original);
-        if (item.Success && IsKoreanLabel(item.Groups[1].Value) && dictionary.TryGetValue("{0} {1}個で解放", out string itemFormat))
+        bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
+        if (episode || original.EndsWith("個で解放", StringComparison.Ordinal))
         {
-            translated = itemFormat.Replace("{0}", item.Groups[1].Value).Replace("{1}", item.Groups[2].Value);
-            return true;
-        }
-        Match episode = EpisodeUnlock.Match(original);
-        if (episode.Success && IsKoreanLabel(episode.Groups[1].Value) && dictionary.TryGetValue("{0} の閲覧が必要", out string episodeFormat))
-        {
-            translated = episodeFormat.Replace("{0}", episode.Groups[1].Value);
+            Match unlock = (episode ? EpisodeUnlock : ItemUnlock).Match(original);
+            string key = episode ? "{0} の閲覧が必要" : "{0} {1}個で解放";
+            if (!unlock.Success || !dictionary.TryGetValue(key, out var format)) return false;
+            string name = unlock.Groups[1].Value;
+            if (!IsKoreanLabel(name)) name = unlockName?.Invoke(name, episode);
+            if (string.IsNullOrEmpty(name)) return false;
+            if (!episode) format = format.Replace("{1}", unlock.Groups[2].Value);
+            translated = format.Replace("{0}", name);
             return true;
         }
         Match date = DateUntil.Match(original);
@@ -545,6 +632,7 @@ internal static class UiTextLookup
             translated = resetFormat.Replace(rule.Token, reset.Groups[1].Value);
             return true;
         }
+        if (MatchShop(original, null, out translated)) return translated != null;
         if (TryTranslateShopPattern(original, out translated))
         {
             return true;

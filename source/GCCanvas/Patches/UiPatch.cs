@@ -21,14 +21,12 @@ public static class UiPatch
     private static readonly Dictionary<int, TMP_Text> _trackedTmp = new();
     private static readonly Dictionary<int, (Text Component, string Original)> _legacyOriginals = new();
 
-    private static readonly Dictionary<int, (string Source, string Result)> _forms = new();
 
     [ThreadStatic]
     private static bool _isTranslating;
 
     internal static void Publish(Dictionary<string, string> entries)
     {
-        _forms.Clear();
         TextConfigPatch.Publish();
         _translations = entries == null ? new(StringComparer.Ordinal) : new(entries, StringComparer.Ordinal);
         // Japanese compact labels sometimes apply extreme negative tracking.
@@ -41,7 +39,15 @@ public static class UiPatch
 
     public static bool TryTranslate(string original, out string translated)
     {
-        return UiTextLookup.TryTranslate(_translations, original, out translated);
+        return UiTextLookup.TryTranslate(_translations, original, out translated, unlockName: UnlockName);
+    }
+
+    private static string UnlockName(string key, bool episode)
+    {
+        if (Plugin.Trans == null) return null;
+        if (episode)
+            return Plugin.Trans.TryField("mNovels", "ml_title", key, out var title) ? title : null;
+        return Plugin.Trans.TryField("mItems", "ml_name", key, out var item) ? item : null;
     }
 
     private static readonly HashSet<string> Reported = new();
@@ -56,7 +62,7 @@ public static class UiPatch
         for (int i = 0; i < text.Length; i++)
         {
             char c = text[i];
-            if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' || (c >= '\u3040' && c <= '\u30ff') || (c >= '\u3400' && c <= '\u9fff') || (c >= '\uac00' && c <= '\ud7a3'))
+            if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' || (c >= '\uFF01' && c <= '\uFF60') || (c >= '\u3040' && c <= '\u30ff') || (c >= '\u3400' && c <= '\u9fff') || (c >= '\uac00' && c <= '\ud7a3'))
                 return true;
         }
         return false;
@@ -66,7 +72,7 @@ public static class UiPatch
     {
         translated = null;
         if (ElementLabelPatch.TryTranslate(text, original, out translated) ||
-            TryScopedMaster(text, original, out translated) ||
+            MasterBindings.TryTranslate(text, original, out translated) ||
             TextConfigPatch.TryGet(text, original, out translated)) return true;
         if (Plugin.Trans != null && Plugin.Trans.Names.TryGetValue(original, out var name))
         {
@@ -76,17 +82,6 @@ public static class UiPatch
                 translated = name;
                 return true;
             }
-        }
-        int id = text.GetInstanceID();
-        if (DisplayForms.TryGet(original, out translated))
-        {
-            _forms[id] = (original, translated);
-            return true;
-        }
-        if (_forms.TryGetValue(id, out var form) && form.Source == original)
-        {
-            translated = form.Result;
-            return true;
         }
         if (TryLabel(original, out translated)) return true;
         string baseName = original.TrimEnd('+', '＋');
@@ -113,40 +108,18 @@ public static class UiPatch
             (!string.IsNullOrEmpty(title) && TryLabel(title, out var ko) && GlossaryIndex.HasHangul(ko));
     }
 
-    private static bool TryScopedMaster(TMP_Text text, string source, out string target)
+    private static readonly Regex ShortTracking = new(@"<cspace=-0\.[2-9]\d*em>([가-힣]{1,3}(?:\n[가-힣]{1,3})?)</cspace>");
+    // Slot roles disambiguate identical Japanese labels without globally
+    // changing the approved translations used in other views.
+    private static string ShopName(string key, bool cost)
     {
-        target = null;
-        if (Plugin.Trans == null) return false;
-        // The same Japanese sentence may have distinct approved translations in
-        // a loading tip, a layer profile and a shop. Bind the actual owner and
-        // field before the globally unique lookup, never the text or object name.
-        var tip = text.GetComponentInParent<LoadingTipsPageParts>(true);
-        if (tip != null)
-        {
-            string field = tip.title == text ? "ml_title" : tip.desc == text ? "ml_desc" : null;
-            if (field != null && Plugin.Trans.TryField("slim_mLoadingTips", field, source, out target))
-                return true;
-        }
-        // Floating combat effects and passive names share Japanese keys but
-        // have distinct reviewed translations. Bind the view, including pooled
-        // TMP children with a leading effect icon, before the global fallback.
-        if (text.GetComponentInParent<Gc.Battle.Object.BattleSkillEffectText>(true) != null)
-        {
-            int start = source.StartsWith("<sprite", StringComparison.Ordinal) ? source.IndexOf('>') + 1 : 0;
-            while (start < source.Length && char.IsWhiteSpace(source[start])) start++;
-            if (Plugin.Trans.TryField("mSkillEffectVisualConfigs", "ml_name", source[start..], out var effect))
-            {
-                target = source[..start] + effect;
-                return true;
-            }
-        }
-        var passive = text.GetComponentInParent<LayerPassiveSkillCellView>(true);
-        return passive != null && passive._skillNameText == text
-            && Plugin.Trans.TryField("mPassiveSkills", "ml_name", source, out target);
+        if (Plugin.Trans == null) return null;
+        string table = cost ? "mCurrencies" : "slim_mShopProducts";
+        if (Plugin.Trans.TryField(table, "ml_name", key, out var label) && label != key)
+            return label;
+        return Plugin.Trans.TryName(key, out label) ? label : null;
     }
 
-    private static readonly Regex ShortTracking = new(@"<cspace=-0\.[2-9]\d*em>([가-힣]{1,3}(?:\n[가-힣]{1,3})?)</cspace>");
-    private static readonly Regex Quantity = new(@"\A([^<>\r\n]{1,100}?)([ 　]*×[ 　]*[0-9]{1,12}(?:,[0-9]{3}){0,3})\z");
     private static readonly Regex Calendar = new(@"\A(\d{4})年(\d{1,2})月(\d{1,2})日( \d{1,2}:\d{2}(?::\d{2})?)?[ 　]*(まで)?\z");
 
     private static bool TryComposite(string source, out string target)
@@ -159,17 +132,6 @@ public static class UiPatch
             return true;
         }
         if (Plugin.Trans == null) return false;
-        if (source.Contains('×') && Quantity.Match(source) is { Success:true } count)
-        {
-            string name = count.Groups[1].Value;
-            if (Plugin.Trans.TryField("mItems", "ml_name", name, out var item) ||
-                Plugin.Trans.TryField("mCurrencies", "ml_name", name, out item) ||
-                Plugin.Trans.TryForwardLookupMaster(name, out item))
-            {
-                target = item + count.Groups[2].Value;
-                return true;
-            }
-        }
         const string birthday = "生誕祭プレゼント", login = "ログインボーナス", reward = "]報酬";
         if (source.EndsWith(birthday, StringComparison.Ordinal) &&
             Plugin.Trans.TryField("mUnits", "ml_name", source[..^birthday.Length], out var unit))
@@ -204,9 +166,14 @@ public static class UiPatch
     {
         target = null;
         if (string.IsNullOrEmpty(source) || depth > 5) return false;
-        if (DisplayForms.TryGet(source, out target) || _translations.TryGetValue(source, out target) ||
-            TryComposite(source, out target) || TryTranslate(source, out target) ||
-            (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(source, out target))) return true;
+        if (DisplayForms.TryGet(source, out target) || _translations.TryGetValue(source, out target)) return true;
+        if (UiTextLookup.MatchShop(source, ShopName, out target)) return target != null;
+        if (TryComposite(source, out target) ||
+            UiTextLookup.TryTranslate(_translations, source, out target, depth, UnlockName)) return true;
+        // Never resolve an unknown unlock slot via a different master field.
+        if (source.EndsWith(" の閲覧が必要", StringComparison.Ordinal) ||
+            source.EndsWith("個で解放", StringComparison.Ordinal)) return false;
+        if (Plugin.Trans != null && Plugin.Trans.TryForwardLookupMaster(source, out target)) return true;
         string core = source.Trim();
         if (core.Length != source.Length && TryLabel(core, out var inner, depth + 1))
         {
@@ -261,7 +228,6 @@ public static class UiPatch
         {
             PruneTrackedTmp();
         }
-        if (_trackedTmp.TryGetValue(id, out var previous) && previous != text) _forms.Remove(id);
         _trackedTmp[id] = text;
     }
 
@@ -272,7 +238,7 @@ public static class UiPatch
         {
             if (pair.Value == null) dead.Add(pair.Key);
         }
-        foreach (int id in dead) { _trackedTmp.Remove(id); _forms.Remove(id); TextConfigPatch.Forget(id); }
+        foreach (int id in dead) { _trackedTmp.Remove(id); TextConfigPatch.Forget(id); }
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.PopulateTextProcessingArray))]
@@ -405,7 +371,7 @@ public static class UiPatch
             }
             catch (Exception ex) { WarnOnce("TMP refresh", ex); }
         }
-        foreach (int id in deadTmp) { _trackedTmp.Remove(id); _forms.Remove(id); TextConfigPatch.Forget(id); }
+        foreach (int id in deadTmp) { _trackedTmp.Remove(id); TextConfigPatch.Forget(id); }
 
         var deadLegacy = new List<int>();
         bool enabled = TranslationState.IsEnabled;
@@ -433,7 +399,6 @@ public static class UiPatch
         Reported.Clear();
         _trackedTmp.Clear();
         _legacyOriginals.Clear();
-        _forms.Clear();
         _translations.Clear();
     }
 }

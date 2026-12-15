@@ -5,12 +5,13 @@ using System.Linq;
 namespace GCCanvas.Services;
 
 // A read-only projection. No game record, cache or JSON field is ever rewritten.
-public sealed class MasterDataTranslator
+public sealed partial class MasterDataTranslator
 {
     private readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> _tables = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _plain = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
     private readonly HashSet<(string, string)> _delimited = new();
-    private readonly DisplayTemplates _templates = new();
+    private readonly DisplayTemplates _templates;
 
     public static bool IsEnabled(string table, string[] requested) =>
         table != null && requested != null && (Array.IndexOf(requested, "*") >= 0 || Array.IndexOf(requested, table) >= 0);
@@ -31,13 +32,42 @@ public sealed class MasterDataTranslator
                 {
                     if (string.IsNullOrEmpty(jp) || string.IsNullOrEmpty(ko)) continue;
                     string key = Normalize(jp), value = Normalize(ko);
+                    if (field == "ml_name") AddUnique(_names, key, value);
                     AddUnique(map, key, value);
                     AddUnique(_plain, key, value);
+                    // Both gacha notice presenters remove only a break immediately before LF.
+                    if (table == "mGachaNotes" && field == "note" && key.Contains("<br>\n", StringComparison.Ordinal))
+                    {
+                        string shown = key.Replace("<br>\n", "\n", StringComparison.Ordinal);
+                        string target = value.Replace("<br>\n", "\n", StringComparison.Ordinal);
+                        AddUnique(map, shown, target);
+                        AddUnique(_plain, shown, target);
+                    }
+                    // The compact unit header puts the variant on a second line.
+                    // Index only complete pairs, never an isolated parenthetical.
+                    if (table == "mSubunits" && field == "ml_name" &&
+                        TryWrapVariant(key, out var jpHeader) && TryWrapVariant(value, out var koHeader))
+                        AddUnique(_plain, jpHeader, koHeader);
                 }
             }
         }
+        _templates = new DisplayTemplates(ResolveSkillArgument);
+        _ultimate = Join("mActiveSkills", "ml_name1", "ml_name2", " ");
+        Dictionary<string, string> skills = null;
+        if (_tables.TryGetValue("mActiveSkills", out var active))
+            active.TryGetValue("ml_description", out skills);
         foreach (var (key, value) in _plain)
-            if (!string.IsNullOrEmpty(value) && key != value) _templates.Add(key, value);
+            if (!string.IsNullOrEmpty(value) && key != value)
+                _templates.Add(key, value, skills?.ContainsKey(key) == true);
+    }
+
+    private static bool TryWrapVariant(string name, out string wrapped)
+    {
+        wrapped = null;
+        int split = name.IndexOf('(');
+        if (split <= 0 || split >= name.Length - 2 || !name.EndsWith(')') || name.Contains('\n')) return false;
+        wrapped = name.Insert(split, "\n");
+        return true;
     }
 
     internal static void AddUnique(Dictionary<string, string> table, string key, string value)
@@ -61,12 +91,18 @@ public sealed class MasterDataTranslator
         return true;
     }
 
+    // A name slot must not expand arbitrary display templates or select an
+    // unrelated description. A collision still needs an explicit field owner.
+    public bool TryName(string source, out string result) =>
+        _names.TryGetValue(source, out result) && !string.IsNullOrEmpty(result) && result != source;
+
     public bool TryForwardLookup(string original, out string translated)
     {
         translated = null;
         if (string.IsNullOrEmpty(original)) return false;
         var key = Normalize(original);
-        if (!_plain.TryGetValue(key, out var ko) && !_templates.TryRender(key, _plain, out ko)) return false;
+        if (!_plain.TryGetValue(key, out var ko) &&
+            !TryCompose(key, out ko) && !_templates.TryRender(key, _plain, out ko)) return false;
         if (string.IsNullOrEmpty(ko) || ko == key) return false;
         translated = Styled(ko, original);
         return true;

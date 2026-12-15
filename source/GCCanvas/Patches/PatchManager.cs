@@ -45,6 +45,8 @@ public static class PatchManager
             if (Install(typeof(TextConfigPatch))) TextConfigPatch.Initialize();
             Install(typeof(GlossaryPatch));
             Install(typeof(SkillDescriptionPatch));
+            Install(typeof(UltimateDescriptionPatch));
+            Install(typeof(SkillArgumentPatch));
         }
         Install(typeof(SettingsUiPatch));
         ZoomReady = Install(typeof(CgZoomController));

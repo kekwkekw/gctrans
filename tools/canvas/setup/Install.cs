@@ -131,6 +131,22 @@ namespace GCCanvas.Setup
             internal string Key,Before,After;
             internal string Row=>Key+"\t"+Before+"\t"+After;
         }
+        static void ReplaceExisting(string staged,string live,Change change)
+        {
+            try { File.Replace(staged,live,null); }
+            catch(UnauthorizedAccessException)
+            {
+                // A modify-only account can replace files but cannot reapply even an
+                // identical ACL. Retry the atomic operation only for matching files.
+                Safe(staged);
+                Safe(live);
+                if(Hash(live)!=change.Before || Hash(staged)!=change.After ||
+                   (File.GetAttributes(live) & (FileAttributes.Encrypted|FileAttributes.ReadOnly))!=0 ||
+                   !File.GetAccessControl(live).GetSecurityDescriptorBinaryForm().SequenceEqual(
+                       File.GetAccessControl(staged).GetSecurityDescriptorBinaryForm()))throw;
+                File.Replace(staged,live,null,ignoreMetadataErrors:true);
+            }
+        }
         string[] Transactions()
         {
             string folder=At(Store);
@@ -233,7 +249,7 @@ namespace GCCanvas.Setup
                     {
                         Ready(live);
                         if(c.Before=="-")File.Move(Stash(txn,"new",c.Key),live);
-                        else File.Replace(Stash(txn,"new",c.Key),live,null);
+                        else ReplaceExisting(Stash(txn,"new",c.Key),live,c);
                     }
                     Check(Hash(live)==c.After,"설치 검증 실패");
 #if INSTALLER_TEST

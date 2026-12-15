@@ -12,9 +12,11 @@ public static class SkillDescriptionPatch
 {
     [ThreadStatic] private static bool _formatting;
     private static bool _reported;
+    internal static bool InPrivateReplay => _formatting;
 
-    private static void Capture(string original, Func<string> render)
+    internal static void Capture(string original, Func<string> render)
     {
+        if (_formatting || string.IsNullOrEmpty(original)) return;
         _formatting = true;
         try { DisplayForms.Remember(original, render()); }
         catch (Exception ex)
@@ -24,11 +26,25 @@ public static class SkillDescriptionPatch
         finally { _formatting = false; }
     }
 
+    // Restrict a formatter source to its actual domains. For example, rank
+    // conditions reference passives; their old catalog descriptions still ship.
+    private static bool TryDescription(string source, out string translated)
+    {
+        var master = Plugin.Trans;
+        bool active = master.TryField("mActiveSkills", "ml_description", source, out var a);
+        bool passive = master.TryField("mPassiveSkills", "ml_description", source, out var b);
+        translated = null;
+        if (active && passive && a != b) return false;
+        if (!active && !passive) return master.TryForwardLookupMaster(source, out translated);
+        translated = active ? a : b;
+        return translated != source;
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(SkillDescriptionHelper), nameof(SkillDescriptionHelper.ReplaceDescriptionWithParameter))]
     public static void AfterReplaceDescription(SkillDescriptionHelper.DescriptionSettings __0, string __result)
     {
         if (_formatting || __0 == null || string.IsNullOrEmpty(__result) || Plugin.Trans == null ||
-            !Plugin.Trans.TryForwardLookupMaster(__0.Description, out var ko)) return;
+            !TryDescription(__0.Description, out var ko)) return;
         Capture(__result, () =>
         {
             // IL2CPP may box an empty Nullable<int> as a null reference. Copy the

@@ -10,6 +10,7 @@ from build_manifests import previous_inventory
 from export_ui import export
 
 ZERO='0'*40
+BASE=json.loads(Path(__file__).with_name('baselines.json').read_bytes())
 def sha(data):return hashlib.sha256(data).hexdigest()
 def encode(obj):return (json.dumps(obj,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
 def need(ok,msg):
@@ -49,11 +50,16 @@ def generate(data,index,commit=ZERO,sequence=0):
                         inventorySha256=sha(inventory),minRuntime=PRODUCT['version']))
     return files,inventory,pointer
 
+def require_community_archive(archive):
+    community = BASE['community']
+    need(sha(archive.read_bytes()) in (community['archive'], community['githubArchive']),
+         'Expected an approved community 7.3.2 full ZIP')
+
 def legacy(data,baseline,phase):
     """Retain the community client's v1 protocol and its already served image set."""
-    community = json.loads(Path(__file__).with_name('baselines.json').read_bytes())['community']
+    community = BASE['community']
     if phase == 'bridge':
-        need(sha(baseline.read_bytes()) == community['archive'], 'Bridge requires community 7.3.2 full ZIP')
+        require_community_archive(baseline)
     with zipfile.ZipFile(baseline) as z:
         prefix='BepInEx/plugins/GCMod/translations/ko/'
         old={k[len(prefix):]:z.read(k) for k in z.namelist() if k.startswith(prefix)}
@@ -113,6 +119,16 @@ def canvas_data(data, index):
         ui['遊び方'] = '이용법'
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     files = {**data, 'ui.json': merged.encode()}
+    # Only replace untranslated source echoes. Future reviewed text wins.
+    master = json.loads(data['master.json'])
+    for table, fields in json.loads(Path(__file__).with_name('master-exact.ko.json').read_bytes()).items():
+        for field, entries in fields.items():
+            labels = master[table][field]
+            for key, value in entries.items():
+                need(key in labels and isinstance(value, str) and value.strip(), 'Invalid Canvas master entry')
+                if labels[key] == key:
+                    labels[key] = value
+    files['master.json'] = json.dumps(master, ensure_ascii=False, indent=2).encode() + b'\n'
     folder = ROOT / 'translations/canvas-ko'
     overlay = (folder / 'images.json').read_bytes()
     paths = validate_image_index(overlay, lambda k: (folder/k).read_bytes())

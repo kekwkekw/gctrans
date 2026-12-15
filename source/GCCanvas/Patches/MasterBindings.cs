@@ -1,0 +1,152 @@
+using System;
+using System.Text.RegularExpressions;
+using Gc;
+using Gc.Battle.Object;
+using Gc.Battle.UI.Detail;
+using Gc.Shop;
+using Gc.Museum;
+using Gc.Atelier;
+using Gc.SubUnit;
+using Gc.UnitDetailPopup;
+using Gc.UnitScene;
+using TMPro;
+
+namespace GCCanvas.Patches;
+
+// Schema for fields which lose their origin during native view-model creation.
+// Each role owns its own exact TMP slot. Labels are never identified by their
+// hierarchy path, position, translated text or the last value in a recycled row.
+internal static class MasterBindings
+{
+    private delegate bool Owns(TMP_Text label, string source);
+    private sealed record Binding(string Table, string Field, Owns Matches, bool Reflow = false);
+
+    private static Owns Slot<T>(Func<T, TMP_Text> select) where T : UnityEngine.Component =>
+        (label, _) =>
+        {
+            var owner = label.GetComponentInParent<T>(true);
+            return owner != null && select(owner) == label;
+        };
+
+    private static Owns Any(params Owns[] slots) => (label, source) =>
+    {
+        foreach (var owns in slots)
+            if (owns(label, source)) return true;
+        return false;
+    };
+
+    private static readonly Binding[] Roles =
+    {
+        new("slim_mShopProducts", "ml_name", Slot<ShopProductInfoView>(v => v._productNameText)),
+        new("slim_mShopProducts", "ml_description", Slot<ShopProductInfoView>(v => v._productDescriptionText)),
+        new("slim_mLoadingTips", "ml_title", Slot<LoadingTipsPageParts>(v => v.title)),
+        new("slim_mLoadingTips", "ml_desc", Slot<LoadingTipsPageParts>(v => v.desc)),
+        // Compact cards have room for three visual lines. Let TMP wrap the
+        // prose continuously here. Popups and tips keep their authored breaks.
+        new("mLayers", "ml_flavor_text", Slot<UnitProfileLayerScrollCell>(v => v._flavorText), Reflow: true),
+        new("mLayers", "ml_flavor_text", Slot<LayerDetailPopupTabContentDescription>(v => v._description)),
+        new("mUnits", "ml_flavor_text", Slot<UnitProfileInfoView>(v => v._flavor), Reflow: true),
+        new("mSubunits", "ml_flavor_text", Slot<SubUnitDetailBasicProfileView>(v => v._flavorText), Reflow: true),
+        new("mSubunits", "ml_roots", Slot<SubUnitDetailBasicProfileView>(v => v._rootsText)),
+        new("mTextConfig", "ml_value", FilterOption),
+        new("mShopCategories", "ml_name", Slot<ShopCategoryFrame>(v => v._cellText)),
+        // Only dedicated art titles. A generic item/reward label can denote a
+        // quest, a product or an art piece and must not be treated as art.
+        new("mArtPieces", "ml_name", Any(
+            Slot<MuseumCatalogPageRow>(v => v._artPieceName),
+            Slot<MuseumCatalogIndexScrollCell>(v => v._nameText),
+            Slot<MuseumArtPieceDetailPopup>(v => v._artPieceName),
+            Slot<MuseumArtLevelUpArtPieceScrollCell>(v => v._artPieceNameText),
+            Slot<AtelierCraftResultArtPiecePopup>(v => v.rewardItemName))),
+        new("mEnemies", "name", Slot<SharedEnemyInfoView>(v => v._name)),
+        new("mTribes", "ml_name", Slot<RaceTypeView>(v => v._type)),
+        new("mPassiveSkills", "ml_name", Any(
+            Slot<LayerPassiveSkillCellView>(v => v._skillNameText),
+            Slot<PassiveScrollCell>(v => v._nameText),
+            RankPassive))
+    };
+
+    // Filter names are collected before their controls are created, so they
+    // cannot depend on TextConfig's immediately preceding lookup. Match a
+    // current option, not a group title or a previously recycled label.
+    private static bool FilterOption(TMP_Text label, string source)
+    {
+        if (source.Length > 96 || source.Contains('{')) return false;
+        var toggle = label.GetComponentInParent<UnityEngine.UI.InertToggle>(true);
+        if (toggle == null) return false;
+        var single = toggle.GetComponentInParent<ToggleFilterGroup>(true)?._setting?.NameAndValues;
+        if (single != null)
+            foreach (var option in single)
+                if (option?.Name == source) return true;
+        var multi = toggle.GetComponentInParent<CheckBoxFilterGroup>(true)?._setting?.NameAndValues;
+        if (multi != null)
+            foreach (var option in multi)
+                if (option?.Name == source) return true;
+        return false;
+    }
+
+    // Preserve the base font and authored buffers. Only the visible copy of
+    // a long biography needs extra space in the five-line profile panel.
+    private static string Flow(string value)
+    {
+        var body = value.ReplaceLineEndings(" ");
+        if (body.Length < 120 || body.Contains('<')) return body;
+        int units = 0;
+        foreach (char ch in body) units += ch < 128 ? 1 : 2;
+        return units > 240 ? "<size=88%>" + body + "</size>" : body;
+    }
+
+    private static bool RankPassive(TMP_Text label, string source)
+    {
+        // The rank stores a passive ID. The actual name comes from the passive.
+        var row = label.GetComponentInParent<DungeonBattleRankConditionScrollCell>(true);
+        return row != null && row._data?.EffectName == source &&
+            (row._normalList?._effectNameText == label || row._grayOutList?._effectNameText == label);
+    }
+
+    internal static bool TryTranslate(TMP_Text text, string source, out string target)
+    {
+        target = null;
+        var master = Plugin.Trans;
+        if (master == null || string.IsNullOrEmpty(source)) return false;
+        // Resolve in managed memory before crossing the IL2CPP boundary.
+        foreach (var role in Roles)
+            if (master.TryField(role.Table, role.Field, source, out var value) && role.Matches(text, source))
+            {
+                target = role.Reflow ? Flow(value) : value;
+                return true;
+            }
+
+        // Setup can inline SetMainText. Both bind the same name/value pair
+        // to _mainText or _fullText. The separate duration label is excluded.
+        int start = 0, length = source.Length;
+        if (!master.TryField("mSkillEffectVisualConfigs", "ml_name", source, out var effect))
+        {
+            if (source.Length > 512 || source.AsSpan().IndexOfAny("<+-− 　\t".AsSpan()) < 0) return false;
+            var match = EffectRow.Match(source);
+            if (!match.Success) return false;
+            var name = match.Groups["name"];
+            if (name.Length == source.Length ||
+                !master.TryField("mSkillEffectVisualConfigs", "ml_name", name.Value, out effect)) return false;
+            start = name.Index;
+            length = name.Length;
+        }
+        var cell = text.GetComponentInParent<TemporaryScrollCell>(true);
+        if (cell != null ? cell._mainText != text && cell._fullText != text
+                         : text.GetComponentInParent<BattleSkillEffectText>(true) == null) return false;
+        target = length == source.Length ? effect : source[..start] + effect + source[(start + length)..];
+        return true;
+    }
+
+    // The game supplies the value (including signs, rounding and markup).
+    // Keep its exact bytes. A partial name or a free-form sentence cannot
+    // satisfy this whole-row layout. The bare name still requires a field hit.
+    private const string Color = @"<(?:color=)?#[0-9A-Fa-f]{3,8}>";
+    private const string Gap = @"[ \t　]*";
+    private static readonly Regex EffectRow = new(
+        @"\A(?:<sprite[= ][^<>\r\n]{1,120}>)?" + Gap +
+        "(?<labelColor>" + Color + @")?(?<name>[^<>\s+\-]{1,96})(?(labelColor)</color>)" +
+        "(?:" + Gap + "(?<valueColor>" + Color + @")?[+\-−]?[0-9][0-9,]*(?:\.[0-9]+)?[%％]?(?(valueColor)</color>))?" +
+        Gap + @"\z", RegexOptions.CultureInvariant);
+}
+

@@ -95,6 +95,388 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     TranslationState.IsEnabled = true;
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
     UiPatch.Publish(dictionary);
+    {
+        var notice = master["mGachaNotes"]["note"].First(p => p.Key.Contains("<br>\n") && p.Key.EndsWith("<br>"));
+        foreach (var (jp, ko) in new[] {
+            (notice.Key, notice.Value),
+            (notice.Key.Replace("<br>\n", "\n"), notice.Value.Replace("<br>\n", "\n")),
+            ("狙われたデスクランプ の閲覧が必要", "노려진 데스크 램프 열람 필요"),
+            ("天ぷら 22個で解放", "덴푸라 22개로 해제"),
+            ("★4美術品創作確率50%", "★4 미술품 창작 확률 50%"),
+            ("美術品創作確率100%", "미술품 창작 확률 100%"),
+            ("★5イマージュ創作確率100%", "★5 이마쥬 창작 확률 100%"),
+            ("イマージュ創作確率50%", "이마쥬 창작 확률 50%"),
+            ("★4創作確率100%", "★4 창작 확률 100%"),
+            ("創作時間50%減", "창작 시간 50% 감소") })
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, ko);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, jp);
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, ko);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+        }
+        foreach (string jp in new[] { "未登録 の閲覧が必要", "未登録 22個で解放", "銀貨 22個で解放",
+            "天ぷら の閲覧が必要", "狙われたデスクランプ 1個で解放", "天ぷら 123456個で解放",
+            "★45美術品創作確率50%", "創作時間-10%減", "★5創作確率99999%", "創作時間50%減\n" })
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, jp);
+        }
+        Console.WriteLine("PASS: native notices, scoped unlocks, six atelier formats and F2");
+    }
+    {
+        var flavors = master["mLayers"]["ml_flavor_text[]"];
+        var loading = master["slim_mLoadingTips"]["ml_desc[]"];
+        int shared = 0;
+        var profile = new Gc.UnitScene.UnitProfileLayerScrollCell { _flavorText = cell };
+        var popup = new Gc.UnitDetailPopup.LayerDetailPopupTabContentDescription { _description = cell };
+        var otherTab = new Gc.UnitDetailPopup.LayerDetailPopupTabContentDescription();
+        foreach (var (jp, ko) in flavors)
+        {
+            if (!loading.TryGetValue(jp, out var otherKo) || ko == otherKo) continue;
+            shared++;
+            cell.Parent = new Gc.LoadingTipsPageParts { desc = cell };
+            cell.Set(jp);
+            Equal(cell.Visible, otherKo);
+            cell.Parent = profile;
+            cell.Set(jp);
+            var flowed = ko.Replace("\r\n", "\n").Replace('\n', ' ');
+            Equal(cell.Visible, flowed);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+            if (shared == 1)
+            {
+                TranslationState.IsEnabled = false;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, jp);
+                TranslationState.IsEnabled = true;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, flowed);
+            }
+            cell.Parent = popup;
+            cell.SetText(jp);
+            Equal(cell.Visible, ko);
+            if (shared == 1)
+            {
+                TranslationState.IsEnabled = false;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, jp);
+                TranslationState.IsEnabled = true;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, ko);
+            }
+            cell.Parent = otherTab;
+            if (MasterBindings.TryTranslate(cell, jp, out _)) throw new Exception("Unrelated tab captured");
+        }
+        if (shared == 0) throw new Exception("Missing shared layer/tip cases");
+        int biographies = 0, reduced = 0;
+        foreach (var table in new[] { "mUnits", "mSubunits" })
+        {
+            cell.Parent = table == "mUnits" ? new Gc.UnitScene.UnitProfileInfoView { _flavor = cell } :
+                new Gc.SubUnit.SubUnitDetailBasicProfileView { _flavorText = cell };
+            foreach (var (jp, ko) in master[table]["ml_flavor_text[]"])
+            {
+                cell.SetText(jp);
+                var visible = cell.Visible;
+                if (visible.StartsWith("<size=88%>") && visible.EndsWith("</size>"))
+                {
+                    reduced++;
+                    visible = visible["<size=88%>".Length..^"</size>".Length];
+                }
+                Equal(visible, ko.ReplaceLineEndings(" "));
+                Equal(UiPatch.ReadBuffer(cell), jp);
+                biographies++;
+            }
+        }
+        if (reduced == 0 || reduced == biographies) throw new Exception("profile sizing");
+        Console.WriteLine($"PASS {biographies} biographies, {reduced} long, native buffers unchanged");
+        var root = new Gc.SubUnit.SubUnitDetailBasicProfileView { _rootsText = cell };
+        foreach (var jp in new[] { "火", "叫び" })
+        {
+            cell.Parent = root;
+            cell.Set(jp);
+            Equal(cell.Visible, master["mSubunits"]["ml_roots[]"][jp]);
+            cell.Parent = null;
+            if (MasterBindings.TryTranslate(cell, jp, out _)) throw new Exception("Recycled roots captured");
+        }
+        cell.Parent = null;
+        int variants = 0;
+        foreach (var (jp, ko) in master["mSubunits"]["ml_name[]"])
+        {
+            if (!jp.Contains('(') || !ko.Contains('(')) continue;
+            variants++;
+            foreach (string newline in new[] { "\n", "\r\n" })
+            {
+                var wrapped = jp.Replace("(", newline + "(");
+                cell.Set(wrapped);
+                Equal(cell.Visible, ko.Replace("(", newline + "("));
+                Equal(UiPatch.ReadBuffer(cell), wrapped);
+                TranslationState.IsEnabled = false;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, wrapped);
+                TranslationState.IsEnabled = true;
+                UiPatch.RefreshActiveTexts();
+                Equal(cell.Visible, ko.Replace("(", newline + "("));
+            }
+        }
+        if (variants == 0) throw new Exception("Missing two-line variant names");
+        cell.Set("(はじけてサマー！)");
+        Equal(cell.Visible, "(はじけてサマー！)");
+        Console.WriteLine($"PASS: {variants} two-line subunit names, LF/CRLF and F2");
+        var rank = new Gc.DungeonBattleRankConditionScrollCell { _data = new() };
+        cell.Parent = rank;
+        foreach (var jp in new[] { "味方が3人戦闘不能時敗北", "インスピレーションのダメージ減少" })
+        {
+            rank._data.EffectName = jp;
+            rank._normalList = new() { _effectNameText = cell };
+            cell.Set(jp);
+            Equal(cell.Visible, master["mPassiveSkills"]["ml_name[]"][jp]);
+            rank._normalList = null;
+            rank._grayOutList = new() { _effectNameText = cell };
+            cell.Set(jp);
+            Equal(cell.Visible, master["mPassiveSkills"]["ml_name[]"][jp]);
+            rank._data.EffectName = "";
+            if (MasterBindings.TryTranslate(cell, jp, out _)) throw new Exception("Stale dungeon cell captured");
+            rank._grayOutList = null;
+        }
+        cell.Parent = null;
+        Console.WriteLine($"PASS: {shared} profile conflicts, F2, roots and dungeon passive bindings");
+    }
+
+    {
+        var temp = new Gc.Battle.UI.Detail.TemporaryScrollCell { _mainText = cell };
+        cell.Parent = temp;
+        foreach (var (jp, ko) in master["mSkillEffectVisualConfigs"]["ml_name[]"])
+        {
+            foreach (string suffix in new[] { " +25.0%", " -15.0%", "<color=#9EE6FAFF>+30.0%</color>" })
+            {
+                temp._mainText = cell;
+                temp._fullText = null;
+                cell.SetText(jp + suffix);
+                Equal(cell.Visible, ko + suffix);
+                Equal(UiPatch.ReadBuffer(cell), jp + suffix);
+                temp._mainText = null;
+                temp._fullText = cell;
+                cell.Set("<sprite=1> " + jp + suffix);
+                Equal(cell.Visible, "<sprite=1> " + ko + suffix);
+            }
+        }
+        cell.Set("攻撃アップ +25.0%");
+        TranslationState.IsEnabled = false;
+        UiPatch.RefreshActiveTexts();
+        Equal(cell.Visible, "攻撃アップ +25.0%");
+        TranslationState.IsEnabled = true;
+        UiPatch.RefreshActiveTexts();
+        Equal(cell.Visible, "공격 상승 +25.0%");
+        foreach (string bad in new[] { "攻撃アップ +25.0% extra", "攻撃アップ +15.0%</color>",
+            "攻撃アップ +1 +2", "攻撃アップ +1.2.3%", "攻撃アップ +1\nextra" })
+            if (MasterBindings.TryTranslate(cell, bad, out _)) throw new Exception("Partial value matched");
+        temp._fullText = null;
+        cell.Set("攻撃アップ +25.0%");
+        Equal(cell.Visible, "攻撃アップ +25.0%");
+        cell.Parent = new Gc.Battle.UI.Detail.PassiveScrollCell { _nameText = cell };
+        cell.Set("攻撃アップ");
+        Equal(cell.Visible, "공격 증가");
+        cell.Parent = new Gc.RaceTypeView { _type = cell };
+        foreach (var (jp, ko) in master["mTribes"]["ml_name[]"])
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, ko);
+        }
+        cell.Set("ならず者");
+        Equal(cell.Visible, "불한당");
+        cell.Parent = new Gc.Battle.UI.Detail.SharedEnemyInfoView { _name = cell };
+        cell.Set("ならず者");
+        Equal(cell.Visible, "무뢰한");
+        cell.Parent = new Gc.Battle.UI.Detail.SharedEnemyInfoView();
+        cell.Set("ならず者");
+        Equal(cell.Visible, "ならず者");
+        cell.Parent = null;
+        cell.Set("ならず者");
+        Equal(cell.Visible, "ならず者");
+        cell.Set("テンポラリ");
+        Equal(cell.Visible, "일시 효과");
+
+        foreach (var (a,b) in new[] { ("万能人の","スイカ割り"), ("浮世絵","一刀"), ("咲きこぼれる","善行"),
+                   ("溶け合う","護盾"), ("虚構の先にある","ホロスコープ") })
+        {
+            var skills = master["mActiveSkills"];
+            var ko = skills["ml_name1[]"][a] + " " + skills["ml_name2[]"][b];
+            var jp = a+b;
+            cell.Set(jp);
+            Equal(cell.Visible, ko);
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, jp);
+            Plugin.Trans.Mapper.RememberUltimateTitle(a,b);
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, ko);
+            cell.Set("<color=#123456>" + jp + "</color>");
+            Equal(cell.Visible, "<color=#123456>" + ko + "</color>");
+            cell.Set("未登録 " + jp);
+            Equal(cell.Visible, "未登録 " + jp);
+        }
+        DisplayForms.Remember("同じ出力", "첫 번째");
+        cell.Set("同じ出力");
+        Equal(cell.Visible,"첫 번째");
+        DisplayForms.Remember("同じ出力","두 번째");
+        UiPatch.RefreshActiveTexts();
+        Equal(cell.Visible,"同じ出力");
+        DisplayForms.Clear();
+        Console.WriteLine("PASS: battle values, rebinds, tribe, ultimate title pairs, F2 and conflicting forms");
+    }
+    {
+        foreach (string jp in new[]{"クピド", "叫び", "草上の昼食"})
+        {
+            cell.Parent = new Gc.Museum.MuseumCatalogPageRow { _artPieceName = cell };
+            cell.Set(jp);
+            Equal(cell.Visible, master["mArtPieces"]["ml_name[]"][jp]);
+            cell.Parent = new Gc.Shop.ShopProductInfoView { _productNameText = cell };
+            cell.Set(jp);
+            Equal(cell.Visible, master["slim_mShopProducts"]["ml_name[]"][jp]);
+        }
+        cell.Parent = new Gc.Shop.ShopCategoryFrame { _cellText = cell };
+        cell.Set("調度品");
+        Equal(cell.Visible, "비품");
+        cell.Parent = null;
+        TextConfigPatch.Initialize();
+        {
+            // Characterize the single pending lookup. Ordinary UI translation can
+            // mask a missing binding, so check TryGet independently of Visible.
+            var first = new TMPro.TMP_Text();
+            var second = new TMPro.TMP_Text();
+            const string a = "あと3回", b = "あと5日";
+            void LookupBoth()
+            {
+                TextConfigPatch.Observe("あと{0}回", "A");
+                TextConfigPatch.Observe("あと{0}日", "B");
+            }
+            void Binding(TMPro.TMP_Text owner, string source, string expected)
+            {
+                bool bound = TextConfigPatch.TryGet(owner, source, out var result);
+                if (bound != (expected != null) || result != expected)
+                    throw new Exception("Unexpected TextConfig binding: " + source);
+            }
+
+            LookupBoth();
+            first.Set(a);
+            second.Set(b);
+            Binding(first, a, null);
+            Binding(second, b, null);
+
+            LookupBoth();
+            second.Set(b);
+            first.Set(a);
+            Binding(first, a, null);
+            Binding(second, b, "5일 남음");
+
+            // An unused lookup still captures the next identical, unrelated label.
+            first.Set("調度品");
+            Equal(first.Visible, "비품");
+            TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
+            first.Set("調度品");
+            Binding(first, "調度品", "가구");
+            Equal(first.Visible, "가구");
+
+            first.Parent = new Gc.Shop.ShopCategoryFrame { _cellText = first };
+            TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
+            first.Set("調度品");
+            Binding(first, "調度品", "가구");
+            Equal(first.Visible, "비품");
+            first.Parent = null;
+
+            TextConfigPatch.Observe("あと{0}回", "A");
+            Time.frameCount++;
+            first.Set(a);
+            Binding(first, a, null);
+
+            Binding(second, b, "5일 남음");
+            second.SetText("閉じる");
+            Binding(second, b, null);
+            Equal(second.Visible, "닫기");
+            Console.WriteLine("PASS: TextConfig order 0/2, reverse B only, unused lookup, master priority, stale frame and reuse");
+        }
+        var settings = new Gc.TestFilterSettings { NameAndValues = new Gc.TestFilterOption[] { new() { Name = "調度品" } } };
+        foreach (var group in new Component[] { new Gc.ToggleFilterGroup { _setting = settings }, new Gc.CheckBoxFilterGroup { _setting = settings } })
+        {
+            cell.Parent = new UnityEngine.UI.InertToggle { Parent = group };
+            cell.Set("調度品");
+            Equal(cell.Visible, "가구");
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, "調度品");
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, "가구");
+            settings.NameAndValues[0].Name = "別";
+            cell.Set("調度品");
+            Equal(cell.Visible, "비품");
+            settings.NameAndValues[0].Name = "調度品";
+            cell.Parent = group;
+            cell.Set("調度品");
+            Equal(cell.Visible, "비품");
+        }
+        cell.Parent = null;
+        TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
+        cell.Set("調度品");
+        Equal(cell.Visible, "가구");
+        cell.Set("調度品");
+        Equal(cell.Visible, "비품");
+        TextConfigPatch.Clear();
+        Console.WriteLine("PASS: separate artwork, shop category, static TextConfig and recycled source");
+    }
+    foreach (string nl in new[] { "\n", "\r\n" })
+    {
+        string color(string name) => "<color=#F64873FF>" + name + "</color>";
+        foreach (var (jp, ko) in new (string,string)[] {
+            ("購入回数", "구매 횟수"),
+            ("銀貨を" + nl + "カーマイン原石に交換しますか？", "은화를" + nl + "카민 원석으로 교환하시겠습니까?"),
+            (color("銀貨")+"を"+nl+color("セルリアン原石")+"に交換しますか？",
+             color("은화")+"를"+nl+color("세룰리안 원석")+"으로 교환하시겠습니까?"),
+            ("藝晶石で"+nl+"探求のクロノメーターを購入しますか？", "예정석으로"+nl+"탐구의 크로노미터를 구매하시겠습니까?"),
+            ("ギアの結晶・虹を"+nl+"聖なる日の素敵な巡り合わせに交換しますか？",
+             "기어의 결정·무지개를"+nl+"성스러운 날의 멋진 인연으로 교환하시겠습니까?"),
+            ("銀貨と交換します。"+nl+"よろしいですか？", "은화와 교환합니다."+nl+"진행하시겠습니까?"),
+            ("キングスクロスの振袖 ×1と交換しました", "킹스크로스의 후리소데 ×1 교환 완료"),
+            ("イマージュの書Ⅴ ×10と交換しました", "이마쥬의 서Ⅴ ×10 교환 완료"),
+            ("은화 ×1,200と交換しました", "은화 ×1,200 교환 완료"),
+            ("交換に必要な「リサーチコイン」が足りません", "교환에 필요한 「리서치 코인」이 부족합니다."),
+            ("＜毎日＞AP回復薬（大）×1", "＜매일＞ AP 회복약（대） ×1"),
+            ("＜毎日＞藝晶石×200", "＜매일＞ 예정석 ×200"),
+            ("アイテムと交換しました","아이템으로 교환했습니다"),
+            ("在庫不足により購入できませんでした。","재고가 부족하여 구매할 수 없습니다."),
+            ("交換に必要な「未登録XYZ」が足りません", "交換に必要な「未登録XYZ」が足りません"),
+            ("未登録XYZで"+nl+"銀貨を購入しますか？","未登録XYZで"+nl+"銀貨を購入しますか？"),
+            ("銀貨を"+nl+"未登録XYZに交換しますか？","銀貨を"+nl+"未登録XYZに交換しますか？")
+        })
+        {
+            cell.Set(jp);
+            Equal(cell.Visible, ko);
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, jp);
+            Equal(UiPatch.ReadBuffer(cell), jp);
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(cell.Visible, ko);
+        }
+    }
+    foreach (var id in new[] { "叫び", "草上の昼食", "クピド" })
+    {
+        cell.Parent = new Gc.Shop.ShopProductInfoView { _productNameText = cell };
+        cell.Set(id);
+        Equal(cell.Visible, master["slim_mShopProducts"]["ml_name[]"][id]);
+        cell.Parent = new Gc.Shop.ShopProductInfoView();
+        cell.Set(id);
+        Equal(cell.Visible, id);
+    }
+    cell.Parent = null;
+    Console.WriteLine("PASS shop names, transactions, unknown slots, pooled fields and language switches");
     foreach (var stat in new[]{"体力","攻撃","精神","防御","器用","敏捷","幸運"})
     {
         string jp = stat + "アップ";
@@ -235,6 +617,24 @@ foreach (var (template, values) in examples)
     Equal(text.Visible, jp);
 }
 TranslationState.IsEnabled = true;
+foreach (var (template, jp, ko) in new[] {
+    ("{1}{0}時間","あと7時間","7시간 남음"),
+    ("{1}{0:0;0;1}分","あと25分","25분 남음"),
+    ("{0}{1:0;0;1}秒","あと9秒","9초 남음"),
+    ("{0}{1}時間{2}分","あと3時間10分","3시간 10분 남음"),
+    ("{0}{1}分{2}秒","残り3分45秒","3분 45초 남음") })
+{
+    TextConfigPatch.Observe(template, "Utility_FormatText_Hour2");
+    text.SetText(jp);
+    Equal(text.Visible, ko);
+    Equal(UiPatch.ReadBuffer(text), jp);
+    TranslationState.IsEnabled = false;
+    UiPatch.RefreshActiveTexts();
+    Equal(text.Visible, jp);
+    TranslationState.IsEnabled = true;
+    UiPatch.RefreshActiveTexts();
+    Equal(text.Visible, ko);
+}
 const string key = "あと{0}回";
 TextConfigPatch.Observe(key, "Fixture");
 text.SetText("あと4回");
@@ -302,6 +702,7 @@ TextConfigPatch.Clear();
 UiPatch.Clear();
 
 }
+namespace Gc.Shop { public class ShopProductInfoView:Component { public TMPro.TMP_Text _productNameText, _productDescriptionText; } }
 namespace Gc.Battle.Object { public class BattleSkillEffectText:Component { } }
 namespace Gc.Master { public static class TextConfigCache { public static string GetValue(string key) => key; } }
 namespace UnityEngine { public static class Time { public static int frameCount; } }
@@ -316,9 +717,10 @@ namespace GCCanvas
         public void LogInfo(string msg) { }
         public void LogWarning(string msg) => throw new Exception(msg);
         public bool TryForwardLookupMaster(string s,out string text) { text=null;return Mapper != null && Mapper.TryForwardLookup(s,out text); }
+        public bool TryName(string s,out string text) { text=null;return Mapper != null && Mapper.TryName(s,out text); }
         public MasterDataTranslator Mapper;
         public bool TryField(string t,string f,string s,out string text) {
-            if (Mapper != null && t!="slim_mLoadingTips") return Mapper.TryField(t,f,s,out text);
+            if (Mapper != null && s!="同文") return Mapper.TryField(t,f,s,out text);
             text=t=="slim_mLoadingTips" && s=="同文" ? f : null;return text!=null; }
     }
 }
@@ -328,8 +730,6 @@ namespace Gc
     public class NovelKeyWordDetailParts:Component { public TMPro.TMP_Text titleText, titleRubyText; }
     public class ElementTypeView:Component { public TMPro.TMP_Text _text; }
     public class RewardEquipmentParameterView:Component { public TMPro.TMP_Text _reduceType; }
-    public class CheckBoxFilterGroup:Component { }
-    public class ToggleFilterGroup:Component { }
     public class LoadingTipsPageParts:Component { public TMPro.TMP_Text title,desc; } public class LayerPassiveSkillCellView:Component { public TMPro.TMP_Text _skillNameText; }
     public class EventMessageParentFrame:Component { public TMPro.TMP_Text MessageName; }
 }
@@ -395,3 +795,41 @@ namespace DMM.OLG.Unity.Extensions.Novel
     public class EventMessageWindow:Component{}
     public class EventSelectObj:Component{}
 }
+
+namespace Gc.UnitScene { public class UnitProfileInfoView : UnityEngine.Component { public TMPro.TMP_Text _flavor; } public class UnitProfileLayerScrollCell : UnityEngine.Component { public TMPro.TMP_Text _flavorText; } }
+namespace Gc.UnitDetailPopup { public class LayerDetailPopupTabContentDescription : UnityEngine.Component { public TMPro.TMP_Text _description; } }
+namespace Gc.SubUnit { public class SubUnitDetailBasicProfileView : UnityEngine.Component { public TMPro.TMP_Text _rootsText, _flavorText; } }
+namespace Gc
+{
+    public class DungeonBattleRankConditionScrollCell : UnityEngine.Component
+    {
+        public class ListObject { public TMPro.TMP_Text _effectNameText; }
+        public class Data { public string EffectName; }
+        public Data _data;
+        public ListObject _normalList, _grayOutList;
+    }
+}
+
+namespace UnityEngine.UI { public class InertToggle : Component { } }
+namespace Gc {
+    public class TestFilterOption { public string Name; }
+    public class TestFilterSettings { public TestFilterOption[] NameAndValues; }
+    public class ToggleFilterGroup:Component { public TestFilterSettings _setting; }
+    public class CheckBoxFilterGroup:Component { public TestFilterSettings _setting; }
+}
+namespace Gc { public class RaceTypeView:Component { public TMPro.TMP_Text _type; } }
+namespace Gc.Battle.UI.Detail {
+    public class SharedEnemyInfoView:Component { public TMPro.TMP_Text _name; }
+    public class TemporaryScrollCell:Component { public TMPro.TMP_Text _mainText, _fullText; }
+    public class PassiveScrollCell:Component { public TMPro.TMP_Text _nameText; }
+}
+
+namespace Gc.Shop { public class ShopCategoryFrame:Component { public TMPro.TMP_Text _cellText; } }
+namespace Gc.Museum
+{
+    public class MuseumCatalogPageRow:Component { public TMPro.TMP_Text _artPieceName; }
+    public class MuseumCatalogIndexScrollCell:Component { public TMPro.TMP_Text _nameText; }
+    public class MuseumArtPieceDetailPopup:Component { public TMPro.TMP_Text _artPieceName; }
+    public class MuseumArtLevelUpArtPieceScrollCell:Component { public TMPro.TMP_Text _artPieceNameText; }
+}
+namespace Gc.Atelier { public class AtelierCraftResultArtPiecePopup:Component { public TMPro.TMP_Text rewardItemName; } }

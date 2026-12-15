@@ -7,13 +7,12 @@ import subprocess
 import tempfile
 import zipfile
 
-from edition import ROOT, need, sha
-from package import BASE
+from edition import BASE, ROOT, need, require_community_archive, sha
 
 
 def verify(archive, source, live):
     ref = BASE['community']
-    need(sha(archive.read_bytes()) == ref['archive'], 'Use the 7.3.2 community full ZIP')
+    require_community_archive(archive)
     dll = 'candidate/GCMod.dll'
     project = 'tests/TranslationCache'
     tag = 'v' + ref['version']
