@@ -537,6 +537,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     Console.WriteLine("PASS: compound rewards, calendar, Korean spacing, styled skill and pooled F2 round trips");
 }
 var fields = master["mTextConfig"]["ml_value[]"];
+SlotTests.CheckGachaBonus(new MasterDataTranslator(master, ["mTextConfig","mItems","mSubunits","mArtPieces"]));
 var scope = new MasterDataTranslator(master, ["mTextConfig"]);
 TextConfigPatch.Initialize();
 var text = new TMPro.TMP_Text();
@@ -708,6 +709,7 @@ if (passed != tested || tested == 0) throw new Exception($"TextConfig coverage {
 Console.WriteLine($"PASS {examples.Length} dynamic labels, F2, late publication, scope, pooling and legacy. Synthetic projections {passed}/{tested}.");
 TextConfigPatch.Clear();
 UiPatch.Clear();
+DiagnosticTests.Run();
 
 }
 namespace Gc.Shop { public class ShopProductInfoView:Component { public TMPro.TMP_Text _productNameText, _productDescriptionText; } }
@@ -717,12 +719,14 @@ namespace UnityEngine { public static class Time { public static int frameCount;
 
 namespace GCCanvas
 {
-    public static class MyPluginInfo { public const string Build = "rc", PLUGIN_VERSION = "test"; }
+    public static class MyPluginInfo { public static string Build = "rc"; public const string PLUGIN_VERSION = "test"; }
     public static class Plugin { public static Adapter Trans = new(), Log = new(); }
     public class Adapter
     {
         public Dictionary<string,string> Names = new();
-        public void LogInfo(string msg) { }
+        public readonly List<string> Messages = new();
+        public void LogInfo(string msg) => Messages.Add(msg);
+        public bool IsConflict(string source) => Mapper?.IsConflict(source) == true;
         public void LogWarning(string msg) => throw new Exception(msg);
         public bool TryForwardLookupMaster(string s,out string text) { text=null;return Mapper != null && Mapper.TryForwardLookup(s,out text); }
         public bool TryName(string s,out string text) { text=null;return Mapper != null && Mapper.TryName(s,out text); }
@@ -789,6 +793,7 @@ namespace UnityEngine
     public class Component
     {
         public int GetInstanceID()=>GetHashCode();
+        public Type GetIl2CppType()=>GetType();
         public Transform transform = new();
         public Component Parent;
         public T GetComponentInParent<T>(bool includeInactive) where T:Component

@@ -15,6 +15,42 @@ internal static class SlotTests
         if (actual != expected) throw new Exception($"Expected '{expected}', got '{actual}'");
     }
 
+    internal static void CheckGachaBonus(MasterDataTranslator master)
+    {
+        TextConfigPatch.Initialize();
+        TranslationState.IsEnabled = true;
+        GCCanvas.Plugin.Trans.Mapper = master;
+        var popup = new GachaConfirmationPopup { _execData = new() { GachaMaster = new() { BonusGroupId = 7 } } };
+        var label = popup._omakeText = new TMP_Text { Parent = popup };
+        void Check(int type, int id, string jp, string ko, string key = "Gacha_Omake_Format")
+        {
+            Gc.Master.GachaBonusMaster.Sample = new() { ItemType = type, ItemId = id, ItemCount = 12 };
+            TextConfigPatch.Observe("おまけ：{0} ×{1}", key);
+            label.Set($"おまけ：{jp} ×12");
+            Equal(label.Visible, $"덤：{ko} ×12");
+            Equal(label.text, $"おまけ：{jp} ×12");
+        }
+        Check(101, 11, "AP回復薬（小）", "AP 회복약（소）");
+        Check(301, 10, "クピド", "쿠피도");
+        Check(501, 10, "クピド", "큐피드");
+        TranslationState.IsEnabled = false;
+        UiPatch.RefreshActiveTexts();
+        Equal(label.Visible, "おまけ：クピド ×12");
+        TranslationState.IsEnabled = true;
+        UiPatch.Publish(new());
+        UiPatch.RefreshActiveTexts();
+        Equal(label.Visible, "덤：큐피드 ×12");
+        Check(301, 10, "クピド", "クピド", "Unrelated");
+        Check(301, 11, "クピド", "クピド");
+        Check(9999, 10, "クピド", "クピド");
+        popup._omakeText = new TMP_Text();
+        Check(501, 10, "クピド", "クピド");
+        TextConfigPatch.Clear();
+        UiPatch.Clear();
+        GCCanvas.Plugin.Trans.Mapper = null;
+        Console.WriteLine("PASS Gacha_Omake_Format typed names, owner, key, stale sample, F2 and publication");
+    }
+
     internal static void CheckBindings(MasterDataTranslator master)
     {
         var label = new TMP_Text();

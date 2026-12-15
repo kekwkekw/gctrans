@@ -21,6 +21,17 @@ var map=new Dictionary<string,Dictionary<string,Dictionary<string,string>>> {
         ["第{0}章 {1}"]="제{0}장 {1}", ["交換{0}回"]="교환{1}회" } }
 };
 var all=new MasterDataTranslator(map,new[]{"*"});
+Check(all.IsConflict("敏捷アップ") && !all.IsConflict("取得済") && !all.IsConflict("未登録"), "Conflict probe");
+DisplayForms.Remember("原\n文","원\n문","producer","role","edition");
+DisplayForms.Remember("原\r\n文","원\r\n문","other","second","edition");
+Check(DisplayForms.TryGetMeta("原\r\n文", out var styled, out var producer, out var role, out var edition)
+    && (styled, producer, role, edition) == ("원\r\n문","producer","role","edition"), "First formatter provenance and line endings");
+DisplayForms.Remember("原\n文","충돌","other","role","edition");
+DisplayForms.Remember("原\n文","원\n문");
+Check(DisplayForms.TryGetMeta("原\n文", out styled, out producer, out role, out edition)
+    && styled == "" && producer == "conflict" && role == null && !DisplayForms.TryGet("原\n文",out _), "Sticky conflict");
+DisplayForms.Clear();
+Check(!DisplayForms.TryGetMeta("原\n文", out _, out _, out _, out _), "Clear provenance");
 Check(!all.TryForwardLookup("敏捷アップ", out _),"Ambiguous global name");
 Check(all.TryField("mPassiveSkills","ml_name","敏捷アップ",out var ko)&&ko=="민첩 증가","Scoped field");
 Check(all.TryField("mRegions","ml_name","東京|10|a",out ko)&&ko=="도쿄|10|a","Preserve metadata in scoped field");
@@ -123,6 +134,12 @@ var example=new SkillDescriptionHelper.DescriptionSettings{Description=skill.Key
 SkillDescriptionPatch.AfterReplaceDescription(example, "formatted skill");
 Check(example.Description==skill.Key && DisplayForms.TryGet("formatted skill",out var skillKo) && skillKo==skill.Value,"Skill with TinyHelp and turn counter");
 Check(DisplayForms.TryGet(source,out var rendered) && rendered=="체력15% 증가","Skill capture");
+Check(DisplayForms.TryGetMeta(source, out _, out producer, out role, out edition)
+    && (producer, role, edition) == ("SkillDescriptionPatch","ReplaceDescriptionWithParameter","fixture"), "Skill provenance");
+SkillDescriptionPatch.AfterTinyHelpConvert(source, "TinyHelp");
+SkillDescriptionPatch.AfterTinyHelpDelete(source, "NoHelp");
+Check(DisplayForms.TryGetMeta("TinyHelp", out _, out _, out role, out _) && role == "GetConvertedDescription"
+    && DisplayForms.TryGetMeta("NoHelp", out _, out _, out role, out _) && role == "GetDeletedDescription", "TinyHelp provenance");
 for(int i=0;i<8300;i++) approved.TryForwardLookup(i.ToString(),out _);
 Check(DisplayForms.TryGet(source,out var still)&&still==rendered,"Static lookups displaced dynamic label");
 DisplayForms.Clear();
@@ -146,6 +163,8 @@ foreach (bool help in new[]{false, true}) {
     Check(jp == (help?"威力7%/<help=soul>ソウル</help>3個":"威力7%/ソウル3個"),"Source language was modified");
     Check(DisplayForms.TryGet(jp,out var projected) && projected == (help?"위력 7%/<help=soul>소울</help> 3개":"위력 7%/소울 3개"),"Two-level native formatting lost");
     Check(!SkillDescriptionPatch.InPrivateReplay && Plugin.Trans.Joined==("星の","煌めき"),"Replay or title scope");
+    Check(DisplayForms.TryGetMeta(jp, out _, out producer, out role, out edition)
+        && (producer, role, edition) == ("UltimateDescriptionPatch","GetUltimateDescription","fixture"), "Ultimate provenance");
     Check(mainSkill.ml_description==mainSlots && subSkill.ml_description==subSlots
           && mainSlots[0]=="威力[[power]%]/" && subSlots[0]=="<help=soul>[[ml_name_1]]</help>[[value]]個","Master array mutated");
 }
@@ -176,6 +195,7 @@ namespace GCCanvas
 {
     public static class Plugin { public static Lookup Trans=new(); }
     public class Lookup {
+        public string Edition => "fixture";
         public MasterDataTranslator Source;
         public (string,string) Joined;
         public string ResolveSkillArgument(bool skill,string value)=>Source.ResolveSkillArgument(skill,value);

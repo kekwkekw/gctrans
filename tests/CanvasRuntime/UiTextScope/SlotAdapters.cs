@@ -1,8 +1,31 @@
 using TMPro;
 using UnityEngine;
 
+namespace Il2CppSystem { public readonly record struct Nullable<T>(T Value); }
+namespace Gc.Master
+{
+    public class GachaMaster { public int BonusGroupId; }
+    public class GachaBonusMaster
+    {
+        public int ItemType, ItemId, ItemCount;
+        public static GachaBonusMaster Sample;
+        public static GachaBonusMaster GetSampleBonusMaster(int group) => group == 7 ? Sample : null;
+    }
+    public static class ItemMaster
+    {
+        public static string GetItemName(int type, Il2CppSystem.Nullable<int> id) =>
+            (type, id.Value) switch { (301 or 501, 10) => "クピド", (101, 11) => "AP回復薬（小）", _ => null };
+    }
+}
+namespace Gc.Gacha { public class GachaExecData { public Master.GachaMaster GachaMaster; } }
+
 namespace Gc
 {
+    public class GachaConfirmationPopup : Component
+    {
+        public TMP_Text _omakeText;
+        public Gacha.GachaExecData _execData;
+    }
     public class ElementData { public int ItemType, Rarity; public string ItemName; }
     public class PluralReceiptRow : Component
     {

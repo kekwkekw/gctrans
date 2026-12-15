@@ -1,0 +1,68 @@
+using GCCanvas.Patches;
+
+internal static class PipelineTests
+{
+    internal static void Run()
+    {
+        var dict = new Dictionary<string, string>
+        {
+            ["重複"] = "사전", ["銀貨 ×1"] = "정확", ["第{0}章"] = "제{0}장",
+            ["{0} の閲覧が必要"] = "{0} 열람 필요", ["{0} {1}個で解放"] = "{0} {1}개",
+            ["祝祭"] = "사전 축제", ["単独"] = "단독"
+        };
+        static bool Display(string input, out string output)
+        {
+            output = input == "重複" ? "표시" : null;
+            return output != null;
+        }
+        static bool Field(string table, string field, string name, out string result)
+        {
+            result = (table, field, name) switch
+            {
+                ("mUnits", "ml_name", "アルテ") => "아르테",
+                ("mEvents", "ml_title", "祝祭") => "축제",
+                ("slim_mGachaGroups", "ml_name", "祝祭") => "기념",
+                _ => null
+            };
+            return result != null;
+        }
+        static bool Master(string input, out string result)
+        {
+            result = input switch
+            {
+                "銀貨 ×2" or "未登録を購入しますか？" or "第3章" or "2026年1月2日" or
+                "不明 の閲覧が必要" or "不明 3個で解放" => "잘못된 대체",
+                " <b>単独</b> " => "전체", "原文" => "마스터", _ => null
+            };
+            return result != null;
+        }
+        var labels = new UiTextLookup.LabelSources(Display, (s, _) => s == "銀貨" ? "은화" : null, Field, Master);
+        void Check(string source, string expected)
+        {
+            bool found = UiTextLookup.TryTranslate(dict, source, out var value,
+                unlockName: (s, episode) => s == "既知" && episode ? "제목" : null, labels: labels);
+            if (found != (expected != null) || value != expected) throw new Exception($"Pipeline {source} -> {value}");
+        }
+        Check("重複", "표시");
+        Check("銀貨 ×1", "정확");
+        Check("銀貨 ×2", "은화 ×2");
+        Check("未登録を購入しますか？", null);
+        Check("第3章", "제3장");
+        Check("第3章\n", "제3장\n");
+        Check("第3章\r\n", "제3장\r\n");
+        Check("<b><b><b><b><b><b>単独</b></b></b></b></b></b>", "<b><b><b><b><b><b>단독</b></b></b></b></b></b>");
+        Check("2026年1月2日", "2026년 1월 2일");
+        Check("2026年1月2日 3:45 まで", "2026년 1월 2일 3:45까지");
+        Check("アルテ生誕祭プレゼント", "아르테 탄생제 선물");
+        Check("[祝祭]報酬", "[축제] 보상");
+        Check("[祝祭ログインボーナス]報酬", "[축제 로그인 보너스] 보상");
+        Check("ガチャ[祝祭]報酬", "가챠 [기념] 보상");
+        Check(" <b>単独</b> ", "전체");
+        Check("  <color=red><b> 重複 </b></color>　", "  <color=red><b> 표시 </b></color>　");
+        Check("不明 の閲覧が必要", null);
+        Check("不明 3個で解放", null);
+        Check("<b>既知 の閲覧が必要</b>", "<b>제목 열람 필요</b>");
+        Check("重複\r\n未登録\r\n原文\r\n第3章", "표시\r\n未登録\r\n마스터\r\n제3장");
+        Console.WriteLine("PASS label precedence, shop and unlock guards, composites, nested wrappers and multiline");
+    }
+}

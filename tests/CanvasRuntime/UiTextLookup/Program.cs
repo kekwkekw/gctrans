@@ -12,6 +12,7 @@ if (args.Length == 4 && args[1] == "--probe")
     Console.WriteLine($"PROBED: {rows.Length} labels; {rows.Count(r=>r.matched)} matched");
     return;
 }
+PipelineTests.Run();
 // Even a registered prefix must never turn an English word into a quantity.
 string QuantityName(string key, bool cost) => key switch
 {

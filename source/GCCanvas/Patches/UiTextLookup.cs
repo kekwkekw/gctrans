@@ -144,15 +144,9 @@ internal static class UiTextLookup
     internal delegate bool FieldLookup(string table, string field, string name, out string value);
     private static readonly Regex ReceiptRarity = new(@"\A(?<name>[^<>\r\n]{1,180})\(★(?<rarity>[0-9]+)\)\z");
 
-    internal static bool TryReceipt(string source, int itemType, string expectedName, int expectedRarity,
-        FieldLookup lookup, out string translated)
-    {
-        translated = null;
-        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(expectedName) ||
-            expectedName.Any(c => c is >= '가' and <= '힣')) return false;
-
-        // Gc.ItemType values. Only known ItemMaster categories share mItems.
-        string table = itemType switch
+    // Gc.ItemType values. Only known ItemMaster categories share mItems.
+    internal static string ItemNameTable(int itemType) =>
+        itemType switch
         {
             1 or 2 or 11 => "mCurrencies",
             141 => "mProfileDecorations",
@@ -163,14 +157,24 @@ internal static class UiTextLookup
             402 => "mInspirations",
             451 => "mMemories",
             501 => "mArtPieces",
-            701 => "mGachaMileages",
-            // DmmPointGacha uses the platform point label, not an inventory item.
-            999 when expectedName == "DMMポイント" => "mTextConfig",
             101 or 102 or 111 or 112 or 113 or 114 or 115 or 116 or 118 or 119 or 120 or
             121 or 122 or 123 or 124 or 131 or 132 or 133 or 151 or 152 or 161 or 162 or
             163 or 171 or 172 or 173 or 181 or 182 or 601 or 602 or 603 or 604 or 621 or
             622 or 623 or 624 or 625 or 702 or 703 or 801 or 802 or 803 or 901 => "mItems",
             _ => null
+        };
+
+    internal static bool TryReceipt(string source, int itemType, string expectedName, int expectedRarity,
+        FieldLookup lookup, out string translated)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(expectedName) ||
+            expectedName.Any(c => c is >= '가' and <= '힣')) return false;
+        string table = itemType switch
+        {
+            701 => "mGachaMileages",
+            999 when expectedName == "DMMポイント" => "mTextConfig",
+            _ => ItemNameTable(itemType)
         };
         if (table == null) return false;
         if (itemType is 201 or 202 or 301 or 401)
@@ -517,10 +521,10 @@ internal static class UiTextLookup
             "次回リセット：{0:yyyy/MM/dd HH:mm}", "{0:yyyy/MM/dd HH:mm}"),
     };
 
-    private static bool TryGetOuterTagBounds(string text, out int contentStart, out int closingStart, out int end)
+    private static bool TryGetOuterTagBounds(string text, out int contentStart, out int closingStart)
     {
         contentStart = closingStart = 0;
-        end = text[^1] == '\n' ? text.Length - 1 : text.Length;
+        int end = text[^1] == '\n' ? text.Length - 1 : text.Length;
         if (end < 8 || text[0] != '<' || text[end - 1] != '>') return false;
 
         int openingEnd = text.IndexOf('>');
@@ -544,14 +548,115 @@ internal static class UiTextLookup
         return i >= 0 && text.IndexOf(token, i + token.Length, StringComparison.Ordinal) < 0;
     }
 
+    internal delegate bool Lookup(string source, out string target);
+    // Choice and TextConfig callers only accept complete UI labels. Screen labels
+    // additionally allow formatter hints, scoped names, Master and line splitting.
+    internal sealed record LabelSources(Lookup Display, Func<string, bool, string> Shop, FieldLookup Field, Lookup Master);
+
+    private static readonly Regex Calendar = new(@"\A(\d{4})年(\d{1,2})月(\d{1,2})日( \d{1,2}:\d{2}(?::\d{2})?)?[ 　]*(まで)?\z");
+
+    private static bool TryComposite(Dictionary<string, string> dictionary, string source, out string target,
+        LabelSources labels, Func<string, bool, string> unlockName)
+    {
+        target = null;
+        if (source.Length > 192) return false;
+        if (source.Contains('年') && Calendar.Match(source) is { Success:true } date)
+        {
+            target = date.Result("$1년 $2월 $3일$4") + (date.Groups[5].Success ? "까지" : "");
+            return true;
+        }
+        const string birthday = "生誕祭プレゼント", login = "ログインボーナス", reward = "]報酬";
+        if (source.EndsWith(birthday, StringComparison.Ordinal) &&
+            labels.Field("mUnits", "ml_name", source[..^birthday.Length], out var unit))
+        {
+            target = unit + " 탄생제 선물";
+            return true;
+        }
+        if (!source.EndsWith(reward, StringComparison.Ordinal)) return false;
+        bool gacha = source.StartsWith("ガチャ[", StringComparison.Ordinal);
+        int offset = gacha ? "ガチャ[".Length : 1;
+        if ((!gacha && !source.StartsWith('[')) || source.Length <= reward.Length + offset) return false;
+        string title = source[offset..^reward.Length];
+        // Resolve the whole title first. A bonus may have no corresponding event,
+        // or the event name can contain an extra series prefix such as 【A.S.】.
+        if (labels.Field(gacha ? "slim_mGachaGroups" : "slim_mLoginBonuses", "ml_name", title, out var label) ||
+            labels.Field(gacha ? "mGachaMileages" : "mEvents", gacha ? "ml_name" : "ml_title", title, out label) ||
+            TryTranslate(dictionary, title, out label, unlockName: unlockName) || labels.Master(title, out label))
+        {
+            target = (gacha ? "가챠 [" : "[") + label + "] 보상";
+            return true;
+        }
+        if (!gacha && title.EndsWith(login, StringComparison.Ordinal) && title.Length > login.Length &&
+            labels.Field("mEvents", "ml_title", title[..^login.Length], out label))
+        {
+            target = "[" + label + " 로그인 보너스] 보상";
+            return true;
+        }
+        return false;
+    }
+
     public static bool TryTranslate(Dictionary<string, string> dictionary, string original, out string translated,
-        int depth = 0, Func<string, bool, string> unlockName = null)
+        int depth = 0, Func<string, bool, string> unlockName = null, LabelSources labels = null)
     {
         translated = null;
         if (string.IsNullOrEmpty(original)) return false;
+        // Keep the original recursion budgets for label sources and UI-only wrappers.
+        if (depth > 5) labels = null;
+        if (labels != null && labels.Display(original, out translated)) return true;
         if (dictionary.TryGetValue(original, out translated)) return true;
-        if (original.Length > 200 || depth >= 8) return false;
+        if (depth >= 8 || (labels == null && original.Length > 200)) return false;
 
+        if (MatchShop(original, labels?.Shop, out translated)) return translated != null;
+        if (labels != null && TryComposite(dictionary, original, out translated, labels, unlockName)) return true;
+
+        bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
+        bool unlockSlot = episode || original.EndsWith("個で解放", StringComparison.Ordinal);
+        if (original.Length <= 200 && TryRules(dictionary, original, out translated, depth, unlockName, episode, unlockSlot))
+            return true;
+        // Unknown unlock slots must not resolve against unrelated master fields.
+        if (unlockSlot) return false;
+        if (labels != null && labels.Master(original, out translated)) return true;
+
+        var text = original.AsSpan();
+        var core = text.Trim();
+        if (!core.IsEmpty && core.Length != text.Length &&
+            TryTranslate(dictionary, core.ToString(), out var body, depth + 1, unlockName, labels))
+        {
+            int leading = text.Length - text.TrimStart().Length;
+            translated = string.Concat(text[..leading], body.AsSpan(), text[(leading + core.Length)..]);
+            return true;
+        }
+
+        if (TryGetOuterTagBounds(original, out int contentStart, out int closingStart) &&
+            TryTranslate(dictionary, original[contentStart..closingStart], out var tagBody, depth + 1, unlockName, labels))
+        {
+            translated = string.Concat(text[..contentStart], tagBody.AsSpan(), text[closingStart..]);
+            return true;
+        }
+        if (labels != null && depth == 0 && original.Contains('\n'))
+        {
+            string newline = original.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            var lines = original.Replace("\r\n", "\n").Split('\n');
+            bool changed = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!TryTranslate(dictionary, lines[i], out var line, depth + 1, unlockName, labels)) continue;
+                lines[i] = line;
+                changed = true;
+            }
+            if (changed)
+            {
+                translated = string.Join("\n", lines).Replace("\n", newline);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool TryRules(Dictionary<string, string> dictionary, string original, out string translated,
+        int depth, Func<string, bool, string> unlockName, bool episode, bool unlockSlot)
+    {
+        translated = null;
         if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))
         {
             foreach (var rule in AtelierTools)
@@ -621,22 +726,8 @@ internal static class UiTextLookup
             return true;
         }
 
-        var text = original.AsSpan();
-        var core = text.Trim();
-        if (!core.IsEmpty && core.Length != text.Length &&
-            TryTranslate(dictionary, core.ToString(), out var body, depth + 1))
-        {
-            int leading = text.Length - text.TrimStart().Length;
-            translated = string.Concat(text[..leading], body.AsSpan(), text[(leading + core.Length)..]);
-            return true;
-        }
-
-        if (TryGetOuterTagBounds(original, out int contentStart, out int closingStart, out int end) &&
-            TryTranslate(dictionary, original[contentStart..closingStart], out var tagBody, depth + 1))
-        {
-            translated = string.Concat(text[..contentStart], tagBody.AsSpan(), text[closingStart..end]);
-            return true;
-        }
+        // Regex '$' also matches before a final LF. Let the wrapper preserve it.
+        if (original.EndsWith('\n')) return false;
         foreach (Regex rule in BattleUnusable)
         {
             Match battle = rule.Match(original);
@@ -658,8 +749,7 @@ internal static class UiTextLookup
             translated = deckFormat.Replace("{0}", deck.Groups[1].Value);
             return true;
         }
-        bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
-        if (episode || original.EndsWith("個で解放", StringComparison.Ordinal))
+        if (unlockSlot)
         {
             Match unlock = (episode ? EpisodeUnlock : ItemUnlock).Match(original);
             string key = episode ? "{0} の閲覧が必要" : "{0} {1}個で解放";
@@ -684,11 +774,6 @@ internal static class UiTextLookup
             translated = resetFormat.Replace(rule.Token, reset.Groups[1].Value);
             return true;
         }
-        if (MatchShop(original, null, out translated)) return translated != null;
-        if (TryTranslateShopPattern(original, out translated))
-        {
-            return true;
-        }
-        return false;
+        return TryTranslateShopPattern(original, out translated);
     }
 }

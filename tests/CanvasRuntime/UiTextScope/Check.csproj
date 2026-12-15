@@ -14,5 +14,6 @@
     <Compile Include="../../../source/GCCanvas/Patches/ElementLabelPatch.cs" Link="ElementLabelPatch.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/TextConfigPatch.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigForm.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/TranslationDiagnostics.cs" />
   </ItemGroup>
 </Project>

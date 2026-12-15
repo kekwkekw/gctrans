@@ -96,6 +96,9 @@ public sealed partial class MasterDataTranslator
     public bool TryName(string source, out string result) =>
         _names.TryGetValue(source, out result) && !string.IsNullOrEmpty(result) && result != source;
 
+    public bool IsConflict(string original) =>
+        original != null && _plain.TryGetValue(Normalize(original), out var v) && v.Length == 0;
+
     public bool TryForwardLookup(string original, out string translated)
     {
         translated = null;
