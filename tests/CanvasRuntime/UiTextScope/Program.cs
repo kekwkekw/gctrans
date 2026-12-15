@@ -95,6 +95,10 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     TranslationState.IsEnabled = true;
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
     UiPatch.Publish(dictionary);
+    BioFlowTests.Check(master);
+    SlotTests.CheckBindings(Plugin.Trans.Mapper);
+    SlotTests.CheckReceipts(Plugin.Trans.Mapper);
+    SlotTests.CheckTypedItems();
     {
         var notice = master["mGachaNotes"]["note"].First(p => p.Key.Contains("<br>\n") && p.Key.EndsWith("<br>"));
         foreach (var (jp, ko) in new[] {
@@ -346,8 +350,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         cell.Parent = null;
         TextConfigPatch.Initialize();
         {
-            // Characterize the single pending lookup. Ordinary UI translation can
-            // mask a missing binding, so check TryGet independently of Visible.
+            // Ordinary UI translation can mask a missing binding.
             var first = new TMPro.TMP_Text();
             var second = new TMPro.TMP_Text();
             const string a = "あと3回", b = "あと5日";
@@ -366,16 +369,16 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             LookupBoth();
             first.Set(a);
             second.Set(b);
-            Binding(first, a, null);
-            Binding(second, b, null);
+            Binding(first, a, "남은 횟수 3회");
+            Binding(second, b, "5일 남음");
 
             LookupBoth();
             second.Set(b);
             first.Set(a);
-            Binding(first, a, null);
+            Binding(first, a, "남은 횟수 3회");
             Binding(second, b, "5일 남음");
 
-            // An unused lookup still captures the next identical, unrelated label.
+            // A field-specific literal can override the ordinary UI translation.
             first.Set("調度品");
             Equal(first.Visible, "비품");
             TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
@@ -391,7 +394,12 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             first.Parent = null;
 
             TextConfigPatch.Observe("あと{0}回", "A");
-            Time.frameCount++;
+            first.Set("1,000");
+            Binding(first, a, null);
+            Time.frameCount += 3;
+            first.SetText(a);
+            Binding(first, a, "남은 횟수 3회");
+            Time.frameCount += 17;
             first.Set(a);
             Binding(first, a, null);
 
@@ -399,7 +407,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             second.SetText("閉じる");
             Binding(second, b, null);
             Equal(second.Visible, "닫기");
-            Console.WriteLine("PASS: TextConfig order 0/2, reverse B only, unused lookup, master priority, stale frame and reuse");
+            Console.WriteLine("PASS: TextConfig both orders, intervening counter, delayed assignment, master priority, expiry and reuse");
         }
         var settings = new Gc.TestFilterSettings { NameAndValues = new Gc.TestFilterOption[] { new() { Name = "調度品" } } };
         foreach (var group in new Component[] { new Gc.ToggleFilterGroup { _setting = settings }, new Gc.CheckBoxFilterGroup { _setting = settings } })
@@ -425,6 +433,9 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
+        cell.Set("調度品");
+        Equal(cell.Visible, "가구");
+        Time.frameCount += TextConfigMatcher.MaxFrameAge + 1;
         cell.Set("調度品");
         Equal(cell.Visible, "비품");
         TextConfigPatch.Clear();
@@ -502,6 +513,12 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     string power = style("192.8%"), debuff = style("40%");
     foreach (var (source, expected) in new (string,string)[]{
         ("藝晶石 ×500","예정석 ×500"),
+        ("藝晶石 x 1","예정석 x 1"),
+        ("銀貨 x 1,000","은화 x 1,000"),
+        ("銀貨 × 1,000","은화 × 1,000"),
+        ("Box x 1","Box x 1"),
+        ("EX x 1,000","EX x 1,000"),
+        ("未登録 x 1","未登録 x 1"),
         ("★5×1体確定10連ガチャチケット ×1","★5×1명 확정 10연속 가챠 티켓 ×1"),
         ("ガチャ[アテネス藝術祭ガチャ ～ルノワール～]報酬","가챠 [아테네스 예술제 가챠 ～르누아르～] 보상"),
         ("[虚飾を乗り越える純真な想いログインボーナス]報酬","[허식을 뛰어넘는 순수한 마음 로그인 보너스] 보상"),
@@ -529,6 +546,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     Console.WriteLine("PASS: compound rewards, calendar, Korean spacing, styled skill and pooled F2 round trips");
 }
 var fields = master["mTextConfig"]["ml_value[]"];
+SlotTests.CheckGachaBonus(new MasterDataTranslator(master, ["mTextConfig","mItems","mSubunits","mArtPieces"]));
 var scope = new MasterDataTranslator(master, ["mTextConfig"]);
 TextConfigPatch.Initialize();
 var text = new TMPro.TMP_Text();
@@ -639,16 +657,17 @@ const string key = "あと{0}回";
 TextConfigPatch.Observe(key, "Fixture");
 text.SetText("あと4回");
 Equal(text.Visible, "남은 횟수 4회");
-var unrelated = new TMPro.TMP_Text();
-unrelated.Set("あと4回");
-Equal(unrelated.Visible, "あと4回");
+var repeated = new TMPro.TMP_Text();
+repeated.Set("あと4回");
+Equal(repeated.Visible, "남은 횟수 4회");
 text.Set("再使用");
+if (TextConfigPatch.TryGet(text, "あと4回", out _)) throw new Exception("Stale recycled binding");
 text.Set("あと4回");
-Equal(text.Visible, "あと4回");
+Equal(text.Visible, "남은 횟수 4회");
 TextConfigPatch.Observe(key, "Fixture");
 Time.frameCount++;
 text.Set("あと4回");
-Equal(text.Visible, "あと4回");
+Equal(text.Visible, "남은 횟수 4회");
 TextConfigPatch.Observe(key, "Fixture");
 var protectedText = new TMPro.TMP_Text { Parent = new EventMessageWindow() };
 protectedText.Set("あと4回");
@@ -700,6 +719,8 @@ if (passed != tested || tested == 0) throw new Exception($"TextConfig coverage {
 Console.WriteLine($"PASS {examples.Length} dynamic labels, F2, late publication, scope, pooling and legacy. Synthetic projections {passed}/{tested}.");
 TextConfigPatch.Clear();
 UiPatch.Clear();
+TextConfigTests.Run();
+DiagnosticTests.Run();
 
 }
 namespace Gc.Shop { public class ShopProductInfoView:Component { public TMPro.TMP_Text _productNameText, _productDescriptionText; } }
@@ -709,12 +730,14 @@ namespace UnityEngine { public static class Time { public static int frameCount;
 
 namespace GCCanvas
 {
-    public static class MyPluginInfo { public const string Build = "rc", PLUGIN_VERSION = "test"; }
+    public static class MyPluginInfo { public static string Build = "rc"; public const string PLUGIN_VERSION = "test"; }
     public static class Plugin { public static Adapter Trans = new(), Log = new(); }
     public class Adapter
     {
         public Dictionary<string,string> Names = new();
-        public void LogInfo(string msg) { }
+        public readonly List<string> Messages = new();
+        public void LogInfo(string msg) => Messages.Add(msg);
+        public bool IsConflict(string source) => Mapper?.IsConflict(source) == true;
         public void LogWarning(string msg) => throw new Exception(msg);
         public bool TryForwardLookupMaster(string s,out string text) { text=null;return Mapper != null && Mapper.TryForwardLookup(s,out text); }
         public bool TryName(string s,out string text) { text=null;return Mapper != null && Mapper.TryName(s,out text); }
@@ -738,6 +761,8 @@ namespace TMPro
 {
     public class TMP_Text : Component
     {
+        public RectTransform rectTransform;
+        public float fontSize, lineSpacing, characterSpacing;
         public enum TextInputSources { TextString, TextInputBox }
         public TextInputSources m_inputSource;
         public bool havePropertiesChanged;
@@ -778,9 +803,11 @@ namespace UnityEngine
     // CPU scene-tree adapter. The production policy above is compiled unchanged;
     // Native smoke checks the game's actual component ancestry separately.
     public class Transform { public string name = ""; public Transform parent; }
+    public class RectTransform { public (float width, float height) rect; }
     public class Component
     {
         public int GetInstanceID()=>GetHashCode();
+        public Type GetIl2CppType()=>GetType();
         public Transform transform = new();
         public Component Parent;
         public T GetComponentInParent<T>(bool includeInactive) where T:Component
@@ -796,7 +823,9 @@ namespace DMM.OLG.Unity.Extensions.Novel
     public class EventSelectObj:Component{}
 }
 
-namespace Gc.UnitScene { public class UnitProfileInfoView : UnityEngine.Component { public TMPro.TMP_Text _flavor; } public class UnitProfileLayerScrollCell : UnityEngine.Component { public TMPro.TMP_Text _flavorText; } }
+namespace Gc.UnitScene { public class UnitProfileInfoView : UnityEngine.Component { public TMPro.TMP_Text _flavor, _cv; } public class UnitProfileLayerScrollCell : UnityEngine.Component { public TMPro.TMP_Text _flavorText; } }
+namespace Gc.Profile { public class NaviCharaInfoView : Component { public TMPro.TMP_Text _cv; } }
+namespace Gc.SubUnit { public class SubUnitDetailVoiceProfileView : Component { public TMPro.TMP_Text _cvNameText; } }
 namespace Gc.UnitDetailPopup { public class LayerDetailPopupTabContentDescription : UnityEngine.Component { public TMPro.TMP_Text _description; } }
 namespace Gc.SubUnit { public class SubUnitDetailBasicProfileView : UnityEngine.Component { public TMPro.TMP_Text _rootsText, _flavorText; } }
 namespace Gc

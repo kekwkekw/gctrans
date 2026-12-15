@@ -21,7 +21,7 @@ public static class UltimateDescriptionPatch
             var sub = LocalizedCopy(__1);
             if (main == null || sub == null) return null;
             return SkillDescriptionHelper.GetUltimateDescription(main, sub, __2, __3, __4);
-        });
+        }, nameof(UltimateDescriptionPatch), nameof(SkillDescriptionHelper.GetUltimateDescription));
     }
 
     private static ActiveSkillMaster LocalizedCopy(ActiveSkillMaster original)

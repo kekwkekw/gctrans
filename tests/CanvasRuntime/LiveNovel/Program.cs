@@ -2,6 +2,7 @@ using GCCanvas;
 using GCCanvas.Services;
 using GCCanvas.Patches;
 using DMM.OLG.Unity.Extensions.Novel;
+using System.Text.Json;
 
 TranslationPatch.SetupTranslation("Novel", "1");
 var win = new EventMessageWindow();
@@ -85,6 +86,28 @@ TranslationPatch.Clear();
 win.Rendered="unchanged";
 TranslationPatch.RefreshActiveNovel(false);
 if(win.Rendered!="unchanged")throw new Exception("Cleared scene was refreshed");
+using var review = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "battle-review.json")));
+int checkedRows = 0;
+foreach (int id in new[] { 11, 21, 22, 31, 41, 42, 43, 44, 45, 46 })
+{
+    TranslationPatch.SetupTranslation("btl_10011109", id.ToString());
+    if (Plugin.Trans.CurrentNovelId != id) throw new Exception($"Wrong battle script ID {id}");
+    var path = Path.Combine(AppContext.BaseDirectory, "novels", $"{id}.json");
+    Plugin.Trans.Dict = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(path))!;
+    var rows = review.RootElement.GetProperty("rows").EnumerateArray()
+        .Where(row => row.GetProperty("source_id").GetString() == id.ToString()).ToArray();
+    if (rows.Length == 0 || rows.Length != Plugin.Trans.Dict.Count) throw new Exception($"Battle row count {id}");
+    foreach (var row in rows)
+    {
+        string line = row.GetProperty("jp").GetString();
+        TranslationPatch.SetMessageText(text, ref line);
+        if (line != row.GetProperty("ko").GetString() || Plugin.Trans.LookupId != id)
+            throw new Exception($"Battle translation mismatch {row.GetProperty("row_id")}");
+        checkedRows++;
+    }
+}
+if (checkedRows != 19) throw new Exception("Battle review incomplete");
+Console.WriteLine("PASS btl_10011109 short IDs, 10 files, 19 reviewed lines");
 Console.WriteLine("PASS: production novel hooks; exact collision-safe source/backlog, F2 round trip, non-story isolation, lookup/style fail-open, late translation, unsafe-hook absence and cleanup. Native ABI/layout NOT tested.");
 
 namespace HarmonyLib {
@@ -110,11 +133,11 @@ namespace GCCanvas {
  public static class Plugin {public static Translator Trans=new();public static Logger Log=new();}
  public class Logger {public void LogInfo(string s){}public void LogWarning(string s){} }
  public class Translator {
-  public int CurrentNovelId=1;public bool Fail;
+  public int CurrentNovelId, LookupId;public bool Fail;
   public Dictionary<string,string> Dict=new(){["原文一"]="같은 번역",["原文二"]="같은 번역",["別の本文"]="다른 본문"};
   public Dictionary<string,string> Names=new();
-  public void PrepareNovel(int id){}
-  public bool TryGetNovelTranslation(int id,out Dictionary<string,string> dict){if(Fail)throw new Exception("simulated lookup failure");dict=Dict;return true;}
+  public void PrepareNovel(int id)=>CurrentNovelId=id;
+  public bool TryGetNovelTranslation(int id,out Dictionary<string,string> dict){LookupId=id;if(Fail)throw new Exception("simulated lookup failure");dict=Dict;return true;}
   public bool TryReverseLookupName(string s,out string jp){jp=null;return false;}
  }
 }

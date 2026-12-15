@@ -122,6 +122,9 @@ public sealed class TranslationManager : IDisposable
 
     internal void Refresh() => _requested = true;
 
+    internal string Edition => _session?.Cache.Identity;
+    internal bool IsConflict(string original) => _session?.Master.IsConflict(original) == true;
+
     internal bool TryName(string source, out string result)
     {
         result = null;

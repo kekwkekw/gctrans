@@ -34,6 +34,8 @@ public sealed partial class MasterDataTranslator
                     string key = Normalize(jp), value = Normalize(ko);
                     if (field == "ml_name") AddUnique(_names, key, value);
                     AddUnique(map, key, value);
+                    // A voice credit can also be an unrelated name or ordinary UI text.
+                    if (field == "ml_cv_name") continue;
                     AddUnique(_plain, key, value);
                     // Both gacha notice presenters remove only a break immediately before LF.
                     if (table == "mGachaNotes" && field == "note" && key.Contains("<br>\n", StringComparison.Ordinal))
@@ -95,6 +97,9 @@ public sealed partial class MasterDataTranslator
     // unrelated description. A collision still needs an explicit field owner.
     public bool TryName(string source, out string result) =>
         _names.TryGetValue(source, out result) && !string.IsNullOrEmpty(result) && result != source;
+
+    public bool IsConflict(string original) =>
+        original != null && _plain.TryGetValue(Normalize(original), out var v) && v.Length == 0;
 
     public bool TryForwardLookup(string original, out string translated)
     {

@@ -1749,20 +1749,20 @@
     {
       "kind": "legacy_index",
       "path": "legacy-components.json",
-      "sha256": "806d5c6e14f0d367bfe60894f9cf24e095d5b07599e0f679e17606c7c760258a",
-      "size": 351764
+      "sha256": "7f9eb54118bbfb447e8193ce8801f0f230e803301d66043e4af6b69316b1269a",
+      "size": 353463
     },
     {
       "kind": "legacy_manifest",
       "path": "manifest.json",
-      "sha256": "bc2fa905ae6572e2fe52628be64cdd707bec06f36606fd786203b782259f98fa",
-      "size": 102785
+      "sha256": "2c27587b9ad9b7b6c92ec61451c3948f4c1bac0e3e1716d7f750aa2f31115923",
+      "size": 103245
     },
     {
       "kind": "master",
       "path": "master.json",
-      "sha256": "53f2769c4ef2e657ceea65cd1f54476bb064ccc299865c14ff2d53937ec5aaa9",
-      "size": 8158009
+      "sha256": "e4e9209ddf26284b8c93efa67a6b719cf04f293bfdf8ad007d583a639d1bf7ee",
+      "size": 8160517
     },
     {
       "kind": "names",
@@ -2855,6 +2855,12 @@
       "path": "novels/10057.json",
       "sha256": "bf2f40cc11a606909d8958861c4884fae1feaf62fab64850b5781f08fa7515fc",
       "size": 3000
+    },
+    {
+      "kind": "novel",
+      "path": "novels/11.json",
+      "sha256": "720af248af6c9021dfa334aa5744595ad0a6b0dc4dd8da05d95743e0422034a2",
+      "size": 712
     },
     {
       "kind": "novel",
@@ -5012,6 +5018,12 @@
     },
     {
       "kind": "novel",
+      "path": "novels/21.json",
+      "sha256": "597d250d92d22826031f5ac73275baa2a362f1cdd47734065917d1f6fbfe1db6",
+      "size": 465
+    },
+    {
+      "kind": "novel",
       "path": "novels/21000101.json",
       "sha256": "1967a81d91db01debc8787fa0e0a8151cef774979392aad93dd175b3f487c026",
       "size": 25614
@@ -5813,6 +5825,12 @@
       "path": "novels/21004602.json",
       "sha256": "4f9834ff9104b5a37a772595eea562111f2d756f220b236096f412211010f075",
       "size": 20351
+    },
+    {
+      "kind": "novel",
+      "path": "novels/22.json",
+      "sha256": "2277294da744ea32a894126ca196794f97d380d4c0d4a4b78c8369595fe12166",
+      "size": 566
     },
     {
       "kind": "novel",
@@ -7751,6 +7769,12 @@
       "path": "novels/304002.json",
       "sha256": "6271b47f37c9b2481684ccfce87069822feeb7ed8aba54cebfc844f7f5cb6889",
       "size": 2477
+    },
+    {
+      "kind": "novel",
+      "path": "novels/31.json",
+      "sha256": "bed28a811a3c8f1178b195449b9c1ddcecc778bd79369d476065ba4af697dac9",
+      "size": 902
     },
     {
       "kind": "novel",
@@ -13616,6 +13640,42 @@
     },
     {
       "kind": "novel",
+      "path": "novels/41.json",
+      "sha256": "76a8c29d76b759e104942f88bc2c01b09e415282c67cb34d84bbba99972183ee",
+      "size": 90
+    },
+    {
+      "kind": "novel",
+      "path": "novels/42.json",
+      "sha256": "0059aeb50e61ec5addbd8cb935619d6f3947f5402953bde5fb9f6ebf21e7f02d",
+      "size": 150
+    },
+    {
+      "kind": "novel",
+      "path": "novels/43.json",
+      "sha256": "34238fc214bac8e51c5d72c9475a814fb63e8d2db5cdab9523ba4ae8c06df643",
+      "size": 225
+    },
+    {
+      "kind": "novel",
+      "path": "novels/44.json",
+      "sha256": "0fed5e5ca0ac0f6a2ac50accd53e5ce857f1c3d461d86bff9b69859187c320da",
+      "size": 194
+    },
+    {
+      "kind": "novel",
+      "path": "novels/45.json",
+      "sha256": "a53c3fd2f43db0282e6da62389879b8b21de5db3e4aebfa4888fb9aa139f2235",
+      "size": 271
+    },
+    {
+      "kind": "novel",
+      "path": "novels/46.json",
+      "sha256": "a33c4b3d1f6a6574a96f3e220abfe08008e0fd6e4d09465a7c133db1acad8a08",
+      "size": 207
+    },
+    {
+      "kind": "novel",
       "path": "novels/99900001.json",
       "sha256": "82d8b0bd5788c177bf8e5ed63d3182b3fbe270f6e4277cd68bbed68dec333e93",
       "size": 13341
@@ -13667,12 +13727,12 @@
   "legacy_manifest_builder_input": "current release/index; explicit add/modify/remove; optional initial bootstrap receipt",
   "locale": "ko",
   "profile": "NextgenCandidate",
-  "revision": "ng03-79a874eb02e28a22a37553f1",
+  "revision": "ng03-ea1afa26bf0c753442417cb1",
   "schema_version": 2,
   "status": "OFFLINE_PARTIAL_NOT_ACCEPTED_REPLACEMENT",
   "ui_manifest": {
     "path": "ui/manifest.json",
-    "sha256": "7d4175263dc2ea15afaf2fa0108a37316c323df2ca551ef694f120b965ce9d8c",
+    "sha256": "fe1aa1d51270e075a7477e9fe4a1fcb2efd150c5f2e519da592ccc5be692e8a1",
     "size": 70487
   }
 }

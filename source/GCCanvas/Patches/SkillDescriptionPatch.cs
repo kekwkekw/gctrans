@@ -14,11 +14,12 @@ public static class SkillDescriptionPatch
     private static bool _reported;
     internal static bool InPrivateReplay => _formatting;
 
-    internal static void Capture(string original, Func<string> render)
+    internal static void Capture(string original, Func<string> render,
+        string producer = nameof(SkillDescriptionPatch), string role = nameof(SkillDescriptionHelper.ReplaceDescriptionWithParameter))
     {
         if (_formatting || string.IsNullOrEmpty(original)) return;
         _formatting = true;
-        try { DisplayForms.Remember(original, render()); }
+        try { DisplayForms.Remember(original, render(), producer, role, Plugin.Trans?.Edition); }
         catch (Exception ex)
         {
             if (!_reported) { _reported = true; Logger.Warn("[Skill] Keeping original description: " + ex); }
@@ -65,6 +66,7 @@ public static class SkillDescriptionPatch
     {
         if (_formatting || string.IsNullOrEmpty(rendered) || Plugin.Trans == null) return;
         if (!DisplayForms.TryGet(jp, out var ko) && !Plugin.Trans.TryForwardLookupMaster(jp, out ko)) return;
-        Capture(rendered, () => convert ? TinyHelpHelper.GetConvertedDescription(ko) : TinyHelpHelper.GetDeletedDescription(ko));
+        Capture(rendered, () => convert ? TinyHelpHelper.GetConvertedDescription(ko) : TinyHelpHelper.GetDeletedDescription(ko),
+            nameof(SkillDescriptionPatch), convert ? nameof(TinyHelpHelper.GetConvertedDescription) : nameof(TinyHelpHelper.GetDeletedDescription));
     }
 }

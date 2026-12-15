@@ -16,7 +16,8 @@
 | [동적 인수](../source/GCCanvas/Patches/SkillArgumentPatch.cs) | 한국어 계산 중에만 내포된 스킬·오브젝트·보스 명칭을 조회 | 서로 다른 후보가 존재하면 해당 인수를 그대로 유지 |
 | [DisplayTemplates](../source/GCCanvas/Services/DisplayTemplates.cs) | 미리 생성된 문자열은 완전한 형식과 슬롯 단위로 대조. 도움말의 유무와 양쪽의 서로 다른 수치를 보존 | 모호한 템플릿과 미확인 이름은 대체하지 않음 |
 | [MasterBindings](../source/GCCanvas/Patches/MasterBindings.cs) | 필드 식별자가 빠진 표시값에서 실제 소유 컴포넌트와 텍스트 필드를 확인. 전투 효과의 색상과 수치만 원본에서 보존 | 같은 부모의 다른 텍스트나 재사용된 셀에는 이전 역할을 강제하지 않음 |
-| [TextConfigPatch](../source/GCCanvas/Patches/TextConfigPatch.cs) | 포맷과 고정 문구를 같은 프레임의 다음 할당과 대조 | 프레임, 원문, 소유자가 다르면 연결을 해제 |
+| [TypedItemPatch](../source/GCCanvas/Patches/TypedItemPatch.cs) | 행과 이름 라벨을 확인하고 원문 이름을 해당 ItemType의 테이블에서 조회 | 이름·접미사·타입이 맞지 않으면 원문 유지 |
+| [TextConfigPatch](../source/GCCanvas/Patches/TextConfigPatch.cs) | [TextConfigMatcher](../source/GCCanvas/Services/TextConfigMatcher.cs)로 최근 32건을 조회 프레임부터 6프레임 후까지 대조 | 새 대입 시 해당 라벨의 이전 연결만 제거 |
 | [UiPatch](../source/GCCanvas/Patches/UiPatch.cs) | 입력·스토리·모드 자체 UI를 보호하고 TMP 표시용 버퍼를 일시 교체 | 원문 버퍼를 복구. 세션 변경 시 이전 번역 힌트를 폐기 |
 
 ### 절기
@@ -30,6 +31,26 @@
 표시 대상이 받는 원문만으로 필드가 확정되지 않을 때만 역할을 추가한다. 예를 들어 공격 상승 효과와 공격 증가 패시브는 같은 일본어여도 다른 사전을 사용한다. 프로필과 로딩 팁, 작품명과 상품명, 계열과 적 이름도 마찬가지다. 던전 조건은 현재 게임의 랭크 레코드가 참조하는 패시브에서 명칭을 가져온다. 이전 랭크 번역 자산은 유지한다.
 
 화면 경로와 순번, 특정 캐릭터 ID, 절기 완성명 목록은 연결 규칙으로 사용하지 않는다. 새 UI가 기존 데이터 생산자 또는 공통 표시 컴포넌트를 사용하면 기존 규칙이 적용된다. 새로운 방식으로 여러 필드를 가공하거나 어느 테이블에서 왔는지 잃은 문자열에는 별도의 근거와 연결이 필요할 수 있다.
+
+### 공용 아이템 이름
+
+PC판 `Assembly-CSharp.dll`의 메서드 토큰과 `GameAssembly.dll`의 호출 및 문자열을 대조했다. 아래 RVA는 조사한 바이너리에서의 위치다. 패치는 메서드 시그니처를 사용한다. 이름 필드는 모두 `TextMeshProUGUI`다.
+
+| 메서드 | RVA | 필드 | 타입과 원문 출처 | 표시 형식 |
+|---|---|---|---|---|
+| `Gc.PresentScrollCell.Setup(IPresent)` | `619760` | `_itemNameText` | `ItemDataToDisplayIcon`의 `ItemType`과 `Name` | 이름 뒤 공백 한 칸과 수량이 양수일 때 `×{0:#,0}` |
+| `Gc.RewardListScrollCell.Setup(RewardListScrollCellData)` | `62A170` | `_itemNameText` | `IconData`의 `ItemType`과 `ItemName` | 데이터 생성자에서 `{0} x {1}`로 조립 |
+| `Gc.BoxGacha.BoxGachaDetailScrollCellView.Setup(BoxGachaDetailScrollCellData)` | `AF5490` | `_itemNameText` | `ItemData`의 `ItemType`과 `ItemName` | `{0} x {1}` |
+| `Gc.ItemDetailPopup.Setup()` | `5E58F0` | `_nameText` | `_dataList[_currentIndex]`의 `IconData.ItemType`과 `ItemName` | 이름 |
+| `Gc.Item.ItemDetailView.UpdateView(ItemDetailViewData)` | `890760` | `_itemNameText` | `ItemType`과 `ItemName` | 이름 |
+| `Gc.ExchangeInfoView.Setup(ExchangeInfoViewData)` | `5BB850` | `_nameText` | `ExchangedData`의 `ItemType`과 `ItemName` | 이름 |
+| `Gc.PluralReceiptRow.Setup(ElementData)` | `6164B0` | `itemText` | `ItemType`, `ItemName`, `Rarity` | 201·202·301·401만 이름 뒤에 `(★N)` |
+
+선물의 `OriginalItemData.Name`과 `ElementData.ItemName`은 같은 `ItemMaster.GetItemName(type, id)`을 호출한다. 팝업은 첫 로드와 좌우 페이지 이동이 모두 `Setup()`을 호출한다. 수량 표기와 공백은 원문 그대로 남긴다. 진단을 켜면 수령 행은 `receipt_mismatch`, 나머지 여섯 곳은 `typed_item_mismatch`로 구분한다.
+
+### TextConfig 조회와 대입
+
+매칭에 성공한 조회는 유효 기간 안에 여러 셀에서 재사용한다. 고정 문구 완전 일치, 고정 텍스트가 긴 형식, 자리표시자가 적은 형식, 최신 조회 순으로 선택한다. 한 글자 단위만 있는 형식은 확인된 카운터와 시간 표기에 한정한다. 이미 연결된 라벨은 조회 만료 후에도 F2로 전환할 수 있다. 사전을 다시 게시하면 보류 조회를 비우고 연결된 원문을 새 사전으로 다시 렌더링한다.
 
 ## 변경 시 검사
 

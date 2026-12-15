@@ -24,6 +24,8 @@ public static class Config
 
     public static ConfigEntry<bool> AsyncMode;
 
+    public static ConfigEntry<bool> LogUntranslated;
+
     public static ConfigEntry<string[]> MasterDataTables;
 
     public static ConfigEntry<string> FontBundlePath;
@@ -75,6 +77,9 @@ public static class Config
         CgZoomEnabled = Plugin.ConfigFile.Bind<bool>("QoL", "CgZoomEnabled", true, "노벨·메모리에서 휠 위로 확대, 아래로 축소. 확대 중 좌클릭 드래그 이동. 휠클릭/R 초기화, 숫자패드 +/- 보조. 로그는 ↑ 또는 로그 버튼.");
         ScreenshotHotkeyEnabled = Plugin.ConfigFile.Bind<bool>("QoL", "ScreenshotHotkeyEnabled", true, "F12 키로 클린 스크린샷(노벨/CG 씬에서는 UI 자동 숨김)을 Screenshots 폴더에 저장합니다.");
         Plugin.ConfigFile.Bind<int>("General", "SettingsSchema", 1, "GCCanvas 설정 형식");
+        LogUntranslated = Plugin.ConfigFile.Bind<bool>("Diagnostics", "LogUntranslated", false, "개발자용 미번역 UI 진단 로그를 기록합니다. 일본어 원문 일부가 로그에 포함됩니다.");
+        Services.TranslationDiagnostics.Enabled = LogUntranslated.Value;
+        LogUntranslated.SettingChanged += (_, _) => Services.TranslationDiagnostics.Enabled = LogUntranslated.Value;
         UpdateMode = Plugin.ConfigFile.Bind<string>("Updates", "Mode", "stable", "stable 또는 offline. 사용자 자료는 항상 오프라인으로 읽습니다.");
         TranslationLanguage = Plugin.ConfigFile.Bind<string>("Translation", "Language", "ko", "번역 폴더의 locale. 한국어 패키지: ko");
         AsyncMode = Plugin.ConfigFile.Bind<bool>("Translation", "AsyncMode", false, "비동기 대사 로딩. 끄면 시나리오 진입 때 검증된 로컬 대사를 먼저 읽습니다. 서버 응답을 기다리지 않습니다.");

@@ -27,6 +27,9 @@ try
     Has("[Translation.MasterData]\nEnabledTables=","EnabledTables =");
     Has("[Translation.MasterData]\nEnabledTables=mKeys, Items,Items","EnabledTables = mKeys, Items, Items");
     Has("","EnabledTables = *");
+    Has("","LogUntranslated = false");
+    Has("[Diagnostics]\nLogUntranslated=true","LogUntranslated = true");
+    Reject("[Diagnostics]\nLogUntranslated=1");
     Has("[Message.Text]\nMessageColor=#bb19de","MessageColor = BB19DEFF");
     Has("[Translation]\nCDN=https://raw.githubusercontent.com/kekwkekw/gctrans/main/","Mode = stable");
     foreach(var k in new[]{"","none","offline","https://raw.githubusercontent.com/anosu/girlscreation-translation/main"})

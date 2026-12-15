@@ -138,8 +138,15 @@ def canvas_data(data, index):
         files[name] = (folder/name).read_bytes()
     catalog = json.loads(files.pop(index))
     additions = json.loads(overlay)
-    catalog['entries'].extend(additions['entries'])
+    overridden = {(e['kind'], e['name'], e['width'], e['height']) for e in additions['entries']}
+    catalog['entries'] = [
+        e for e in catalog['entries']
+        if (e['kind'], e['name'], e['width'], e['height']) not in overridden
+    ] + additions['entries']
     catalog['prefetch'].extend(additions['prefetch'])
+    referenced = {e['file'] for e in catalog['entries']}
+    for stale in [k for k in files if k.startswith('images/') and k not in referenced]:
+        files.pop(stale)
     raw = encode(catalog)
     validate_image_index(raw, files.__getitem__)
     index = 'image-indexes/' + sha(raw) + '.json'

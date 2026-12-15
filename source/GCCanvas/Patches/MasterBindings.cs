@@ -3,12 +3,15 @@ using System.Text.RegularExpressions;
 using Gc;
 using Gc.Battle.Object;
 using Gc.Battle.UI.Detail;
+using Gc.Gacha;
+using Gc.Quest;
 using Gc.Shop;
 using Gc.Museum;
 using Gc.Atelier;
 using Gc.SubUnit;
 using Gc.UnitDetailPopup;
 using Gc.UnitScene;
+using GCCanvas.Services;
 using TMPro;
 
 namespace GCCanvas.Patches;
@@ -37,7 +40,9 @@ internal static class MasterBindings
 
     private static readonly Binding[] Roles =
     {
-        new("slim_mShopProducts", "ml_name", Slot<ShopProductInfoView>(v => v._productNameText)),
+        new("slim_mShopProducts", "ml_name", Any(
+            Slot<ShopProductInfoView>(v => v._productNameText),
+            Slot<ShopTimeSalePopup>(v => v._productNameText))),
         new("slim_mShopProducts", "ml_description", Slot<ShopProductInfoView>(v => v._productDescriptionText)),
         new("slim_mLoadingTips", "ml_title", Slot<LoadingTipsPageParts>(v => v.title)),
         new("slim_mLoadingTips", "ml_desc", Slot<LoadingTipsPageParts>(v => v.desc)),
@@ -46,10 +51,39 @@ internal static class MasterBindings
         new("mLayers", "ml_flavor_text", Slot<UnitProfileLayerScrollCell>(v => v._flavorText), Reflow: true),
         new("mLayers", "ml_flavor_text", Slot<LayerDetailPopupTabContentDescription>(v => v._description)),
         new("mUnits", "ml_flavor_text", Slot<UnitProfileInfoView>(v => v._flavor), Reflow: true),
+        new("mUnits", "ml_cv_name", Any(
+            Slot<UnitProfileInfoView>(v => v._cv),
+            NaviVoice)),
+        new("mSubunits", "ml_cv_name", Slot<SubUnitDetailVoiceProfileView>(v => v._cvNameText)),
         new("mSubunits", "ml_flavor_text", Slot<SubUnitDetailBasicProfileView>(v => v._flavorText), Reflow: true),
         new("mSubunits", "ml_roots", Slot<SubUnitDetailBasicProfileView>(v => v._rootsText)),
         new("mTextConfig", "ml_value", FilterOption),
         new("mShopCategories", "ml_name", Slot<ShopCategoryFrame>(v => v._cellText)),
+        new("mNovels", "ml_title", Any(
+            Slot<Gc.Novel.ContentScrollCell>(v => v._title),
+            Slot<NovelContentView>(v => v._title),
+            Slot<Gc.Profile.NaviCharaNovelScrollCell>(v => v._title),
+            Slot<NovelOpenConfirmPopup>(v => v._novelTitle),
+            Slot<GachaSlidePartsSkillOrAdultDetail>(v => v._storyName),
+            EpisodeTitle)),
+        new("mQuestStages", "ml_name", Any(
+            StageNovelTitle,
+            Slot<StageSelectBattleView>(v => v._title),
+            Slot<QuestTitleView>(v => v._title),
+            Slot<DayOfWeekQuestSkipStageScrollCell>(v => v._title),
+            Slot<ChallengeQuestScrollCell>(v => v._title))),
+        new("mSubunits", "ml_name", Any(
+            Slot<SubUnitDetailStatusView>(v => v._nameText),
+            Slot<SubUnitEnhanceInheritanceScrollCell>(v => v._nameText),
+            Slot<SubUnitInfoFrame>(v => v._nameText),
+            Slot<EnhanceCheckSubUnitFrame>(v => v._nameText),
+            Slot<SelectedSubUnitParameterView>(v => v._name),
+            Slot<SubUnitPaletteView>(v => v._name),
+            Slot<UnitUltimateSubUnitConfigurationView>(v => v._subUnitName),
+            Slot<GachaFactorScrollCell>(v => v._top?._subunitName),
+            Slot<ShopTimeSaleChoiceProductView>(v => v._subUnitNameText))),
+        // Only a complete partner name. Joined ultimate titles use MasterJoin.
+        new("mActiveSkills", "ml_name2", Slot<UnitUltimatePerformanceView>(v => v._name)),
         // Only dedicated art titles. A generic item/reward label can denote a
         // quest, a product or an art piece and must not be treated as art.
         new("mArtPieces", "ml_name", Any(
@@ -63,8 +97,32 @@ internal static class MasterBindings
         new("mPassiveSkills", "ml_name", Any(
             Slot<LayerPassiveSkillCellView>(v => v._skillNameText),
             Slot<PassiveScrollCell>(v => v._nameText),
+            Slot<EquipmentPassiveView>(v => v._skillNameText),
+            Slot<LayerEnhanceLayerPassiveSkillContentView>(v => v._skillNameText),
+            Slot<RewardPassiveSkillView>(v => v._name),
+            Slot<MemorySkillDetailFrame>(v => v._nameText),
+            Slot<SelectedEquipmentView>(v => v._passiveSkillName),
+            Slot<CustomPassiveIconView>(v => v._skillNameText),
+            Slot<CustomPassiveEffectListCell>(v => v._effectName),
             RankPassive))
     };
+
+    private static bool EpisodeTitle(TMP_Text label, string source)
+    {
+        var cell = label.GetComponentInParent<EpisodeContentCellView>(true);
+        return cell != null && (cell._normalObject?._titleText == label ||
+            cell._r18Object?._titleText == label || cell._lockCloseObject?._titleText == label ||
+            cell._lockObject?._titleText == label);
+    }
+
+    private static bool StageNovelTitle(TMP_Text label, string source)
+    {
+        var titles = label.GetComponentInParent<StageSelectNovelView>(true)?._titles;
+        if (titles == null) return false;
+        foreach (var title in titles)
+            if (title == label) return true;
+        return false;
+    }
 
     // Filter names are collected before their controls are created, so they
     // cannot depend on TextConfig's immediately preceding lookup. Match a
@@ -85,15 +143,25 @@ internal static class MasterBindings
         return false;
     }
 
-    // Preserve the base font and authored buffers. Only the visible copy of
-    // a long biography needs extra space in the five-line profile panel.
-    private static string Flow(string value)
+    // NaviCharaInfoView.Initialize assigns a literal. Reuse only its exact mUnits entry.
+    private static bool NaviVoice(TMP_Text label, string source) =>
+        source == "佐倉江美" && label.GetComponentInParent<Gc.Profile.NaviCharaInfoView>(true)?._cv == label;
+
+    // During PopulateTextProcessingArray only read existing metrics. Asking TMP
+    // for preferred sizes here would re-enter the parser.
+    private static string Flow(TMP_Text text, string value)
     {
-        var body = value.ReplaceLineEndings(" ");
-        if (body.Length < 120 || body.Contains('<')) return body;
-        int units = 0;
-        foreach (char ch in body) units += ch < 128 ? 1 : 2;
-        return units > 240 ? "<size=88%>" + body + "</size>" : body;
+        try
+        {
+            var transform = text != null ? text.rectTransform : null;
+            if (transform != null)
+            {
+                var rect = transform.rect;
+                return BioFlow.Fit(value, rect.width, rect.height, text.fontSize, text.lineSpacing, text.characterSpacing);
+            }
+        }
+        catch (Exception) { /* A recycled IL2CPP component can lose its transform. */ }
+        return BioFlow.Fit(value, 0, 0, 0, 0, 0);
     }
 
     private static bool RankPassive(TMP_Text label, string source)
@@ -113,7 +181,7 @@ internal static class MasterBindings
         foreach (var role in Roles)
             if (master.TryField(role.Table, role.Field, source, out var value) && role.Matches(text, source))
             {
-                target = role.Reflow ? Flow(value) : value;
+                target = role.Reflow ? Flow(text, value) : value;
                 return true;
             }
 
