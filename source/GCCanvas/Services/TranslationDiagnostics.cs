@@ -41,10 +41,11 @@ internal static class TranslationDiagnostics
     }
 
     internal static void Report(string source, string owner, string name, bool conflict,
-        int? receiptType, string configKey, Action<string> log)
+        int? itemType, string configKey, Action<string> log, bool receipt = false)
     {
         if (!ShouldInspect(source)) return;
-        var (reason, detail) = receiptType.HasValue ? ("receipt_mismatch", $"itemType={receiptType}") :
+        var (reason, detail) = itemType.HasValue ?
+            (receipt ? "receipt_mismatch" : "typed_item_mismatch", $"itemType={itemType}") :
             configKey != null ? ("textconfig_untranslated", configKey) :
             conflict ? ("conflict", "master") : ("unmatched", "-");
         string line = $"[Diag] reason={reason} owner={Escape(owner)}/{Escape(name)} detail={Escape(detail)} text={Escape(source)}";

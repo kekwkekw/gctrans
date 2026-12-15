@@ -27,13 +27,13 @@ public static class UiPatch
 
     internal static void Publish(Dictionary<string, string> entries)
     {
-        TextConfigPatch.Publish();
         _translations = entries == null ? new(StringComparer.Ordinal) : new(entries, StringComparer.Ordinal);
         // Japanese compact labels sometimes apply extreme negative tracking.
         // Keep the native spacing for long labels and the original F2 buffer.
         foreach (var (jp, ko) in _translations)
             if (ko != null && ko.Contains("<cspace=-", StringComparison.Ordinal))
                 _translations[jp] = ShortTracking.Replace(ko, "$1");
+        TextConfigPatch.Publish();
         Plugin.Log.LogInfo($"UI dictionary ready ({_translations.Count} entries)");
     }
 
@@ -73,10 +73,10 @@ public static class UiPatch
     private static bool TryTranslateDisplay(TMP_Text text, int id, string original, out string translated)
     {
         translated = null;
-        // A stale or mismatched receipt must not fall through to an unrelated name.
-        if (PluralReceiptPatch.TryGet(text, id, out var item))
-            return Plugin.Trans != null && UiTextLookup.TryReceipt(original, item.Type, item.Name,
-                item.Rarity, Plugin.Trans.TryField, out translated);
+        // A mismatched typed slot must not fall through to an unrelated name.
+        if (TypedItemPatch.TryGet(text, id, out var item))
+            return Plugin.Trans != null && UiTextLookup.TryTypedItem(original, item.Type, item.Name,
+                item.Mode, item.Rarity, Plugin.Trans.TryField, out translated);
         if (ElementLabelPatch.TryTranslate(text, original, out translated) ||
             MasterBindings.TryTranslate(text, original, out translated) ||
             TextConfigPatch.TryGet(text, original, out translated)) return true;
@@ -169,11 +169,11 @@ public static class UiPatch
         return id;
     }
 
-    private static void ForgetTmp(int id)
+    internal static void ForgetTmp(int id)
     {
         _trackedTmp.Remove(id);
         TextConfigPatch.Forget(id);
-        PluralReceiptPatch.Forget(id);
+        TypedItemPatch.Forget(id);
     }
 
     private static void PruneTrackedTmp()
@@ -240,10 +240,11 @@ public static class UiPatch
         if (!TranslationDiagnostics.ShouldInspect(source)) return;
         try
         {
-            int? receipt = PluralReceiptPatch.TryGet(text, id, out var item) ? item.Type : null;
+            bool typed = TypedItemPatch.TryGet(text, id, out var item);
             TranslationDiagnostics.Report(source, text.GetIl2CppType().Name, text.transform.name,
-                Plugin.Trans?.IsConflict(source) == true, receipt, TextConfigPatch.UntranslatedKey(text, id, source),
-                static line => Plugin.Log.LogInfo(line));
+                Plugin.Trans?.IsConflict(source) == true, typed ? item.Type : null,
+                TextConfigPatch.UntranslatedKey(text, id, source), static line => Plugin.Log.LogInfo(line),
+                receipt: item.Mode == ItemLabelMode.ReceiptRarity);
         }
         catch (Exception) { /* A pooled component may have been destroyed. */ }
     }
@@ -361,7 +362,7 @@ public static class UiPatch
         Reported.Clear();
         TranslationDiagnostics.Clear();
         _trackedTmp.Clear();
-        PluralReceiptPatch.Clear();
+        TypedItemPatch.Clear();
         _legacyOriginals.Clear();
         _translations.Clear();
     }

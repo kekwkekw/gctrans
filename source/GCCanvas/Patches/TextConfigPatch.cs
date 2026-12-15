@@ -14,10 +14,9 @@ namespace GCCanvas.Patches;
 [HarmonyPatch]
 internal static class TextConfigPatch
 {
-    private sealed record Pending(int Frame, string Template, string Target, string Key);
     private sealed record Binding(Component Owner, TextConfigForm Form, string Translation, string Key);
     private static readonly Dictionary<int,Binding> Bound = new();
-    private static Pending _next;
+    private static readonly TextConfigMatcher Matcher = new();
     private static int _mainThread;
     private static bool _warned;
     private static readonly HashSet<string> Traced = new();
@@ -96,16 +95,15 @@ internal static class TextConfigPatch
     internal static void Observe(string __result, string __0)
     {
         if (Environment.CurrentManagedThreadId != _mainThread) return;
-        _next = null;
         if (string.IsNullOrEmpty(__result)) return;
         try
         {
             var target = Lookup(__result);
             // A literal TextConfig can conflict with the UI or another table.
-            // Carry it only to the next exact, same-frame assignment.
+            // Retain only literals that need a distinct field translation.
             if (!__result.Contains('{') && (target == null || target == __result ||
                 (UiPatch.TryTranslate(__result, out var ui) && ui == target))) return;
-            _next = new Pending(Time.frameCount, __result, target, __0);
+            Matcher.Observe(Time.frameCount, __result, target, __0);
             Trace(__0, "lookup");
         }
         catch (Exception ex) { Warn(ex); }
@@ -122,26 +120,23 @@ internal static class TextConfigPatch
     internal static void Bind(Component owner, string source)
     {
         if (Environment.CurrentManagedThreadId != _mainThread) return;
-        var next = _next;
-        _next = null;
-        if (next == null && Bound.Count == 0) return;
+        if (Matcher.Count == 0 && Bound.Count == 0) return;
         try
         {
             if (owner == null) return;
             int id = owner.GetInstanceID();
             Bound.Remove(id);
-            if (next == null || next.Frame != Time.frameCount || UiTextScope.IsProtected(owner)) return;
-            var form = TextConfigForm.Bind(next.Template, source);
-            if (form == null) return;
-            var translated = Render(owner, form, next.Key, next.Target);
+            if (Matcher.Count == 0 || Matcher.Match(Time.frameCount, source) is not { } match ||
+                UiTextScope.IsProtected(owner)) return;
+            var translated = Render(owner, match.Form, match.Key, match.Target);
             if (Bound.Count >= 4096)
             {
                 foreach (int old in new List<int>(Bound.Keys))
                     if (Bound[old].Owner == null) Bound.Remove(old);
                 if (Bound.Count >= 4096) return;
             }
-            Trace(next.Key, translated == null ? "untranslated" : "bound");
-            Bound[id] = new Binding(owner, form, translated, next.Key);
+            Trace(match.Key, translated == null ? "untranslated" : "bound");
+            Bound[id] = new Binding(owner, match.Form, translated, match.Key);
         }
         catch (Exception ex) { Warn(ex); }
     }
@@ -162,7 +157,7 @@ internal static class TextConfigPatch
     // Late startup and edition changes must also update already-visible labels.
     internal static void Publish()
     {
-        _next = null;
+        Matcher.Clear();
         foreach (var id in new List<int>(Bound.Keys))
         {
             var item = Bound[id];
@@ -181,7 +176,7 @@ internal static class TextConfigPatch
     internal static void Clear()
     {
         _mainThread = 0;
-        _next = null;
+        Matcher.Clear();
         _warned = false;
         Traced.Clear();
         Bound.Clear();

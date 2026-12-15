@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace GCCanvas.Patches;
 
+internal enum ItemLabelMode { Exact, ReceiptRarity, QuantitySuffix }
+
 // Exact lookup remains first. These complete labels were observed in Native UI;
 // no substring translation, hierarchy selectors, or general template parser.
 internal static class UiTextLookup
@@ -62,7 +64,9 @@ internal static class UiTextLookup
     private static readonly Regex Exchange = new(@"\A(?:(?<cost>" + Slot + @")を(?<nl>\r?\n))?(?<item>" + Slot + @")に交換しますか[？?]\z");
     private static readonly Regex ExchangeFor = new(@"\A(?<item>" + Slot + @")と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
     private static readonly Regex Shortage = new(@"\A(?<exchange>交換に)?必要な「(?<cost>" + Slot + @")」(?<short>が不足しています|が足りません)?。?\z");
-    private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*(?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3}))\z");
+    private const string Amount = @"(?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})";
+    private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*" + Amount + @")\z");
+    private static readonly Regex TypedQuantity = new(@"\A(?:[ 　]*×[ 　]*|[ 　]+x[ 　]+)" + Amount + @"\z");
     private static readonly Regex Colored = new(@"\A<(?:color=(?:[a-zA-Z]{1,16}|#[a-fA-F0-9]{3,8})|#[a-fA-F0-9]{3,8})>(?<body>[^<>]+)</color>\z", RegexOptions.IgnoreCase);
 
     internal static bool MatchShop(string text, Func<string,bool,string> lookup, out string result)
@@ -164,12 +168,13 @@ internal static class UiTextLookup
             _ => null
         };
 
-    internal static bool TryReceipt(string source, int itemType, string expectedName, int expectedRarity,
-        FieldLookup lookup, out string translated)
+    internal static bool TryTypedItem(string source, int itemType, string expectedName, ItemLabelMode mode,
+        int expectedRarity, FieldLookup lookup, out string translated)
     {
         translated = null;
         if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(expectedName) ||
-            expectedName.Any(c => c is >= '가' and <= '힣')) return false;
+            expectedName.Any(c => c is >= '가' and <= '힣' or '<' or '>' or '\r' or '\n') ||
+            !source.StartsWith(expectedName, StringComparison.Ordinal)) return false;
         string table = itemType switch
         {
             701 => "mGachaMileages",
@@ -177,19 +182,25 @@ internal static class UiTextLookup
             _ => ItemNameTable(itemType)
         };
         if (table == null) return false;
-        if (itemType is 201 or 202 or 301 or 401)
+        string suffix = source[expectedName.Length..];
+        if (mode == ItemLabelMode.ReceiptRarity && itemType is 201 or 202 or 301 or 401)
         {
             var match = ReceiptRarity.Match(source);
             if (!match.Success || match.Groups["name"].Value != expectedName ||
                 match.Groups["rarity"].Value != expectedRarity.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 return false;
         }
-        else if (source != expectedName) return false;
+        else if (mode == ItemLabelMode.QuantitySuffix)
+        {
+            // Present always concatenates a space, even when the count is absent.
+            if (suffix is not ("" or " ") && (suffix.Length > 32 || !TypedQuantity.IsMatch(suffix))) return false;
+        }
+        else if (suffix.Length != 0) return false;
 
         string field = table == "mTextConfig" ? "ml_value" : "ml_name";
         if (!lookup(table, field, expectedName, out var ko) || string.IsNullOrEmpty(ko) || ko == expectedName)
             return false;
-        translated = ko + source[expectedName.Length..];
+        translated = ko + suffix;
         return true;
     }
 

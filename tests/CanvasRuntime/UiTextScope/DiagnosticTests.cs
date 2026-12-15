@@ -49,6 +49,12 @@ internal static class DiagnosticTests
         text.Set("違う名前");
         Check(lines.Last().Contains("reason=receipt_mismatch owner=TMP_Text/Label detail=itemType=301 "), "Receipt mismatch");
         row.Setup(null);
+        var exchange = new ExchangeInfoView { _nameText = text };
+        text.Parent = exchange;
+        exchange.Setup(new() { ExchangedData = new() { ItemType = 501, ItemName = "別名" } });
+        text.Set("違う名前");
+        Check(lines.Last().Contains("reason=typed_item_mismatch owner=TMP_Text/Label detail=itemType=501 "), "Typed item mismatch");
+        exchange.Setup(null);
         text.Parent = null;
         TextConfigPatch.Observe("不明{0}", "Unknown_Key");
         text.Set("不明42");
@@ -57,7 +63,7 @@ internal static class DiagnosticTests
         text.Set("かな\nカナ" + new string('文', 150));
         Check(lines.Last().EndsWith(@"text=かな\nカナ" + new string('文', 114)) &&
             lines.Last().Contains("reason=unmatched "), "Escaped text limit or stale binding");
-        Check(lines.Count(x => x.StartsWith("[Diag]")) == 4, "Unexpected diagnostic count");
+        Check(lines.Count(x => x.StartsWith("[Diag]")) == 5, "Unexpected diagnostic count");
         TextConfigPatch.Clear();
         UiPatch.Clear();
         lines.Clear();

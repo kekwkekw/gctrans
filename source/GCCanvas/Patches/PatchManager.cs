@@ -42,7 +42,7 @@ public static class PatchManager
         if (story) Install(typeof(ChoicePatch));
         if (ui)
         {
-            Install(typeof(PluralReceiptPatch));
+            Install(typeof(TypedItemPatch));
             if (Install(typeof(TextConfigPatch))) TextConfigPatch.Initialize();
             Install(typeof(GlossaryPatch));
             Install(typeof(SkillDescriptionPatch));

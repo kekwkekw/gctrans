@@ -97,6 +97,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     UiPatch.Publish(dictionary);
     SlotTests.CheckBindings(Plugin.Trans.Mapper);
     SlotTests.CheckReceipts(Plugin.Trans.Mapper);
+    SlotTests.CheckTypedItems();
     {
         var notice = master["mGachaNotes"]["note"].First(p => p.Key.Contains("<br>\n") && p.Key.EndsWith("<br>"));
         foreach (var (jp, ko) in new[] {
@@ -348,8 +349,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         cell.Parent = null;
         TextConfigPatch.Initialize();
         {
-            // Characterize the single pending lookup. Ordinary UI translation can
-            // mask a missing binding, so check TryGet independently of Visible.
+            // Ordinary UI translation can mask a missing binding.
             var first = new TMPro.TMP_Text();
             var second = new TMPro.TMP_Text();
             const string a = "あと3回", b = "あと5日";
@@ -368,16 +368,16 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             LookupBoth();
             first.Set(a);
             second.Set(b);
-            Binding(first, a, null);
-            Binding(second, b, null);
+            Binding(first, a, "남은 횟수 3회");
+            Binding(second, b, "5일 남음");
 
             LookupBoth();
             second.Set(b);
             first.Set(a);
-            Binding(first, a, null);
+            Binding(first, a, "남은 횟수 3회");
             Binding(second, b, "5일 남음");
 
-            // An unused lookup still captures the next identical, unrelated label.
+            // A field-specific literal can override the ordinary UI translation.
             first.Set("調度品");
             Equal(first.Visible, "비품");
             TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
@@ -393,7 +393,12 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             first.Parent = null;
 
             TextConfigPatch.Observe("あと{0}回", "A");
-            Time.frameCount++;
+            first.Set("1,000");
+            Binding(first, a, null);
+            Time.frameCount += 3;
+            first.SetText(a);
+            Binding(first, a, "남은 횟수 3회");
+            Time.frameCount += 17;
             first.Set(a);
             Binding(first, a, null);
 
@@ -401,7 +406,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             second.SetText("閉じる");
             Binding(second, b, null);
             Equal(second.Visible, "닫기");
-            Console.WriteLine("PASS: TextConfig order 0/2, reverse B only, unused lookup, master priority, stale frame and reuse");
+            Console.WriteLine("PASS: TextConfig both orders, intervening counter, delayed assignment, master priority, expiry and reuse");
         }
         var settings = new Gc.TestFilterSettings { NameAndValues = new Gc.TestFilterOption[] { new() { Name = "調度品" } } };
         foreach (var group in new Component[] { new Gc.ToggleFilterGroup { _setting = settings }, new Gc.CheckBoxFilterGroup { _setting = settings } })
@@ -427,6 +432,9 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
+        cell.Set("調度品");
+        Equal(cell.Visible, "가구");
+        Time.frameCount += TextConfigMatcher.MaxFrameAge + 1;
         cell.Set("調度品");
         Equal(cell.Visible, "비품");
         TextConfigPatch.Clear();
@@ -648,16 +656,17 @@ const string key = "あと{0}回";
 TextConfigPatch.Observe(key, "Fixture");
 text.SetText("あと4回");
 Equal(text.Visible, "남은 횟수 4회");
-var unrelated = new TMPro.TMP_Text();
-unrelated.Set("あと4回");
-Equal(unrelated.Visible, "あと4回");
+var repeated = new TMPro.TMP_Text();
+repeated.Set("あと4回");
+Equal(repeated.Visible, "남은 횟수 4회");
 text.Set("再使用");
+if (TextConfigPatch.TryGet(text, "あと4回", out _)) throw new Exception("Stale recycled binding");
 text.Set("あと4回");
-Equal(text.Visible, "あと4回");
+Equal(text.Visible, "남은 횟수 4회");
 TextConfigPatch.Observe(key, "Fixture");
 Time.frameCount++;
 text.Set("あと4回");
-Equal(text.Visible, "あと4回");
+Equal(text.Visible, "남은 횟수 4회");
 TextConfigPatch.Observe(key, "Fixture");
 var protectedText = new TMPro.TMP_Text { Parent = new EventMessageWindow() };
 protectedText.Set("あと4回");
@@ -709,6 +718,7 @@ if (passed != tested || tested == 0) throw new Exception($"TextConfig coverage {
 Console.WriteLine($"PASS {examples.Length} dynamic labels, F2, late publication, scope, pooling and legacy. Synthetic projections {passed}/{tested}.");
 TextConfigPatch.Clear();
 UiPatch.Clear();
+TextConfigTests.Run();
 DiagnosticTests.Run();
 
 }

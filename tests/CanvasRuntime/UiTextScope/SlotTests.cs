@@ -1,5 +1,7 @@
 using Gc;
+using Gc.BoxGacha;
 using Gc.Gacha;
+using Gc.Item;
 using Gc.Quest;
 using Gc.SubUnit;
 using Gc.UnitScene;
@@ -111,6 +113,130 @@ internal static class SlotTests
         Console.WriteLine("PASS dedicated title and name slots, unbound siblings and global collisions");
     }
 
+    internal static void CheckTypedItems()
+    {
+        static void Check(Component owner, Action<TMP_Text> setLabel, Action<ElementData> setup, bool quantity)
+        {
+            var label = new TMP_Text { Parent = owner };
+            setLabel(label);
+            string suffix = quantity ? " x 1" : "";
+            var icon = new ElementData { ItemType = 301, ItemName = "クピド" };
+            TranslationState.IsEnabled = false;
+            label.Set(icon.ItemName + suffix);
+            setup(icon);
+            Equal(label.Visible, label.text);
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Equal(label.Visible, "쿠피도" + suffix);
+            Equal(label.text, "クピド" + suffix);
+
+            icon.ItemType = 501;
+            label.havePropertiesChanged = false;
+            setup(icon);
+            if (!label.havePropertiesChanged) throw new Exception("Identical source did not invalidate the row");
+            label.ParseInputText();
+            Equal(label.Visible, "큐피드" + suffix);
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Equal(label.Visible, "クピド" + suffix);
+            TranslationState.IsEnabled = true;
+            foreach (var (jp, ko) in new[] { ("草上の昼食", "풀밭 위의 점심 식사"), ("叫び", "절규") })
+            {
+                icon.ItemName = jp;
+                setup(icon);
+                foreach (string end in quantity ? new[] { "", " ", " ×1,000", " × 1", " x 10" } : new[] { "" })
+                {
+                    label.Set(jp + end);
+                    Equal(label.Visible, ko + end);
+                    Equal(label.text, jp + end);
+                }
+            }
+            foreach (string end in new[] { "(★3)", " x10", "x 1", " ×1,00", " ×-1", " x 10\n", " x 1個" })
+            {
+                label.Set("叫び" + end);
+                Equal(label.Visible, label.text);
+            }
+            if (!quantity)
+            {
+                label.Set("叫び ×1,000");
+                Equal(label.Visible, label.text);
+            }
+            label.Set("銀貨");
+            Equal(label.Visible, "銀貨");
+            setup(new() { ItemType = 9999, ItemName = "銀貨" });
+            label.Set("銀貨");
+            Equal(label.Visible, "銀貨");
+
+            void Removed()
+            {
+                if (TypedItemPatch.TryGet(label, label.GetInstanceID(), out _))
+                    throw new Exception("Leaked typed slot " + owner.GetType().Name);
+            }
+            setup(null);
+            Removed();
+            setup(icon);
+            UiPatch.ForgetTmp(label.GetInstanceID());
+            Removed();
+            setup(icon);
+            setLabel(null);
+            setup(icon);
+            setLabel(label);
+            Removed();
+            setup(icon);
+            var replacement = new TMP_Text { Parent = owner };
+            setLabel(replacement);
+            setup(icon);
+            setLabel(label);
+            Removed();
+            setLabel(replacement);
+            if (!TypedItemPatch.TryGet(replacement, replacement.GetInstanceID(), out _))
+                throw new Exception("Missing replacement slot");
+            replacement.Parent = null;
+            if (TypedItemPatch.TryGet(replacement, replacement.GetInstanceID(), out _))
+                throw new Exception("Wrong parent accepted");
+        }
+
+        var present = new PresentScrollCell();
+        Check(present, t => present._itemNameText = t, d => present.Setup(new()
+        {
+            ItemDataToDisplayIcon = d == null ? null : new() { ItemType = d.ItemType, Name = d.ItemName }
+        }), true);
+        var reward = new RewardListScrollCell();
+        Check(reward, t => reward._itemNameText = t,
+            d => reward.Setup(new() { IconData = d, ItemName = d?.ItemName + " x 1" }), true);
+        var box = new BoxGachaDetailScrollCellView();
+        Check(box, t => box._itemNameText = t, d => box.Setup(new() { ItemData = d }), true);
+        var popup = new ItemDetailPopup();
+        Check(popup, t => popup._nameText = t, d =>
+        {
+            popup._dataList = d == null ? null : [new() { IconData = d, ItemName = d.ItemName }];
+            popup.Setup();
+        }, false);
+        popup._dataList = [
+            new() { IconData = new() { ItemType = 301 }, ItemName = "クピド" },
+            new() { IconData = new() { ItemType = 501 }, ItemName = "クピド" }
+        ];
+        popup._nameText = new TMP_Text { Parent = popup };
+        popup._nameText.Set("クピド");
+        foreach (int page in new[] { 0, 1, 0 })
+        {
+            popup._currentIndex = page;
+            popup.Setup();
+            popup._nameText.ParseInputText();
+            Equal(popup._nameText.Visible, page == 0 ? "쿠피도" : "큐피드");
+            Equal(popup._nameText.text, "クピド");
+        }
+        TypedItemPatch.Clear();
+        if (TypedItemPatch.TryGet(popup._nameText, popup._nameText.GetInstanceID(), out _))
+            throw new Exception("Clear retained a popup");
+        var view = new ItemDetailView();
+        Check(view, t => view._itemNameText = t, d => view.UpdateView(d == null ? null :
+            new() { ItemType = d.ItemType, ItemName = d.ItemName }), false);
+        var exchange = new ExchangeInfoView();
+        Check(exchange, t => exchange._nameText = t, d => exchange.Setup(new() { ExchangedData = d }), false);
+        Console.WriteLine("PASS six typed item slots, conflicts, quantities, exact names, row and label recycling, F2");
+    }
+
     internal static void CheckReceipts(MasterDataTranslator master)
     {
         foreach (var (type, jp, rarity, ko) in new[] {
@@ -125,7 +251,7 @@ internal static class SlotTests
             (701, "リリース記念マイレージ", 0, "출시 기념 마일리지") })
         {
             string suffix = rarity == 0 ? "" : $"(★{rarity})";
-            if (!UiTextLookup.TryReceipt(jp + suffix, type, jp, rarity, master.TryField, out var value))
+            if (!UiTextLookup.TryTypedItem(jp + suffix, type, jp, ItemLabelMode.ReceiptRarity, rarity, master.TryField, out var value))
                 throw new Exception($"Missing receipt {type} / {jp}");
             Equal(value, ko + suffix);
         }
@@ -136,7 +262,7 @@ internal static class SlotTests
             ("草上の昼食(★3)", 501, "草上の昼食", 3), ("クピド", 501, "草上の昼食", 0),
             ("銀貨", 9999, "銀貨", 0), ("未登録", 501, "未登録", 0),
             ("体力", 999, "体力", 0), ("アデューテ(★3)\n", 301, "アデューテ", 3) })
-            if (UiTextLookup.TryReceipt(source, type, name, rarity, master.TryField, out _))
+            if (UiTextLookup.TryTypedItem(source, type, name, ItemLabelMode.ReceiptRarity, rarity, master.TryField, out _))
                 throw new Exception($"Unexpected receipt {type} / {source}");
 
         var row = new PluralReceiptRow();
@@ -176,7 +302,7 @@ internal static class SlotTests
         label.Set("アデューテ(★3)");
         Equal(label.Visible, label.text);
         row.Setup(data);
-        PluralReceiptPatch.Forget(label.GetInstanceID());
+        UiPatch.ForgetTmp(label.GetInstanceID());
         label.Set("アデューテ(★3)");
         Equal(label.Visible, label.text);
         Console.WriteLine("PASS typed receipts, suffix validation, row reuse, null setup and F2");

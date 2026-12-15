@@ -16,16 +16,16 @@ internal sealed class TextConfigForm
     {
         literals = new();
         tokens = new();
-        int i = 0, start = 0;
+        int i = 0, start = 0, placeholders = 0;
         while (i < text.Length)
         {
             if (text[i] == '}') return false;
             if (text[i] != '{') { i++; continue; }
-            if (tokens.Count == 12) return false;
             literals.Add(text[start..i]);
             int first = i;
             do
             {
+                if (++placeholders > 12) return false;
                 i++;
                 if (!Digits(text, ref i)) return false;
                 if (i < text.Length && text[i] == ',')
@@ -64,19 +64,38 @@ internal sealed class TextConfigForm
     private TextConfigForm(string template, string source, Dictionary<string,string> parts, List<string> tokens)
         => (Template, Source, _parts, _tokens) = (template, source, parts, tokens);
 
-    internal static TextConfigForm Bind(string template, string source)
-    {
-        if (string.IsNullOrEmpty(template) || template.Length > 1024 ||
-            string.IsNullOrEmpty(source) || source.Length > 4096 ||
-            source.Contains('{') || source.Contains('}')) return null;
+    // Parse once per lookup. A TMP setter may check every pending template.
+    internal sealed record Pattern(string Template, List<string> Literals, List<string> Tokens,
+        int FixedLength, int Placeholders, bool Counter);
 
-        if (template == source) return new TextConfigForm(template, source, new(), new());
-        if (!Split(template, out var literals, out var tokens) ||
-            !literals.Any(x => x.Any(c => c is >= 'ぁ' and <= 'ヿ' or >= '一' and <= '鿿')) ||
-            !source.StartsWith(literals[0], StringComparison.Ordinal) ||
+    internal static Pattern Parse(string template)
+    {
+        if (string.IsNullOrEmpty(template) || template.Length > 1024) return null;
+        if (!template.Contains('{'))
+            return template.Contains('}') ? null : new(template, new(), new(), template.Length, 0, false);
+        if (!Split(template, out var literals, out var tokens)) return null;
+        int anchors = literals.Sum(x => x.Count(c => c is >= 'ぁ' and <= 'ヿ' or >= '一' and <= '鿿'));
+        if (anchors == 0) return null;
+        // A single unit such as 日 must not attach to an arbitrary title ending in 日.
+        if (anchors == 1 && template is not ("{0}位" or "{0:#,0}位" or "{0}回" or "{0}人" or
+            "{0}日{1}" or "{1}{0}日" or "{0:0;0;0}分{1}" or "{1}{0:0;0;1}分" or "{0}{1:0;0;1}秒"))
+            return null;
+        bool counter = anchors == 1 || template is "{0}時間{1}" or "{1}{0}時間" or "{0}{1}分{2}秒";
+        return new(template, literals, tokens, literals.Sum(x => x.Length), template.Count(c => c == '{'), counter);
+    }
+
+    internal static TextConfigForm Bind(string template, string source) => Bind(Parse(template), source);
+
+    internal static TextConfigForm Bind(Pattern pattern, string source)
+    {
+        if (pattern == null || string.IsNullOrEmpty(source) || source.Length > 4096 ||
+            source.Contains('{') || source.Contains('}')) return null;
+        var (template, literals, tokens, _, _, counter) = pattern;
+        if (tokens.Count == 0)
+            return template == source ? new TextConfigForm(template, source, new(), tokens) : null;
+        if (!source.StartsWith(literals[0], StringComparison.Ordinal) ||
             !source.EndsWith(literals[^1], StringComparison.Ordinal)) return null;
 
-        var parts = new Dictionary<string,string>(StringComparer.Ordinal);
         int pos = literals[0].Length, limit = source.Length - literals[^1].Length;
         if (pos > limit) return null;
         // A separator may occur multiple times in the template. Both parses
@@ -89,6 +108,7 @@ internal sealed class TextConfigForm
             if (at < 0) return null;
             latest[i] = right = pos + at;
         }
+        var parts = new Dictionary<string,string>(StringComparer.Ordinal);
         int index = 0;
         foreach (string group in tokens)
         {
@@ -101,10 +121,31 @@ internal sealed class TextConfigForm
                 if (end != latest[index]) return null;
             }
             string value = source[pos..end];
+            if (counter && !CounterValue(value, group, index == 1)) return null;
             if (!parts.TryAdd(group, value) && parts[group] != value) return null;
             pos = end + separator.Length;
         }
         return new TextConfigForm(template, source, parts, tokens);
+    }
+
+    private static bool CounterValue(ReadOnlySpan<char> value, string group, bool first)
+    {
+        if (!first && value.IsEmpty) return true;
+        // Only an adjacent prefix slot can carry the native countdown prefix.
+        if (first && group.Contains("}{") && (value.StartsWith("あと") || value.StartsWith("残り")))
+            value = value[2..];
+        if (value.IsEmpty || value.Length > 16) return false;
+        int comma = value.IndexOf(',');
+        if (comma is 0 or > 3) return false;
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (comma >= 0 && (value.Length - i) % 4 == 0)
+            {
+                if (value[i] != ',') return false;
+            }
+            else if (value[i] is < '0' or > '9') return false;
+        }
+        return true;
     }
 
     internal bool TryRender(string target, out string result, Func<string,string,string> slot = null)

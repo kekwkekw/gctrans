@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using GCCanvas.Patches;
 
 namespace Il2CppSystem { public readonly record struct Nullable<T>(T Value); }
 namespace Gc.Master
@@ -30,7 +31,34 @@ namespace Gc
     public class PluralReceiptRow : Component
     {
         public TMP_Text itemText;
-        public void Setup(ElementData data) => GCCanvas.Patches.PluralReceiptPatch.AfterSetup(this, data);
+        public void Setup(ElementData data) => TypedItemPatch.AfterReceipt(this, data);
+    }
+    public class OriginalItemData { public int ItemType; public string Name; }
+    public class IPresent { public OriginalItemData ItemDataToDisplayIcon; }
+    public class PresentScrollCell : Component
+    {
+        public TMP_Text _itemNameText;
+        public void Setup(IPresent data) => TypedItemPatch.AfterPresent(this, data);
+    }
+    public class RewardListScrollCellData { public ElementData IconData; public string ItemName; }
+    public class RewardListScrollCell : Component
+    {
+        public TMP_Text _itemNameText;
+        public void Setup(RewardListScrollCellData data) => TypedItemPatch.AfterReward(this, data);
+    }
+    public class ItemDetailPopupData { public ElementData IconData; public string ItemName; }
+    public class ItemDetailPopup : Component
+    {
+        public TMP_Text _nameText;
+        public IReadOnlyList<ItemDetailPopupData> _dataList;
+        public int _currentIndex;
+        public void Setup() => TypedItemPatch.AfterPopup(this);
+    }
+    public class ExchangeInfoViewData { public ElementData ExchangedData; }
+    public class ExchangeInfoView : Component
+    {
+        public TMP_Text _nameText;
+        public void Setup(ExchangeInfoViewData data) => TypedItemPatch.AfterExchange(this, data);
     }
     public class NovelContentView : Component { public TMP_Text _title; }
     public class NovelOpenConfirmPopup : Component { public TMP_Text _novelTitle; }
@@ -47,6 +75,24 @@ namespace Gc
     public class CustomPassiveEffectListCell : Component { public TMP_Text _effectName; }
     public class ShopTimeSalePopup : Component { public TMP_Text _productNameText; }
     public class UnitUltimatePerformanceView : Component { public TMP_Text _name; }
+}
+namespace Gc.BoxGacha
+{
+    public class BoxGachaDetailScrollCellData { public ElementData ItemData; }
+    public class BoxGachaDetailScrollCellView : Component
+    {
+        public TMP_Text _itemNameText;
+        public void Setup(BoxGachaDetailScrollCellData data) => TypedItemPatch.AfterBox(this, data);
+    }
+}
+namespace Gc.Item
+{
+    public class ItemDetailViewData { public int ItemType; public string ItemName; }
+    public class ItemDetailView : Component
+    {
+        public TMP_Text _itemNameText;
+        public void UpdateView(ItemDetailViewData data) => TypedItemPatch.AfterDetail(this, data);
+    }
 }
 namespace Gc.Novel { public class ContentScrollCell : Component { public TMP_Text _title; } }
 namespace Gc.Profile { public class NaviCharaNovelScrollCell : Component { public TMP_Text _title; } }
