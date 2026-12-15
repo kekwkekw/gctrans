@@ -95,6 +95,8 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     TranslationState.IsEnabled = true;
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
     UiPatch.Publish(dictionary);
+    SlotTests.CheckBindings(Plugin.Trans.Mapper);
+    SlotTests.CheckReceipts(Plugin.Trans.Mapper);
     {
         var notice = master["mGachaNotes"]["note"].First(p => p.Key.Contains("<br>\n") && p.Key.EndsWith("<br>"));
         foreach (var (jp, ko) in new[] {
@@ -502,6 +504,12 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     string power = style("192.8%"), debuff = style("40%");
     foreach (var (source, expected) in new (string,string)[]{
         ("藝晶石 ×500","예정석 ×500"),
+        ("藝晶石 x 1","예정석 x 1"),
+        ("銀貨 x 1,000","은화 x 1,000"),
+        ("銀貨 × 1,000","은화 × 1,000"),
+        ("Box x 1","Box x 1"),
+        ("EX x 1,000","EX x 1,000"),
+        ("未登録 x 1","未登録 x 1"),
         ("★5×1体確定10連ガチャチケット ×1","★5×1명 확정 10연속 가챠 티켓 ×1"),
         ("ガチャ[アテネス藝術祭ガチャ ～ルノワール～]報酬","가챠 [아테네스 예술제 가챠 ～르누아르～] 보상"),
         ("[虚飾を乗り越える純真な想いログインボーナス]報酬","[허식을 뛰어넘는 순수한 마음 로그인 보너스] 보상"),

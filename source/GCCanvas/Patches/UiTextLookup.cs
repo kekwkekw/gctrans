@@ -62,7 +62,7 @@ internal static class UiTextLookup
     private static readonly Regex Exchange = new(@"\A(?:(?<cost>" + Slot + @")を(?<nl>\r?\n))?(?<item>" + Slot + @")に交換しますか[？?]\z");
     private static readonly Regex ExchangeFor = new(@"\A(?<item>" + Slot + @")と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
     private static readonly Regex Shortage = new(@"\A(?<exchange>交換に)?必要な「(?<cost>" + Slot + @")」(?<short>が不足しています|が足りません)?。?\z");
-    private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*[0-9]{1,12}(?:,[0-9]{3}){0,3})\z");
+    private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*(?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3}))\z");
     private static readonly Regex Colored = new(@"\A<(?:color=(?:[a-zA-Z]{1,16}|#[a-fA-F0-9]{3,8})|#[a-fA-F0-9]{3,8})>(?<body>[^<>]+)</color>\z", RegexOptions.IgnoreCase);
 
     internal static bool MatchShop(string text, Func<string,bool,string> lookup, out string result)
@@ -83,15 +83,19 @@ internal static class UiTextLookup
         const string done = "と交換しました", daily = "＜毎日＞";
         bool completed = text.EndsWith(done, StringComparison.Ordinal);
         bool pass = text.StartsWith(daily, StringComparison.Ordinal);
-        if (completed || pass || text.Contains('×'))
+        if (completed || pass || text.Contains('×') || text.Contains('x'))
         {
             var count = Quantity.Match(completed ? text[..^done.Length] : pass ? text[daily.Length..] : text);
             if (count.Success)
             {
+                string amount = count.Groups["amount"].Value;
+                // In bare reward labels ASCII x must be a separate token, never the end of "Box".
+                int x = amount.IndexOf('x');
+                if (!completed && !pass && x >= 0 &&
+                    (x == 0 || amount[x + 1] is not (' ' or '　'))) return false;
                 string item = Name(count.Groups["item"].Value);
                 if (item != null)
                 {
-                    string amount = count.Groups["amount"].Value;
                     if (completed) result = $"{item} {amount.TrimStart()} 교환 완료";
                     else if (pass) result = $"＜매일＞ {item} {amount.TrimStart()}";
                     else result = item + amount;
@@ -134,6 +138,54 @@ internal static class UiTextLookup
         }
         result = prefix + product + (buy ? ParticleEulReul(product) + " 구매하시겠습니까?" :
             ParticleEuroRo(product) + " 교환하시겠습니까?");
+        return true;
+    }
+
+    internal delegate bool FieldLookup(string table, string field, string name, out string value);
+    private static readonly Regex ReceiptRarity = new(@"\A(?<name>[^<>\r\n]{1,180})\(★(?<rarity>[0-9]+)\)\z");
+
+    internal static bool TryReceipt(string source, int itemType, string expectedName, int expectedRarity,
+        FieldLookup lookup, out string translated)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(expectedName) ||
+            expectedName.Any(c => c is >= '가' and <= '힣')) return false;
+
+        // Gc.ItemType values. Only known ItemMaster categories share mItems.
+        string table = itemType switch
+        {
+            1 or 2 or 11 => "mCurrencies",
+            141 => "mProfileDecorations",
+            201 => "mUnits",
+            202 => "mLayers",
+            301 => "mSubunits",
+            401 => "mEquipments",
+            402 => "mInspirations",
+            451 => "mMemories",
+            501 => "mArtPieces",
+            701 => "mGachaMileages",
+            // DmmPointGacha uses the platform point label, not an inventory item.
+            999 when expectedName == "DMMポイント" => "mTextConfig",
+            101 or 102 or 111 or 112 or 113 or 114 or 115 or 116 or 118 or 119 or 120 or
+            121 or 122 or 123 or 124 or 131 or 132 or 133 or 151 or 152 or 161 or 162 or
+            163 or 171 or 172 or 173 or 181 or 182 or 601 or 602 or 603 or 604 or 621 or
+            622 or 623 or 624 or 625 or 702 or 703 or 801 or 802 or 803 or 901 => "mItems",
+            _ => null
+        };
+        if (table == null) return false;
+        if (itemType is 201 or 202 or 301 or 401)
+        {
+            var match = ReceiptRarity.Match(source);
+            if (!match.Success || match.Groups["name"].Value != expectedName ||
+                match.Groups["rarity"].Value != expectedRarity.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                return false;
+        }
+        else if (source != expectedName) return false;
+
+        string field = table == "mTextConfig" ? "ml_value" : "ml_name";
+        if (!lookup(table, field, expectedName, out var ko) || string.IsNullOrEmpty(ko) || ko == expectedName)
+            return false;
+        translated = ko + source[expectedName.Length..];
         return true;
     }
 

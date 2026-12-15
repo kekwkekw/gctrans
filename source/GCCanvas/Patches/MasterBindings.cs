@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Gc;
 using Gc.Battle.Object;
 using Gc.Battle.UI.Detail;
+using Gc.Gacha;
+using Gc.Quest;
 using Gc.Shop;
 using Gc.Museum;
 using Gc.Atelier;
@@ -37,7 +39,9 @@ internal static class MasterBindings
 
     private static readonly Binding[] Roles =
     {
-        new("slim_mShopProducts", "ml_name", Slot<ShopProductInfoView>(v => v._productNameText)),
+        new("slim_mShopProducts", "ml_name", Any(
+            Slot<ShopProductInfoView>(v => v._productNameText),
+            Slot<ShopTimeSalePopup>(v => v._productNameText))),
         new("slim_mShopProducts", "ml_description", Slot<ShopProductInfoView>(v => v._productDescriptionText)),
         new("slim_mLoadingTips", "ml_title", Slot<LoadingTipsPageParts>(v => v.title)),
         new("slim_mLoadingTips", "ml_desc", Slot<LoadingTipsPageParts>(v => v.desc)),
@@ -50,6 +54,31 @@ internal static class MasterBindings
         new("mSubunits", "ml_roots", Slot<SubUnitDetailBasicProfileView>(v => v._rootsText)),
         new("mTextConfig", "ml_value", FilterOption),
         new("mShopCategories", "ml_name", Slot<ShopCategoryFrame>(v => v._cellText)),
+        new("mNovels", "ml_title", Any(
+            Slot<Gc.Novel.ContentScrollCell>(v => v._title),
+            Slot<NovelContentView>(v => v._title),
+            Slot<Gc.Profile.NaviCharaNovelScrollCell>(v => v._title),
+            Slot<NovelOpenConfirmPopup>(v => v._novelTitle),
+            Slot<GachaSlidePartsSkillOrAdultDetail>(v => v._storyName),
+            EpisodeTitle)),
+        new("mQuestStages", "ml_name", Any(
+            StageNovelTitle,
+            Slot<StageSelectBattleView>(v => v._title),
+            Slot<QuestTitleView>(v => v._title),
+            Slot<DayOfWeekQuestSkipStageScrollCell>(v => v._title),
+            Slot<ChallengeQuestScrollCell>(v => v._title))),
+        new("mSubunits", "ml_name", Any(
+            Slot<SubUnitDetailStatusView>(v => v._nameText),
+            Slot<SubUnitEnhanceInheritanceScrollCell>(v => v._nameText),
+            Slot<SubUnitInfoFrame>(v => v._nameText),
+            Slot<EnhanceCheckSubUnitFrame>(v => v._nameText),
+            Slot<SelectedSubUnitParameterView>(v => v._name),
+            Slot<SubUnitPaletteView>(v => v._name),
+            Slot<UnitUltimateSubUnitConfigurationView>(v => v._subUnitName),
+            Slot<GachaFactorScrollCell>(v => v._top?._subunitName),
+            Slot<ShopTimeSaleChoiceProductView>(v => v._subUnitNameText))),
+        // Only a complete partner name. Joined ultimate titles use MasterJoin.
+        new("mActiveSkills", "ml_name2", Slot<UnitUltimatePerformanceView>(v => v._name)),
         // Only dedicated art titles. A generic item/reward label can denote a
         // quest, a product or an art piece and must not be treated as art.
         new("mArtPieces", "ml_name", Any(
@@ -63,8 +92,32 @@ internal static class MasterBindings
         new("mPassiveSkills", "ml_name", Any(
             Slot<LayerPassiveSkillCellView>(v => v._skillNameText),
             Slot<PassiveScrollCell>(v => v._nameText),
+            Slot<EquipmentPassiveView>(v => v._skillNameText),
+            Slot<LayerEnhanceLayerPassiveSkillContentView>(v => v._skillNameText),
+            Slot<RewardPassiveSkillView>(v => v._name),
+            Slot<MemorySkillDetailFrame>(v => v._nameText),
+            Slot<SelectedEquipmentView>(v => v._passiveSkillName),
+            Slot<CustomPassiveIconView>(v => v._skillNameText),
+            Slot<CustomPassiveEffectListCell>(v => v._effectName),
             RankPassive))
     };
+
+    private static bool EpisodeTitle(TMP_Text label, string source)
+    {
+        var cell = label.GetComponentInParent<EpisodeContentCellView>(true);
+        return cell != null && (cell._normalObject?._titleText == label ||
+            cell._r18Object?._titleText == label || cell._lockCloseObject?._titleText == label ||
+            cell._lockObject?._titleText == label);
+    }
+
+    private static bool StageNovelTitle(TMP_Text label, string source)
+    {
+        var titles = label.GetComponentInParent<StageSelectNovelView>(true)?._titles;
+        if (titles == null) return false;
+        foreach (var title in titles)
+            if (title == label) return true;
+        return false;
+    }
 
     // Filter names are collected before their controls are created, so they
     // cannot depend on TextConfig's immediately preceding lookup. Match a

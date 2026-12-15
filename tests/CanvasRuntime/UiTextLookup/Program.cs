@@ -12,6 +12,19 @@ if (args.Length == 4 && args[1] == "--probe")
     Console.WriteLine($"PROBED: {rows.Length} labels; {rows.Count(r=>r.matched)} matched");
     return;
 }
+// Even a registered prefix must never turn an English word into a quantity.
+string QuantityName(string key, bool cost) => key switch
+{
+    "銀貨" => "은화", "Bo" => "접두어", "E" => "접두어", _ => null
+};
+foreach (var amount in new[] { " x 1", " x 1,000", " × 1", "×1,000", "　x　12,345,678" })
+    if (!UiTextLookup.MatchShop("銀貨" + amount, QuantityName, out var result) || result != "은화" + amount)
+        throw new Exception("Quantity changed: " + amount);
+foreach (var label in new[] { "Box", "EX", "Box 1", "EX 1", "Box1", "Box x 1", "未登録 x 1",
+    "銀貨 x 1,00", "銀貨 x 1000,000", "銀貨 x 1 more", "銀貨 x 1\n" })
+    if (UiTextLookup.MatchShop(label, QuantityName, out _)) throw new Exception("Unexpected quantity: " + label);
+if (!UiTextLookup.MatchShop("銀貨x1と交換しました", QuantityName, out var exchange) || exchange != "은화 x1 교환 완료")
+    throw new Exception("Compact exchange quantity lost");
 var cases=new Dictionary<string,string> {
  ["炎"]="염", ["雷"]="번개", ["月"]="월", ["日"]="일", ["第9章"]="제9장", ["第10章"]="제10장", ["第11章"]="제11장",
  ["メインクエスト"]="메인 퀘스트",

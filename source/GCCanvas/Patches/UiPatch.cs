@@ -51,7 +51,7 @@ public static class UiPatch
     }
 
     private static readonly HashSet<string> Reported = new();
-    private static void WarnOnce(string operation, Exception error)
+    internal static void WarnOnce(string operation, Exception error)
     {
         if (Reported.Add(operation)) Plugin.Log.LogWarning($"[UI] {operation}: {error.Message}");
     }
@@ -68,9 +68,13 @@ public static class UiPatch
         return false;
     }
 
-    private static bool TryTranslateDisplay(TMP_Text text, string original, out string translated)
+    private static bool TryTranslateDisplay(TMP_Text text, int id, string original, out string translated)
     {
         translated = null;
+        // A stale or mismatched receipt must not fall through to an unrelated name.
+        if (PluralReceiptPatch.TryGet(text, id, out var item))
+            return Plugin.Trans != null && UiTextLookup.TryReceipt(original, item.Type, item.Name,
+                item.Rarity, Plugin.Trans.TryField, out translated);
         if (ElementLabelPatch.TryTranslate(text, original, out translated) ||
             MasterBindings.TryTranslate(text, original, out translated) ||
             TextConfigPatch.TryGet(text, original, out translated)) return true;
@@ -86,7 +90,7 @@ public static class UiPatch
         if (TryLabel(original, out translated)) return true;
         string baseName = original.TrimEnd('+', '＋');
         if (baseName.Length != original.Length && baseName.Length > 0
-            && TryTranslateDisplay(text, baseName, out var enhancedName))
+            && TryTranslateDisplay(text, id, baseName, out var enhancedName))
         {
             translated = enhancedName + original.Substring(baseName.Length);
             return true;
@@ -221,7 +225,7 @@ public static class UiPatch
         return value.ToString();
     }
 
-    private static void TrackTmp(TMP_Text text)
+    internal static int TrackTmp(TMP_Text text)
     {
         int id = text.GetInstanceID();
         if (_trackedTmp.Count >= 4096 && !_trackedTmp.ContainsKey(id))
@@ -229,6 +233,14 @@ public static class UiPatch
             PruneTrackedTmp();
         }
         _trackedTmp[id] = text;
+        return id;
+    }
+
+    private static void ForgetTmp(int id)
+    {
+        _trackedTmp.Remove(id);
+        TextConfigPatch.Forget(id);
+        PluralReceiptPatch.Forget(id);
     }
 
     private static void PruneTrackedTmp()
@@ -238,7 +250,7 @@ public static class UiPatch
         {
             if (pair.Value == null) dead.Add(pair.Key);
         }
-        foreach (int id in dead) { _trackedTmp.Remove(id); TextConfigPatch.Forget(id); }
+        foreach (int id in dead) ForgetTmp(id);
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.PopulateTextProcessingArray))]
@@ -253,12 +265,12 @@ public static class UiPatch
             string source = ReadBuffer(__instance);
             if (string.IsNullOrEmpty(source) || (!ContainsLabelCharacters(source) && !_translations.ContainsKey(source))) return;
 
-            TrackTmp(__instance);
+            int id = TrackTmp(__instance);
 
             if (!TranslationState.IsEnabled) return;
             string target;
             if (HideGlossaryReading(__instance)) target = string.Empty;
-            else if (!TryTranslateDisplay(__instance, source, out target) ||
+            else if (!TryTranslateDisplay(__instance, id, source, out target) ||
                 string.IsNullOrEmpty(target) || StringComparer.Ordinal.Equals(source, target)) return;
             __state = source;
             _isTranslating = true;
@@ -371,7 +383,7 @@ public static class UiPatch
             }
             catch (Exception ex) { WarnOnce("TMP refresh", ex); }
         }
-        foreach (int id in deadTmp) { _trackedTmp.Remove(id); TextConfigPatch.Forget(id); }
+        foreach (int id in deadTmp) ForgetTmp(id);
 
         var deadLegacy = new List<int>();
         bool enabled = TranslationState.IsEnabled;
@@ -398,6 +410,7 @@ public static class UiPatch
     {
         Reported.Clear();
         _trackedTmp.Clear();
+        PluralReceiptPatch.Clear();
         _legacyOriginals.Clear();
         _translations.Clear();
     }

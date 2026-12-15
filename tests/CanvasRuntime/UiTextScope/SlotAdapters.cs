@@ -1,0 +1,61 @@
+using TMPro;
+using UnityEngine;
+
+namespace Gc
+{
+    public class ElementData { public int ItemType, Rarity; public string ItemName; }
+    public class PluralReceiptRow : Component
+    {
+        public TMP_Text itemText;
+        public void Setup(ElementData data) => GCCanvas.Patches.PluralReceiptPatch.AfterSetup(this, data);
+    }
+    public class NovelContentView : Component { public TMP_Text _title; }
+    public class NovelOpenConfirmPopup : Component { public TMP_Text _novelTitle; }
+    public class DayOfWeekQuestSkipStageScrollCell : Component { public TMP_Text _title; }
+    public class SubUnitInfoFrame : Component { public TMP_Text _nameText; }
+    public class EnhanceCheckSubUnitFrame : Component { public TMP_Text _nameText; }
+    public class UnitUltimateSubUnitConfigurationView : Component { public TMP_Text _subUnitName; }
+    public class ShopTimeSaleChoiceProductView : Component { public TMP_Text _subUnitNameText; }
+    public class EquipmentPassiveView : Component { public TMP_Text _skillNameText; }
+    public class LayerEnhanceLayerPassiveSkillContentView : Component { public TMP_Text _skillNameText; }
+    public class RewardPassiveSkillView : Component { public TMP_Text _name; }
+    public class MemorySkillDetailFrame : Component { public TMP_Text _nameText; }
+    public class CustomPassiveIconView : Component { public TMP_Text _skillNameText; }
+    public class CustomPassiveEffectListCell : Component { public TMP_Text _effectName; }
+    public class ShopTimeSalePopup : Component { public TMP_Text _productNameText; }
+    public class UnitUltimatePerformanceView : Component { public TMP_Text _name; }
+}
+namespace Gc.Novel { public class ContentScrollCell : Component { public TMP_Text _title; } }
+namespace Gc.Profile { public class NaviCharaNovelScrollCell : Component { public TMP_Text _title; } }
+namespace Gc.Quest
+{
+    public class StageSelectNovelView : Component { public TMP_Text[] _titles; }
+    public class StageSelectBattleView : Component { public TMP_Text _title; }
+    public class QuestTitleView : Component { public TMP_Text _title; }
+    public class ChallengeQuestScrollCell : Component { public TMP_Text _title; }
+}
+namespace Gc.UnitScene
+{
+    public class EpisodeContentCellView : Component
+    {
+        public class CellObject { public TMP_Text _titleText; }
+        public CellObject _normalObject, _r18Object, _lockCloseObject, _lockObject;
+    }
+    public class SelectedSubUnitParameterView : Component { public TMP_Text _name; }
+    public class SubUnitPaletteView : Component { public TMP_Text _name; }
+    public class SelectedEquipmentView : Component { public TMP_Text _passiveSkillName; }
+}
+namespace Gc.SubUnit
+{
+    public class SubUnitDetailStatusView : Component { public TMP_Text _nameText; }
+    public class SubUnitEnhanceInheritanceScrollCell : Component { public TMP_Text _nameText; }
+}
+namespace Gc.Gacha
+{
+    public class GachaSlidePartsSkillOrAdultDetail : Component { public TMP_Text _storyName; }
+    public class GachaFactorScrollCell : Component
+    {
+        public class TopView { public TMP_Text _subunitName; }
+        public TopView _top;
+    }
+}
