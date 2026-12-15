@@ -22,26 +22,13 @@ namespace GCCanvas
         public void LogWarning(string value) { }
         public void LogError(string value) => Errors.Add(value);
     }
-    public static class Config
-    {
-        public static ConfigEntry<float> NormalAlpha, CgModeAlpha;
-        public static ConfigEntry<bool> ModifyText;
-        public static ConfigEntry<int> FrameRate;
-        public static ConfigEntry<bool> Translation;
-        public static ConfigEntry<bool> ToggleHotkeyEnabled;
-        public static void Bind()
-        {
-            NormalAlpha = Plugin.ConfigFile.Bind("Message.Window", "NormalAlpha", 0.7f);
-            CgModeAlpha = Plugin.ConfigFile.Bind("Message.Window", "CgModeAlpha", 0f);
-            ModifyText = Plugin.ConfigFile.Bind("Message.Text", "Modified", true);
-            FrameRate = Plugin.ConfigFile.Bind("General", "FrameRate", 60);
-            Translation = Plugin.ConfigFile.Bind("Translation", "Enabled", true);
-            ToggleHotkeyEnabled = Plugin.ConfigFile.Bind("Translation", "ToggleHotkeyEnabled", true);
-        }
-    }
 }
 namespace UnityEngine
 {
+    public static class ColorUtility
+    {
+        public static bool TryParseHtmlString(string hex, out Color color) { color = Color.white; return true; }
+    }
     public class MonoBehaviour { }
     public static class Application { public static int targetFrameRate = 30; }
 }
@@ -59,6 +46,7 @@ namespace Gc
 }
 namespace GCCanvas.Services
 {
+    internal static class TranslationDiagnostics { internal static bool Enabled; }
     public static class AlphaController
     {
         public static float ClampAlpha(float value) => DialogueEditSession.Normalize(value);
@@ -78,11 +66,6 @@ namespace GCCanvas.Patches
     {
         public static float Normal, Cg;
         public static void ApplyBackgrounds(float normal, float cg) { Normal = normal; Cg = cg; }
-    }
-    public static class TextStylePatch
-    {
-        public static bool Enabled;
-        public static void ApplyTracked() => Enabled = Services.DialogueSettings.ReadabilityEnabled;
     }
     public static class ImagePatch
     {

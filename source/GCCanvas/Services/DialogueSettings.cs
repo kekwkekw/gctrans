@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using GCCanvas.Patches;
 
 namespace GCCanvas.Services;
@@ -7,7 +6,17 @@ namespace GCCanvas.Services;
 public static class DialogueSettings
 {
     public static DialogueEditSession Edit { get; private set; }
-    public static bool ReadabilityEnabled => Edit?.Readability ?? Config.ModifyText.Value;
+    private static ReadabilityMode SavedMode => Config.AutoReadability.Value ? ReadabilityMode.Auto
+        : Config.ModifyText.Value ? ReadabilityMode.On : ReadabilityMode.Off;
+    public static bool ReadabilityEnabled => IsReadabilityEnabled(false);
+    public static bool IsReadabilityEnabled(bool cg)
+    {
+        var mode = Edit?.Readability ?? SavedMode;
+        if (mode != ReadabilityMode.Auto) return mode == ReadabilityMode.On;
+        float alpha = cg ? Edit?.Cg ?? DialogueEditSession.Normalize(Config.CgModeAlpha.Value)
+                         : Edit?.Normal ?? DialogueEditSession.Normalize(Config.NormalAlpha.Value);
+        return MathF.Round(alpha * 100f) <= 75f;
+    }
     public static bool Committing { get; private set; }
     private static volatile bool refreshPending;
     private static bool _lastAppliedTranslation;
@@ -28,6 +37,7 @@ public static class DialogueSettings
             Config.NormalAlpha.SettingChanged += OnChanged;
             Config.CgModeAlpha.SettingChanged += OnChanged;
             Config.ModifyText.SettingChanged += OnChanged;
+            Config.AutoReadability.SettingChanged += OnChanged;
             Config.FrameRate.SettingChanged += OnChanged;
             Config.Translation.SettingChanged += OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged += OnChanged;
@@ -38,6 +48,7 @@ public static class DialogueSettings
             Config.NormalAlpha.SettingChanged -= OnChanged;
             Config.CgModeAlpha.SettingChanged -= OnChanged;
             Config.ModifyText.SettingChanged -= OnChanged;
+            Config.AutoReadability.SettingChanged -= OnChanged;
             Config.FrameRate.SettingChanged -= OnChanged;
             Config.Translation.SettingChanged -= OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged -= OnChanged;
@@ -65,7 +76,7 @@ public static class DialogueSettings
     private static DialogueEditSession Snapshot() => new(
         Config.NormalAlpha.Value,
         Config.CgModeAlpha.Value,
-        Config.ModifyText.Value,
+        SavedMode,
         Config.FrameRate.Value,
         Config.Translation.Value,
         Config.ToggleHotkeyEnabled.Value);
@@ -79,7 +90,7 @@ public static class DialogueSettings
         Edit?.Reload(
             Config.NormalAlpha.Value,
             Config.CgModeAlpha.Value,
-            Config.ModifyText.Value,
+            SavedMode,
             Config.FrameRate.Value,
             Config.Translation.Value,
             Config.ToggleHotkeyEnabled.Value);
@@ -101,11 +112,11 @@ public static class DialogueSettings
         Apply();
     }
 
-    public static void ToggleReadability()
+    public static void CycleReadability()
     {
         // Ignore late UI callbacks after the options session has ended.
         if (Edit == null) return;
-        Edit.SetReadability(!Edit.Readability);
+        Edit.CycleReadability();
         SettingsUiPatch.Refresh();
         Apply();
     }
@@ -168,26 +179,24 @@ public static class DialogueSettings
         var file = Plugin.ConfigFile;
         float oldNormal = Config.NormalAlpha.Value, oldCg = Config.CgModeAlpha.Value;
         bool oldReadability = Config.ModifyText.Value;
+        bool oldAuto = Config.AutoReadability.Value;
         int oldFrameRate = Config.FrameRate.Value;
         bool changeDefault = edit.TranslationEnabled != edit.SavedTranslationEnabled;
         bool oldTranslation = Config.Translation.Value;
         bool oldToggleHotkey = Config.ToggleHotkeyEnabled.Value;
         bool autoSave = file.SaveOnConfigSet;
-        byte[] before = null;
-        bool saveStarted = false;
         try
         {
-            before = File.ReadAllBytes(file.ConfigFilePath);
             Committing = true;
             file.SaveOnConfigSet = false;
             Config.NormalAlpha.Value = edit.Normal;
             Config.CgModeAlpha.Value = edit.Cg;
-            Config.ModifyText.Value = edit.Readability;
+            Config.AutoReadability.Value = edit.Readability == ReadabilityMode.Auto;
+            Config.ModifyText.Value = edit.Readability != ReadabilityMode.Off;
             Config.FrameRate.Value = edit.FrameRate;
             if (changeDefault) Config.Translation.Value = edit.TranslationEnabled;
             Config.ToggleHotkeyEnabled.Value = edit.ToggleHotkeyEnabled;
-            saveStarted = true;
-            file.Save();
+            ConfigFileSnapshot.SaveAtomic(file);
             edit.Accept();
             if (changeDefault) TranslationState.ClearSessionOverride();
             else TranslationState.Preview(null);
@@ -199,14 +208,10 @@ public static class DialogueSettings
             Config.NormalAlpha.Value = oldNormal;
             Config.CgModeAlpha.Value = oldCg;
             Config.ModifyText.Value = oldReadability;
+            Config.AutoReadability.Value = oldAuto;
             Config.FrameRate.Value = oldFrameRate;
             Config.Translation.Value = oldTranslation;
             Config.ToggleHotkeyEnabled.Value = oldToggleHotkey;
-            if (saveStarted && before != null)
-            {
-                try { ConfigFileSnapshot.RestoreIfChanged(file.ConfigFilePath, before); }
-                catch (Exception restore) { Plugin.Log.LogError("[DialogueSettings] Config restore failed: " + restore.Message); }
-            }
             Plugin.Log.LogError("[DialogueSettings] Save failed: " + ex.Message);
             NotificationService.Error("GCCanvas", "설정 저장에 실패했습니다. 설정 파일을 확인한 뒤 다시 저장해 주세요.");
             return false;

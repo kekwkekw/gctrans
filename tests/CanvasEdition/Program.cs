@@ -120,7 +120,7 @@ try
     Check(loose.ReadBundledStory("123")["本文"]=="본문" && loose.Names["名前"]=="이름" && loose.Ui.Count==0,"Personal files");
     Check((await loose.LoadAsync("novels","123",default))["本文"]=="본문" && loose.ReadBundledStory("../names")==null,"Personal story scope");
     Check(server.Requests.Count==0 && Directory.GetFiles(personalDir,"*",SearchOption.AllDirectories).Length==2,"Personal writes");
-    var settings=new DialogueEditSession(1f,0.84f,false,120);
+    var settings=new DialogueEditSession(1f,0.84f,ReadabilityMode.Off,120);
     try {settings.SetFrameRate(90); throw new Exception("accepted 90");}catch(ArgumentOutOfRangeException){}
     Check(!settings.IsDirty && settings.FrameRate==120,"FPS rejection");
     foreach(int hz in new[]{30,60,120,240}){settings.SetFrameRate(hz);Check(settings.FrameRate==hz,"offered frame rate");}

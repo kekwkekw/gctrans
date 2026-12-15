@@ -19,6 +19,7 @@ public static class UiPatch
 {
     private static Dictionary<string, string> _translations = new(StringComparer.Ordinal);
     private static readonly Dictionary<int, TMP_Text> _trackedTmp = new();
+    private static readonly Dictionary<int, float> MissionOriginalX = new();
     private static readonly Dictionary<int, (Text Component, string Original)> _legacyOriginals = new();
 
 
@@ -171,9 +172,42 @@ public static class UiPatch
 
     internal static void ForgetTmp(int id)
     {
+        RestoreMission(id);
         _trackedTmp.Remove(id);
         TextConfigPatch.Forget(id);
         TypedItemPatch.Forget(id);
+    }
+
+    private static void AlignMission(TMP_Text text, int id, string source)
+    {
+        if (!source.Contains("ミッション", StringComparison.Ordinal)
+            || text.transform.name != "Text" || text.transform.parent?.name != "BtMission")
+        {
+            RestoreMission(id);
+            return;
+        }
+        var rect = text.rectTransform;
+        var position = rect.anchoredPosition;
+        MissionOriginalX.TryAdd(id, position.x);
+        if (position.x != 0f)
+        {
+            position.x = 0f;
+            rect.anchoredPosition = position;
+        }
+    }
+
+    private static void RestoreMission(int id)
+    {
+        if (!MissionOriginalX.Remove(id, out float x) || !_trackedTmp.TryGetValue(id, out var text) || text == null) return;
+        var rect = text.rectTransform;
+        var position = rect.anchoredPosition;
+        position.x = x;
+        rect.anchoredPosition = position;
+    }
+
+    private static void RestoreMissions()
+    {
+        foreach (int id in MissionOriginalX.Keys.ToArray()) RestoreMission(id);
     }
 
     private static void PruneTrackedTmp()
@@ -196,16 +230,21 @@ public static class UiPatch
         try
         {
             string source = ReadBuffer(__instance);
-            if (string.IsNullOrEmpty(source) || (!ContainsLabelCharacters(source) && !_translations.ContainsKey(source))) return;
+            if (string.IsNullOrEmpty(source) || (!ContainsLabelCharacters(source) && !_translations.ContainsKey(source)))
+            {
+                if (MissionOriginalX.Count != 0) RestoreMission(__instance.GetInstanceID());
+                return;
+            }
 
             int id = TrackTmp(__instance);
 
-            if (!TranslationState.IsEnabled) return;
+            if (!TranslationState.IsEnabled) { RestoreMission(id); return; }
             string target;
             if (HideGlossaryReading(__instance)) target = string.Empty;
             else if (!TryTranslateDisplay(__instance, id, source, out target) ||
                 string.IsNullOrEmpty(target) || StringComparer.Ordinal.Equals(source, target))
             {
+                RestoreMission(id);
                 if (TranslationDiagnostics.Enabled) ReportUntranslated(__instance, id, source);
                 return;
             }
@@ -214,6 +253,7 @@ public static class UiPatch
             try
             {
                 __instance.PopulateTextBackingArray(target);
+                AlignMission(__instance, id, source);
             }
             finally
             {
@@ -316,6 +356,7 @@ public static class UiPatch
 
     public static void RefreshActiveTexts()
     {
+        if (!TranslationState.IsEnabled) RestoreMissions();
         var deadTmp = new List<int>();
         foreach (var pair in _trackedTmp.ToArray())
         {
@@ -359,6 +400,7 @@ public static class UiPatch
 
     public static void Clear()
     {
+        RestoreMissions();
         Reported.Clear();
         TranslationDiagnostics.Clear();
         _trackedTmp.Clear();

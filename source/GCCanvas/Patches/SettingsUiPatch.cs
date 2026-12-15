@@ -21,7 +21,7 @@ public static class SettingsUiPatch
         public RectTransform Root, Body, ScreenRoot, ScreenBody;
         public ScreenSizeOptionArea ScreenArea;
         public NativeStyle Style;
-        public TextMeshProUGUI Status, ReadabilityValue, TranslationValue, HotkeyValue, FrameRateHint;
+        public TextMeshProUGUI Status, ReadabilityValue, ReadabilityHint, TranslationValue, HotkeyValue, FrameRateHint;
         public readonly TextMeshProUGUI[] FrameRateChoices = new TextMeshProUGUI[4];
         public float Width;
         public readonly Slider[] Sliders = new Slider[2];
@@ -71,7 +71,7 @@ public static class SettingsUiPatch
     private static View current;
     public static bool IsOpen => current != null && current.Popup != null;
     private const float DialoguePanelHeight = 390f;
-    private const float TranslationPanelHeight = 250f;
+    private const float TranslationPanelHeight = 270f;
     private const float FrameRatePanelHeight = 210f;
 
     [HarmonyPostfix, HarmonyPatch(typeof(OptionPopup), "SetupView")]
@@ -105,8 +105,8 @@ public static class SettingsUiPatch
                 AddRow(view, panel, false, 40);
                 AddRow(view, panel, true, view.Width / 2 + 30);
                 Label(view, panel, "대화 글자 가독성 보정", 40, 208, view.Width - 380, 52, 31);
-                view.ReadabilityValue = Button(view, panel, "", view.Width - 310, 208, 270, 52, null, DialogueSettings.ToggleReadability);
-                Label(view, panel, "투명한 배경에서도 글자를 읽기 쉽게 보정합니다.", 40, 268, view.Width - 80, 36, 26);
+                view.ReadabilityValue = Button(view, panel, "", view.Width - 310, 208, 270, 52, null, DialogueSettings.CycleReadability);
+                view.ReadabilityHint = Label(view, panel, "", 40, 268, view.Width - 80, 36, 26);
                 Button(view, panel, "불투명도 초기화", view.Width - 310, 312, 270, 52, null, () =>
                 {
                     DialogueSettings.Preview(false, 0);
@@ -211,8 +211,24 @@ public static class SettingsUiPatch
             : "0% 투명 / 100% 불투명";
         if (view.ReadabilityValue != null)
         {
-            view.ReadabilityValue.text = edit.Readability ? "켜짐" : "꺼짐";
-            view.ReadabilityValue.color = edit.Readability ? view.Style.Value.color : view.Style.Label.color;
+            view.ReadabilityValue.text = edit.Readability switch
+            {
+                ReadabilityMode.Auto => "자동",
+                ReadabilityMode.On => "켜짐",
+                _ => "꺼짐"
+            };
+            view.ReadabilityValue.color = edit.Readability == ReadabilityMode.Off ? view.Style.Label.color : view.Style.Value.color;
+        }
+        if (view.ReadabilityHint != null)
+        {
+            bool normalOn = DialogueSettings.IsReadabilityEnabled(false);
+            bool cgOn = DialogueSettings.IsReadabilityEnabled(true);
+            view.ReadabilityHint.text = edit.Readability switch
+            {
+                ReadabilityMode.Auto => $"일반 {(normalOn ? "켜짐" : "꺼짐")} · CG {(cgOn ? "켜짐" : "꺼짐")} (75% 이하 자동 보정)",
+                ReadabilityMode.On => "수동 켜짐 · 불투명도와 관계없이 글자 가독성을 보정합니다.",
+                _ => "수동 꺼짐 · 불투명도와 관계없이 글자 가독성 보정을 끕니다."
+            };
         }
         if (view.TranslationValue != null)
         {

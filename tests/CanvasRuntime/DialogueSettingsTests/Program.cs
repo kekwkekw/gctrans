@@ -2,10 +2,45 @@ using BepInEx.Configuration;
 using GCCanvas;
 using GCCanvas.Patches;
 using GCCanvas.Services;
+using DMM.OLG.Unity.Extensions.Novel;
+using TMPro;
+using UnityEngine;
 
 
 int assertions = 0;
 void Check(bool condition, string message) { assertions++; if (!condition) throw new Exception(message); }
+
+var motion = new LanguageToastMotion();
+motion.Show(0);
+Check(motion.Y == 76, "F2 starts outside the top edge");
+motion.Tick(.05f, .05f);
+float initialY = motion.Y;
+motion.Show(.05f);
+Check(motion.Y == initialY, "Repress during entry leaves position unchanged");
+motion.Tick(.1f, .05f);
+motion.Tick(.11f, .01f);
+Check(Math.Abs(motion.Y - (-4.5f)) < .001f, "Halfway through cubic entry only 1/8 distance remains");
+motion.Tick(.16f, .05f);
+motion.Tick(.21f, .05f);
+motion.Tick(.221f, .011f);
+Check(motion.Y == -16, "Entry finishes after 220ms");
+motion.Show(1f);
+Check(motion.Tick(2.19f, .05f) && motion.Y == -16, "Repress resets the 1.2s hold");
+motion.Tick(2.25f, .05f);
+motion.Tick(2.3f, .05f);
+Check(Math.Abs(motion.Y - (-4.5f)) < .001f, "Halfway through cubic exit only 1/8 distance traveled");
+float turnY = motion.Y;
+motion.Show(2.3f);
+Check(motion.Y == turnY, "Exit reversal starts at current Y");
+motion.Tick(2.32f, .02f);
+Check(motion.Y < turnY && motion.Y > -16, "Exit reversal moves toward the hold position");
+motion.Tick(2.328f, .008f);
+Check(motion.Y == -16, "One eighth of the distance takes one eighth of the entry time");
+Check(motion.Tick(4f, 1.672f) && motion.Y < 0, "Delta cap prevents a spike skipping the exit");
+motion.Tick(4.05f, .05f);
+motion.Tick(4.1f, .05f);
+Check(!motion.Tick(4.15f, .05f) && motion.Y == 76, "Exit deactivates offscreen after 200ms");
+
 // Invoke the production Unity callback with a lightweight MonoBehaviour adapter.
 // Native component registration and actual popup destruction still require game testing.
 var updater = new DialogueSettingsUpdater();
@@ -16,48 +51,146 @@ Directory.CreateDirectory(directory);
 var path = Path.Combine(directory, "GCCanvas.cfg");
 try
 {
+    foreach (var (modified, auto, expected) in new (bool, bool?, bool)[]
+        { (false, null, false), (true, null, true), (false, true, true), (true, false, false), (false, false, false) })
+    {
+        File.WriteAllText(path, $"[Message.Text]\nModified = {modified}\n" +
+            (auto.HasValue ? $"AutoReadability = {auto}\n" : "# AutoReadability = true\n[Other]\nAutoReadability = true\n"));
+        Plugin.ConfigFile = new ConfigFile(path, false);
+        Config.Initialize();
+        Check(Config.AutoReadability.Value == expected && Config.ModifyText.Value == modified,
+            $"Migration respects explicit settings (Modified={modified}, Auto={auto})");
+        Check(new ConfigFile(path, false).Bind("Message.Text", "AutoReadability", !expected).Value == expected,
+            "Migration persists on first bind");
+        File.Delete(path);
+    }
     Plugin.ConfigFile = new ConfigFile(path, false);
-    Config.Bind();
+    Config.Initialize();
+    Check(Config.AutoReadability.Value && Config.ModifyText.Value, "Fresh config starts in Auto");
+    Config.NormalAlpha.Value = 0.7f;
     var unrelated = Plugin.ConfigFile.Bind("Other", "Keep", "사용자 설정");
     Plugin.ConfigFile.Save();
+    File.AppendAllText(path, "\n[External]\nUnbound = 보존\n");
     DialogueSettings.Initialize();
     byte[] original = File.ReadAllBytes(path);
     DialogueSettings.Begin();
+    var draft = DialogueSettings.Edit;
+    Check(draft.Readability == ReadabilityMode.Auto && !draft.IsDirty, "Initial draft uses persisted mode");
+    foreach (float alpha in new[] { .74f, .75f, .75000006f, .754f, .756f, .76f, 1f })
+    {
+        DialogueSettings.Preview(false, alpha);
+        DialogueSettings.Preview(true, 1 - alpha);
+        Check(DialogueSettings.ReadabilityEnabled == (alpha < .755f) && DialogueSettings.IsReadabilityEnabled(true),
+            $"Normal auto threshold rounds {alpha} independently of CG");
+    }
+    DialogueSettings.Preview(false, 0);
+    DialogueSettings.Preview(true, .76f);
+    Check(DialogueSettings.ReadabilityEnabled && !DialogueSettings.IsReadabilityEnabled(true), "Inverse mixed mode");
+    DialogueSettings.Preview(true, .75f);
+    Check(DialogueSettings.IsReadabilityEnabled(true), "CG includes 75%");
+    DialogueSettings.Preview(false, 1);
+    DialogueSettings.Preview(true, 0);
+    Check(!DialogueSettings.IsReadabilityEnabled(false) && DialogueSettings.IsReadabilityEnabled(true), "Normal 100%, CG 0%");
+
+    var speaker = new TextMeshProUGUI { fontSharedMaterial = new Material(), color = new Color(.1f, 0, 0) };
+    var message = new EventMessage { MessageName = speaker };
+    var parser = new EventText { Parent = message, fontSpacing = 3f };
+    var normal = new Gc.EventMessageParentFrame { name = "NormalFrame", Message = new() { eventText = parser } };
+    var cg = new Gc.EventMessageParentFrame { name = "CgModeFrame", Message = new() { eventText = parser } };
+    message.parentFrames = [cg, normal];
+    message.CurrentParentFrame = normal;
+    var glyph = new TextMeshProUGUI { fontSharedMaterial = new Material(), color = new Color(.2f, 0, 0, .4f) };
+    var ruby = new TextMeshProUGUI { fontSharedMaterial = new Material(), color = new Color(.3f, 0, 0, .5f) };
+    var go = new GameObject();
+    go.Texts.AddRange([glyph, ruby]);
+    TextStylePatch.AfterName(message);
+    TextStylePatch.PrepareText(parser);
+    TextStylePatch.AfterLetter(parser, go, glyph);
+    Check(speaker.color.r == .1f && glyph.color.r == .2f && ruby.color.r == .3f && parser.fontSpacing == 3,
+        "Normal window stays native even when listed second");
+    message.CurrentParentFrame = cg;
+    TextStylePatch.AfterParentFrame(message);
+    Check(speaker.color.r == 1 && glyph.color.r == 1 && ruby.color.r == 1 && parser.fontSpacing == 0,
+        "Parent switch immediately restyles speaker, pooled glyph, ruby and spacing");
+    message.CurrentParentFrame = normal;
+    TextStylePatch.AfterFrame(message);
+    Check(speaker.color.r == .1f && glyph.color.r == .2f && ruby.color.r == .3f && parser.fontSpacing == 3
+        && glyph.color.a == .4f && ruby.color.a == .5f, "Frame switch restores native values without losing fades");
+    normal.Message.eventText = new EventText { Parent = message, fontSpacing = 4 };
+    TextStylePatch.PrepareText(normal.Message.eventText);
+    TextStylePatch.AfterFrame(message);
+    Check(parser.fontSpacing == 0 && normal.Message.eventText.fontSpacing == 4 && glyph.color.r == 1 && speaker.color.r == .1f,
+        "Distinct parsers keep their own window mode even when another frame is current");
+    var auxiliary = new EventText { parent = cg, fontSpacing = 6 };
+    TextStylePatch.PrepareText(auxiliary);
+    Check(auxiliary.fontSpacing == 0, "Detached parser follows its CG display parent");
+    auxiliary.parent = normal;
+    TextStylePatch.AfterFrame(message);
+    Check(auxiliary.fontSpacing == 6, "Reparenting the parser restores normal spacing");
+    TextStylePatch.Clear();
+    Check(parser.fontSpacing == 3 && ruby.color.r == .3f, "Cleanup restores CG styles");
+
+    DialogueSettings.CycleReadability();
+    DialogueSettings.Preview(true, 1);
+    Check(draft.Readability == ReadabilityMode.On && DialogueSettings.ReadabilityEnabled && DialogueSettings.IsReadabilityEnabled(true),
+        "Manual On ignores 100% opacity");
+    DialogueSettings.Preview(false, 0); DialogueSettings.Preview(true, 0);
+    Check(draft.Readability == ReadabilityMode.On, "Opacity reset preserves manual On");
+    DialogueSettings.CycleReadability();
+    DialogueSettings.Preview(false, 1); DialogueSettings.Preview(true, 1);
+    DialogueSettings.Preview(false, 0); DialogueSettings.Preview(true, 0);
+    Check(draft.Readability == ReadabilityMode.Off && !DialogueSettings.ReadabilityEnabled && !DialogueSettings.IsReadabilityEnabled(true),
+        "Opacity reset preserves manual Off");
+    DialogueSettings.CycleReadability();
+    Check(draft.Readability == ReadabilityMode.Auto && DialogueSettings.ReadabilityEnabled && DialogueSettings.IsReadabilityEnabled(true),
+        "Auto at reset opacity enables both frames");
+    draft.CycleReadability();
+    draft.Discard();
+    Check(draft.Readability == ReadabilityMode.Auto && !draft.IsDirty, "Discard restores Auto and both sliders");
     DialogueSettings.Preview(false, 0.31f); DialogueSettings.Preview(true, 0.84f);
-    DialogueSettings.ToggleReadability(); update();
+    DialogueSettings.CycleReadability(); DialogueSettings.CycleReadability(); update();
     Check(File.ReadAllBytes(path).AsSpan().SequenceEqual(original), "Combined preview never writes cfg");
-    Check(Config.ModifyText.Value && Config.NormalAlpha.Value == 0.7f && !TextStylePatch.Enabled && VisualPatch.Normal == 0.31f,
+    Check(Config.ModifyText.Value && Config.NormalAlpha.Value == 0.7f && !DialogueSettings.ReadabilityEnabled && VisualPatch.Normal == 0.31f,
         "Live preview changes renderer without changing persisted values");
     DialogueSettings.End();
-    Check(TextStylePatch.Enabled && VisualPatch.Normal == 0.7f && VisualPatch.Cg == 0f, "Close restores all previewed settings");
+    Check(DialogueSettings.ReadabilityEnabled && VisualPatch.Normal == 0.7f && VisualPatch.Cg == 0f, "Close restores all previewed settings");
 
-    DialogueSettings.Begin(); DialogueSettings.ToggleReadability(); DialogueSettings.Preview(false, 0.6f);
-    Check(DialogueSettings.Commit(), "Combined readability/opacity save succeeds");
-    Check(!Config.ModifyText.Value && Config.NormalAlpha.Value == 0.6f && !DialogueSettings.Edit.IsDirty, "Commit accepts all three values");
+    DialogueSettings.Begin(); DialogueSettings.CycleReadability(); DialogueSettings.CycleReadability(); DialogueSettings.Preview(false, 0.6f);
+    int beforeCommit = NotificationService.Infos;
+    Check(DialogueSettings.Commit(), "Combined readability/opacity save failed " + Plugin.Log.Errors.LastOrDefault());
+    Check(!Config.AutoReadability.Value && !Config.ModifyText.Value && Config.NormalAlpha.Value == 0.6f && !DialogueSettings.Edit.IsDirty,
+        "Manual Off commits both flags and opacity");
+    Check(beforeCommit == NotificationService.Infos, "Commit suppresses config notifications for both flags");
     Check(Plugin.ConfigFile.SaveOnConfigSet && unrelated.Value == "사용자 설정", "Commit preserves auto-save mode and unrelated value");
-    DialogueSettings.ToggleReadability(); DialogueSettings.End();
-    Check(!TextStylePatch.Enabled, "Discard after save returns to the new saved baseline");
+    DialogueSettings.CycleReadability(); DialogueSettings.End();
+    Check(!DialogueSettings.ReadabilityEnabled, "Discard after save returns to the new saved baseline");
 
-    DialogueSettings.Begin(); DialogueSettings.ToggleReadability(); DialogueSettings.Preview(true, 0.5f);
+    DialogueSettings.Begin(); DialogueSettings.CycleReadability(); DialogueSettings.Preview(true, 0.5f);
     byte[] saved = File.ReadAllBytes(path);
     using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
     {
-        Check(!DialogueSettings.Commit(), "Real BepInEx Save rejects a locked cfg");
+        Check(!DialogueSettings.Commit(), "Atomic replacement rejects a locked cfg");
         Check(File.ReadAllBytes(path).AsSpan().SequenceEqual(saved), "Failed combined save preserves every byte");
-        Check(!Config.ModifyText.Value && Config.CgModeAlpha.Value == 0f, "Failed save rolls back both boolean and numeric config memory");
+        Check(!Config.AutoReadability.Value && !Config.ModifyText.Value && Config.CgModeAlpha.Value == 0f,
+            "Failed save rolls back both mode flags and numeric config memory");
         update();
-        Check(DialogueSettings.Edit.IsDirty && TextStylePatch.Enabled && VisualPatch.Cg == 0.5f, "Failure keeps preview available for retry");
+        Check(DialogueSettings.Edit.IsDirty && DialogueSettings.ReadabilityEnabled && VisualPatch.Cg == 0.5f, "Failure keeps preview available for retry");
         Check(Plugin.ConfigFile.SaveOnConfigSet && !DialogueSettings.Committing, "Failure restores auto-save and commit flags");
-        Check(!Plugin.Log.Errors.Any(x => x.Contains("restore failed")), "Unchanged locked cfg never produces a false restore failure");
+        Check(!Directory.EnumerateFiles(directory, "*.tmp").Any(), "Failed save removes its staging file");
     }
     Check(DialogueSettings.Commit(), "Same preview can be saved after unlocking");
     DialogueSettings.End();
-    Check(Config.ModifyText.Value && Config.CgModeAlpha.Value == 0.5f && TextStylePatch.Enabled, "Retry persists combined values");
+    var retry = new ConfigFile(path, false);
+    Check(retry.Bind("Message.Text", "AutoReadability", false).Value && retry.Bind("Message.Text", "Modified", false).Value
+        && retry.Bind("Message.Window", "CgModeAlpha", 0f).Value == .5f, "Retry writes both flags and slider in one file");
+    Check(retry.Bind("External", "Unbound", "lost").Value == "보존", "Atomic save preserves unbound user settings");
+    Check(Config.AutoReadability.Value && Config.ModifyText.Value && Config.CgModeAlpha.Value == 0.5f && DialogueSettings.ReadabilityEnabled,
+        "Retry persists Auto and opacity");
 
     int notices = NotificationService.Infos, errors = NotificationService.Errors;
     saved = File.ReadAllBytes(path);
-    using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)) DialogueSettings.ToggleReadability();
-    Check(Config.ModifyText.Value && TextStylePatch.Enabled && DialogueSettings.Edit == null,
+    using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)) DialogueSettings.CycleReadability();
+    Check(Config.ModifyText.Value && DialogueSettings.ReadabilityEnabled && DialogueSettings.Edit == null,
         "Late readability callback outside options is ignored");
     Check(NotificationService.Infos == notices && NotificationService.Errors == errors && File.ReadAllBytes(path).AsSpan().SequenceEqual(saved),
         "No hidden immediate-save path or save-failure notice outside options");
@@ -65,16 +198,21 @@ try
     Check(Config.NormalAlpha.Value == 0.6f && Config.FrameRate.Value == 60 && File.ReadAllBytes(path).AsSpan().SequenceEqual(saved),
         "Late slider/FPS callbacks cannot change saved values");
 
-    DialogueSettings.Begin(); DialogueSettings.ToggleReadability(); DialogueSettings.Preview(false, 0.9f);
+    DialogueSettings.Begin(); DialogueSettings.CycleReadability(); DialogueSettings.Preview(false, 0.9f);
     var external = new ConfigFile(path, false);
     external.Bind("Message.Window", "NormalAlpha", 0f).Value = 0.19f;
     external.Bind("Message.Text", "Modified", true).Value = false;
+    external.Bind("Message.Text", "AutoReadability", true).Value = false;
     external.Save();
     Plugin.ConfigFile.Reload(); update();
-    Check(!DialogueSettings.Edit.IsDirty && !DialogueSettings.Edit.Readability && DialogueSettings.Edit.Normal == 0.19f,
+    Check(!DialogueSettings.Edit.IsDirty && DialogueSettings.Edit.Readability == ReadabilityMode.Off && DialogueSettings.Edit.Normal == 0.19f,
         "Internal config reload is synchronized by the updater without a hotkey");
-    Check(!TextStylePatch.Enabled && VisualPatch.Normal == 0.19f, "Reload immediately reapplies saved display values");
-    DialogueSettings.ToggleReadability();
+    Check(!DialogueSettings.ReadabilityEnabled && VisualPatch.Normal == 0.19f, "Reload immediately reapplies saved display values");
+    Config.AutoReadability.Value = true; update();
+    Check(DialogueSettings.Edit.Readability == ReadabilityMode.Auto && DialogueSettings.ReadabilityEnabled,
+        "Changing AutoReadability alone reloads a previously manual Off draft");
+    Config.AutoReadability.Value = false; update();
+    DialogueSettings.CycleReadability();
     saved = File.ReadAllBytes(path);
     File.Delete(path);
     Check(!DialogueSettings.Commit() && !Config.ModifyText.Value && DialogueSettings.Edit.IsDirty,
@@ -100,7 +238,7 @@ try
     DialogueSettings.End();
     Check(UnityEngine.Application.targetFrameRate == 60, "Closing unsaved FPS preview restores saved 60 immediately");
 
-    DialogueSettings.Begin(); DialogueSettings.PreviewFrameRate(30); DialogueSettings.ToggleReadability();
+    DialogueSettings.Begin(); DialogueSettings.PreviewFrameRate(30); DialogueSettings.CycleReadability();
     using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
     {
         Check(!DialogueSettings.Commit(), "Combined FPS/readability save rejects file lock");
@@ -110,6 +248,7 @@ try
     }
     Check(DialogueSettings.Commit() && Config.FrameRate.Value == 30 && !DialogueSettings.Edit.IsDirty,
         "FPS and readability save together after lock is released");
+    Check(!Config.AutoReadability.Value && Config.ModifyText.Value, "Manual On persists independently of Auto");
     DialogueSettings.PreviewFrameRate(60); DialogueSettings.End();
     Check(UnityEngine.Application.targetFrameRate == 30, "Save then edit then close restores latest saved FPS");
     DialogueSettings.Begin();
@@ -143,7 +282,7 @@ try
     Config.FrameRate.Value = 60; update();
     Check(UnityEngine.Application.targetFrameRate == 60, "External config change applies on main-thread tick");
 
-    DialogueSettings.Begin(); DialogueSettings.Preview(false, 0.81f); DialogueSettings.ToggleReadability();
+    DialogueSettings.Begin(); DialogueSettings.Preview(false, 0.81f); DialogueSettings.CycleReadability();
     saved = File.ReadAllBytes(path);
     int checks = SettingsUiPatch.LifetimeChecks;
     for (int i = 0; i < 30; i++) update();
@@ -153,7 +292,7 @@ try
     SettingsUiPatch.OnCheckLifetime = () => DialogueSettings.End();
     update();
     SettingsUiPatch.OnCheckLifetime = null;
-    Check(DialogueSettings.Edit == null && VisualPatch.Normal == Config.NormalAlpha.Value && TextStylePatch.Enabled == Config.ModifyText.Value,
+    Check(DialogueSettings.Edit == null && VisualPatch.Normal == Config.NormalAlpha.Value && DialogueSettings.ReadabilityEnabled == Config.ModifyText.Value,
         "Popup lifetime cleanup restores saved display through the updater");
     Check(File.ReadAllBytes(path).AsSpan().SequenceEqual(saved), "Lifetime cleanup never commits the discarded preview");
     FrameRateSettings.RestoreNative();

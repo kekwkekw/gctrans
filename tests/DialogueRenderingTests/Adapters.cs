@@ -21,6 +21,7 @@ namespace UnityEngine
     public struct Color(float red, float green, float blue, float alpha = 1)
     {
         public float r = red, g = green, b = blue, a = alpha;
+        public static Color white => new(1, 1, 1);
     }
     public sealed class Material : Object
     {
@@ -95,8 +96,37 @@ namespace TMPro
 }
 namespace DMM.OLG.Unity.Extensions.Novel
 {
-    public sealed class EventText { public IntPtr Pointer = new(100); public float fontSpacing; }
-    public sealed class EventMessage { public TMPro.TextMeshProUGUI MessageName; }
+    public class Component : UnityEngine.Object
+    {
+        public Component Parent;
+        public T GetComponentInParent<T>(bool inactive) where T : Component
+        {
+            for (var node = this; node != null; node = node.Parent)
+                if (node is T match) return match;
+            return null;
+        }
+    }
+    public sealed class EventText : Component
+    {
+        public IntPtr Pointer = new(100);
+        public float fontSpacing;
+        public Component parent;
+    }
+    public sealed class EventMessageWindow : Component { public EventText eventText; }
+    public sealed class EventMessage : Component
+    {
+        public Gc.EventMessageParentFrame[] parentFrames;
+        public Gc.EventMessageParentFrame CurrentParentFrame;
+        public TMPro.TextMeshProUGUI MessageName;
+    }
+}
+namespace Gc
+{
+    public sealed class EventMessageParentFrame : DMM.OLG.Unity.Extensions.Novel.Component
+    {
+        public string name;
+        public DMM.OLG.Unity.Extensions.Novel.EventMessageWindow Message;
+    }
 }
 namespace HarmonyLib
 {
