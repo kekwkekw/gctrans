@@ -2,9 +2,8 @@
 import json,os,subprocess,zipfile,argparse
 from pathlib import Path
 from product import PRODUCT,ROOT,verify_build
-from edition import sha,need,put
+from edition import BASE,sha,need,put
 HERE=Path(__file__).resolve().parent
-BASE=json.loads((HERE/'baselines.json').read_text())
 PLUGIN='BepInEx/plugins/GCCanvas/'
 CONFIG='BepInEx/config/'+PRODUCT['guid']+'.cfg'
 

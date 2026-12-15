@@ -41,13 +41,18 @@ try
     Check(cache.Manifest?.Hash == expected.Hash, "remote manifest");
     Check(TranslationHash.Compute(Read("names")) == expected.Names, "names");
     Check(TranslationHash.Compute(Read("master")) == expected.Master, "master");
-    Check(TranslationHash.Compute(Read("ui")) == expected.Ui, "ui");
+    string ui = Read("ui");
+    Check(TranslationHash.Compute(ui) == expected.Ui, "ui");
+    var actualUi = JsonSerializer.Deserialize<Dictionary<string, string>>(ui);
+    var expectedUi = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(source, "ui.json")));
+    Check(actualUi.Count == expectedUi.Count && expectedUi.All(pair =>
+        actualUi.TryGetValue(pair.Key, out var value) && value == pair.Value), "UI entries");
     string images = Read("images");
     Check(ImageCatalog.Hash(images) == expected.Images, "image hash");
     var targets = ImageCatalog.Parse(images).Entries;
     foreach (var e in targets)
         Check(e.Matches(File.ReadAllBytes(Path.Combine(local, e.File))), e.Name);
-    Console.WriteLine($"PASS 7.3.2 startup ({(live ? "live" : "local")}) {expected.Hash}, names, master, UI, {targets.Count} image targets");
+    Console.WriteLine($"PASS 7.3.2 startup ({(live ? "live" : "local")}) {expected.Hash}, names, master, {actualUi.Count} UI, {targets.Count} image targets");
     var changed = expected.Novels.Where(x => old.Novels.GetValueOrDefault(x.Key) != x.Value).ToArray();
     await Parallel.ForEachAsync(changed, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token },
         async (pair, t) => Check(await cache.LoadAsync("novels", pair.Key, t) != null, pair.Key));

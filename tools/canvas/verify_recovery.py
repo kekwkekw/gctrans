@@ -1,11 +1,10 @@
 """Create an isolated, complete 7.x fixture; exercise crash recovery and refusal cases."""
 from verify_setup import *
 import os,zipfile,tempfile
-from package import BASE
-from edition import need
+from edition import require_community_archive
 
 def verify(archive,broken,normal,folder):
-    need(sha(archive)==BASE['community']['archive'],'Expected community 7.3.2 full')
+    require_community_archive(archive)
     with zipfile.ZipFile(archive) as z:z.extractall(folder)
     (folder/'GC.exe').touch(exist_ok=False)
     require(json.loads((broken/'build.json').read_bytes())['test_faults'],'Use a fault-enabled test build')
