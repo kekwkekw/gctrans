@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
+    <None Include="../../../staging/text-coverage-20261031/pro-reviewed-20261031/Novel_6/review.return.json"
+          Link="battle-review.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../translations/ko/novels/??.json"
+          Link="novels/%(Filename).json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../../source/GCCanvas/Patches/TranslationPatch.cs" Link="TranslationPatch.cs" />
     <Compile Include="../../../source/GCCanvas/Services/MasterDataTranslator.cs" Link="MasterDataTranslator.cs" />
     <Compile Include="../../../source/GCCanvas/Services/MasterComposition.cs" Link="MasterComposition.cs" />

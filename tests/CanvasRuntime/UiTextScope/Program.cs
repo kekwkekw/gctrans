@@ -95,6 +95,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
     TranslationState.IsEnabled = true;
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
     UiPatch.Publish(dictionary);
+    BioFlowTests.Check(master);
     SlotTests.CheckBindings(Plugin.Trans.Mapper);
     SlotTests.CheckReceipts(Plugin.Trans.Mapper);
     SlotTests.CheckTypedItems();
@@ -760,6 +761,8 @@ namespace TMPro
 {
     public class TMP_Text : Component
     {
+        public RectTransform rectTransform;
+        public float fontSize, lineSpacing, characterSpacing;
         public enum TextInputSources { TextString, TextInputBox }
         public TextInputSources m_inputSource;
         public bool havePropertiesChanged;
@@ -800,6 +803,7 @@ namespace UnityEngine
     // CPU scene-tree adapter. The production policy above is compiled unchanged;
     // Native smoke checks the game's actual component ancestry separately.
     public class Transform { public string name = ""; public Transform parent; }
+    public class RectTransform { public (float width, float height) rect; }
     public class Component
     {
         public int GetInstanceID()=>GetHashCode();
@@ -819,7 +823,9 @@ namespace DMM.OLG.Unity.Extensions.Novel
     public class EventSelectObj:Component{}
 }
 
-namespace Gc.UnitScene { public class UnitProfileInfoView : UnityEngine.Component { public TMPro.TMP_Text _flavor; } public class UnitProfileLayerScrollCell : UnityEngine.Component { public TMPro.TMP_Text _flavorText; } }
+namespace Gc.UnitScene { public class UnitProfileInfoView : UnityEngine.Component { public TMPro.TMP_Text _flavor, _cv; } public class UnitProfileLayerScrollCell : UnityEngine.Component { public TMPro.TMP_Text _flavorText; } }
+namespace Gc.Profile { public class NaviCharaInfoView : Component { public TMPro.TMP_Text _cv; } }
+namespace Gc.SubUnit { public class SubUnitDetailVoiceProfileView : Component { public TMPro.TMP_Text _cvNameText; } }
 namespace Gc.UnitDetailPopup { public class LayerDetailPopupTabContentDescription : UnityEngine.Component { public TMPro.TMP_Text _description; } }
 namespace Gc.SubUnit { public class SubUnitDetailBasicProfileView : UnityEngine.Component { public TMPro.TMP_Text _rootsText, _flavorText; } }
 namespace Gc

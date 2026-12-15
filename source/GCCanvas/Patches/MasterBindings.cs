@@ -11,6 +11,7 @@ using Gc.Atelier;
 using Gc.SubUnit;
 using Gc.UnitDetailPopup;
 using Gc.UnitScene;
+using GCCanvas.Services;
 using TMPro;
 
 namespace GCCanvas.Patches;
@@ -50,6 +51,10 @@ internal static class MasterBindings
         new("mLayers", "ml_flavor_text", Slot<UnitProfileLayerScrollCell>(v => v._flavorText), Reflow: true),
         new("mLayers", "ml_flavor_text", Slot<LayerDetailPopupTabContentDescription>(v => v._description)),
         new("mUnits", "ml_flavor_text", Slot<UnitProfileInfoView>(v => v._flavor), Reflow: true),
+        new("mUnits", "ml_cv_name", Any(
+            Slot<UnitProfileInfoView>(v => v._cv),
+            NaviVoice)),
+        new("mSubunits", "ml_cv_name", Slot<SubUnitDetailVoiceProfileView>(v => v._cvNameText)),
         new("mSubunits", "ml_flavor_text", Slot<SubUnitDetailBasicProfileView>(v => v._flavorText), Reflow: true),
         new("mSubunits", "ml_roots", Slot<SubUnitDetailBasicProfileView>(v => v._rootsText)),
         new("mTextConfig", "ml_value", FilterOption),
@@ -138,15 +143,25 @@ internal static class MasterBindings
         return false;
     }
 
-    // Preserve the base font and authored buffers. Only the visible copy of
-    // a long biography needs extra space in the five-line profile panel.
-    private static string Flow(string value)
+    // NaviCharaInfoView.Initialize assigns a literal. Reuse only its exact mUnits entry.
+    private static bool NaviVoice(TMP_Text label, string source) =>
+        source == "佐倉江美" && label.GetComponentInParent<Gc.Profile.NaviCharaInfoView>(true)?._cv == label;
+
+    // During PopulateTextProcessingArray only read existing metrics. Asking TMP
+    // for preferred sizes here would re-enter the parser.
+    private static string Flow(TMP_Text text, string value)
     {
-        var body = value.ReplaceLineEndings(" ");
-        if (body.Length < 120 || body.Contains('<')) return body;
-        int units = 0;
-        foreach (char ch in body) units += ch < 128 ? 1 : 2;
-        return units > 240 ? "<size=88%>" + body + "</size>" : body;
+        try
+        {
+            var transform = text != null ? text.rectTransform : null;
+            if (transform != null)
+            {
+                var rect = transform.rect;
+                return BioFlow.Fit(value, rect.width, rect.height, text.fontSize, text.lineSpacing, text.characterSpacing);
+            }
+        }
+        catch (Exception) { /* A recycled IL2CPP component can lose its transform. */ }
+        return BioFlow.Fit(value, 0, 0, 0, 0, 0);
     }
 
     private static bool RankPassive(TMP_Text label, string source)
@@ -166,7 +181,7 @@ internal static class MasterBindings
         foreach (var role in Roles)
             if (master.TryField(role.Table, role.Field, source, out var value) && role.Matches(text, source))
             {
-                target = role.Reflow ? Flow(value) : value;
+                target = role.Reflow ? Flow(text, value) : value;
                 return true;
             }
 
