@@ -1374,9 +1374,9 @@
       "kind": "sprite",
       "width": 64,
       "height": 54,
-      "file": "images/9f500827db1216a00efe3551edf11446b4102e7db0c7e77fd98fcb1f8d7455a1.png",
-      "sha256": "9f500827db1216a00efe3551edf11446b4102e7db0c7e77fd98fcb1f8d7455a1",
-      "bytes": 8261
+      "file": "images/e7d8741ca9750148dc58c3f06b84f675ee9da46be4883ffb93900b801830f70d.png",
+      "sha256": "e7d8741ca9750148dc58c3f06b84f675ee9da46be4883ffb93900b801830f70d",
+      "bytes": 7772
     },
     {
       "name": "IconSubUnit1",
@@ -1392,9 +1392,9 @@
       "kind": "sprite",
       "width": 64,
       "height": 54,
-      "file": "images/88a5b5192b57e266a83905ee5418873ce2ed64a09abf4a45b7542abc95078a69.png",
-      "sha256": "88a5b5192b57e266a83905ee5418873ce2ed64a09abf4a45b7542abc95078a69",
-      "bytes": 9393
+      "file": "images/6facca258238519e99133bfa0a1c8681dc840d21e3aaba124cd5381c23d499bc.png",
+      "sha256": "6facca258238519e99133bfa0a1c8681dc840d21e3aaba124cd5381c23d499bc",
+      "bytes": 8935
     },
     {
       "name": "gacha_step_up_top2151",
@@ -1959,27 +1959,27 @@
       "kind": "sprite",
       "width": 64,
       "height": 54,
-      "file": "images/3a72e1c97b565f4c966568d8b5bd753f00ee005f419c5fd41061a8171545f181.png",
-      "sha256": "3a72e1c97b565f4c966568d8b5bd753f00ee005f419c5fd41061a8171545f181",
-      "bytes": 4919
+      "file": "images/618ed5bf32221770f2a74910bfade5800dc5e65b97a7f9bbfc7f3c69b4038bd9.png",
+      "sha256": "618ed5bf32221770f2a74910bfade5800dc5e65b97a7f9bbfc7f3c69b4038bd9",
+      "bytes": 5197
     },
     {
       "name": "IconChar1",
       "kind": "sprite",
       "width": 64,
       "height": 54,
-      "file": "images/a8c8d06260cc566c46d01a6e262b745725151b75d15eccb03df7a9c220b6ed56.png",
-      "sha256": "a8c8d06260cc566c46d01a6e262b745725151b75d15eccb03df7a9c220b6ed56",
-      "bytes": 4963
+      "file": "images/7be339b0e8ea6efc4203b50e7b00adad3351265c09dacfe7b55753b346935e99.png",
+      "sha256": "7be339b0e8ea6efc4203b50e7b00adad3351265c09dacfe7b55753b346935e99",
+      "bytes": 5187
     },
     {
       "name": "IconSubUnit",
       "kind": "sprite",
       "width": 64,
       "height": 54,
-      "file": "images/ff9aca44b4259f181462dbc93c2d5a45a30d06c05d5c4fde4e42ddb94d54d3da.png",
-      "sha256": "ff9aca44b4259f181462dbc93c2d5a45a30d06c05d5c4fde4e42ddb94d54d3da",
-      "bytes": 4322
+      "file": "images/30563197b55558799da15e11f26b9b26fbd7183b47e0191780df6b5e28635fa5.png",
+      "sha256": "30563197b55558799da15e11f26b9b26fbd7183b47e0191780df6b5e28635fa5",
+      "bytes": 5373
     },
     {
       "name": "sfb1500",
