@@ -310,7 +310,12 @@ try
 
     saved = File.ReadAllBytes(path);
     Check(TranslationState.IsEnabled && Config.Translation.Value, "Translation starts enabled");
+    WindowTitleServiceTests.Run(Check);
+    WindowTitleNative.Windows[1] = WindowTitleServiceTests.Japanese;
+    WindowTitleService.Initialize();
+    Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Korean, "Title starts in Korean");
     TranslationState.ToggleSession();
+    Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Japanese, "F2 immediately restores the Japanese title");
     Check(!TranslationState.IsEnabled && Config.Translation.Value && TranslationState.SessionOverride == false,
         "F2 session toggle switches to JP without mutating persisted config");
     Check(File.ReadAllBytes(path).AsSpan().SequenceEqual(saved), "F2 session toggle never writes cfg");
@@ -319,12 +324,15 @@ try
     TranslationState.ToggleSession();
     Check(TranslationState.IsEnabled && TranslationPatch.LastKorean,
         "Second F2 switches back to KO immediately");
+    Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Korean, "Second F2 translates the title again");
 
     DisplayForms.Clear();
     DisplayForms.Remember("体力15%増加\n物理","체력15% 증가\n물리");
     Check(DisplayForms.TryGet("体力15%増加\r\n物理",out var dynKo) && dynKo=="체력15% 증가\r\n물리","CRLF retained");
     DialogueSettings.Begin();
     DialogueSettings.ToggleTranslation();
+    Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Japanese, "Options preview switches the title immediately");
+    WindowTitleService.Shutdown();
     DialogueSettings.ToggleHotkey();
     Check(!TranslationState.IsEnabled && !TranslationState.ToggleHotkeyEnabled && Config.Translation.Value,
         "Options translation/hotkey toggles preview live without saving");

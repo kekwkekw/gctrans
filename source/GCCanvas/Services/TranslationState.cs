@@ -27,6 +27,7 @@ public static class TranslationState
     internal static void ApplyNow(bool dataChanged = false)
     {
         bool enabled = IsEnabled;
+        WindowTitleService.Refresh();
         if (enabled && !dataChanged) Refresh("load", () => Plugin.Trans?.EnsureLoaded());
         Refresh("UI", UiPatch.RefreshActiveTexts);
         Refresh("story", () => TranslationPatch.RefreshActiveNovel(enabled));
