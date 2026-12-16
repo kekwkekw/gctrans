@@ -503,6 +503,8 @@ internal static class UiTextLookup
         return true;
     }
 
+    private static readonly Regex BattleClear = new(@"\A\[BATTLE(?<stage>[0-9]{1,4})\]クリア\z");
+
     // CommandView.ConvertToUnusableText joins a reviewed heading, Int32 values
     // and Environment.NewLine. Match only its three complete numeric shapes;
     // preserve the suffix verbatim instead of translating arbitrary text lines.
@@ -595,7 +597,7 @@ internal static class UiTextLookup
         // or the event name can contain an extra series prefix such as 【A.S.】.
         if (labels.Field(gacha ? "slim_mGachaGroups" : "slim_mLoginBonuses", "ml_name", title, out var label) ||
             labels.Field(gacha ? "mGachaMileages" : "mEvents", gacha ? "ml_name" : "ml_title", title, out label) ||
-            TryTranslate(dictionary, title, out label, unlockName: unlockName) || labels.Master(title, out label))
+            TryTranslate(dictionary, title, out label, depth: 1, unlockName: unlockName) || labels.Master(title, out label))
         {
             target = (gacha ? "가챠 [" : "[") + label + "] 보상";
             return true;
@@ -671,6 +673,12 @@ internal static class UiTextLookup
         int depth, Func<string, bool, string> unlockName, bool episode, bool unlockSlot)
     {
         translated = null;
+        // Only the complete server condition qualifies, before trimming or unwrapping.
+        if (depth == 0 && original[0] == '[' && BattleClear.Match(original) is { Success: true } clear)
+        {
+            translated = $"[BATTLE{clear.Groups["stage"].Value}] 클리어";
+            return true;
+        }
         if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))
         {
             foreach (var rule in AtelierTools)

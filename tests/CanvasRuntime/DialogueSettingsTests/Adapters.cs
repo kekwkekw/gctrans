@@ -18,8 +18,9 @@ namespace GCCanvas
     public sealed class TestLog
     {
         public readonly List<string> Errors = new();
+        public readonly List<string> Warnings = new();
         public void LogInfo(string value) { }
-        public void LogWarning(string value) { }
+        public void LogWarning(string value) => Warnings.Add(value);
         public void LogError(string value) => Errors.Add(value);
     }
 }

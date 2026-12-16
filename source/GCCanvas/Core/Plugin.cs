@@ -55,6 +55,7 @@ public class Plugin : BasePlugin
             Log.LogInfo("[Canvas] "+MyPluginInfo.Build+" / independent runtime");
             Instance = (MonoBehaviour)(object)((BasePlugin)this).AddComponent<DialogueSettingsUpdater>();
             FontService.Begin();
+            WindowTitleService.Initialize();
             InputHost = (MonoBehaviour)(object)((BasePlugin)this).AddComponent<HotkeyAndQolController>();
             Initialize();
             PatchManager.Initialize();
@@ -126,6 +127,7 @@ public class Plugin : BasePlugin
             Log.LogWarning((object)"Some patch owners could not be unloaded");
             return false;
         }
+        WindowTitleService.Shutdown();
         ImagePatch.Clear();
         Trans?.Dispose();
         Trans = null;

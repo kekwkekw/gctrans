@@ -62,6 +62,16 @@ internal static class PipelineTests
         Check("  <color=red><b> 重複 </b></color>　", "  <color=red><b> 표시 </b></color>　");
         Check("不明 の閲覧が必要", null);
         Check("不明 3個で解放", null);
+        Check("[BATTLE1]クリア", "[BATTLE1] 클리어");
+        Check("[BATTLE6]クリア", "[BATTLE6] 클리어");
+        Check("[BATTLE12]クリア", "[BATTLE12] 클리어");
+        Check("[BATTLE0006]クリア", "[BATTLE0006] 클리어");
+        foreach (string input in new[] { "[BATTLE]クリア", "[BATTLE6]クリア記念", "[BATTLE12345]クリア",
+            "[BATTLE６]クリア", "[battle6]クリア", "[BATTLE 6]クリア", " [BATTLE6]クリア",
+            "[BATTLE6]クリア\n", "<b>[BATTLE6]クリア</b>", "条件\n[BATTLE6]クリア", "[[BATTLE6]クリア]報酬" })
+            Check(input, null);
+        dict["[BATTLE6]クリア"] = "사전 우선";
+        Check("[BATTLE6]クリア", "사전 우선");
         Check("<b>既知 の閲覧が必要</b>", "<b>제목 열람 필요</b>");
         Check("重複\r\n未登録\r\n原文\r\n第3章", "표시\r\n未登録\r\n마스터\r\n제3장");
         Check("あと1回", "남은 횟수 1회");
