@@ -360,9 +360,135 @@ internal static class TextConfigTests
             VerifyCase(key, template, jp, expectedKo, checkExpiredFallback: true);
         }
 
+        // 1.0.6: GCCanvas-only narrow UI overrides (base-up & favorite reset)
+        foreach (var (jp, ko) in new[]
+        {
+            ("必要数", "필요 수"),
+            ("※1枠目はリセット対象外", "※1번 슬롯 초기화 제외"),
+            ("水・土・日曜日に開放", "수·토·일요일에 개방"),
+            ("木・日・月曜日に開放", "목·일·월요일에 개방"),
+        })
+        {
+            label.Set(jp);
+            Check(label.Visible == ko, $"[1.0.6 UI] {jp} -> {label.Visible} (expected {ko})");
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == jp, $"[1.0.6 F2 OFF] {jp} -> {label.Visible}");
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == ko, $"[1.0.6 F2 ON] {jp} -> {label.Visible}");
+        }
+
+        // 1.0.6: Bulk download confirmation (both Wi-Fi variants, LF & CRLF, F2 round-trip)
+        foreach (string nl in new[] { "\n", "\r\n" })
+        {
+            string bulk1 = $"ゲームデータの一括ダウンロードができます。{nl}ダウンロードを行ってもよろしいですか？{nl}（29,696 MB）{nl}{nl}<color=#fb293d>※Wi-Fi接続環境下での実行をお勧めします。{nl}※一括ダウンロードをすることで特定のロードが速くなります。</color>";
+            string bulk1Ko = $"게임 데이터를 일괄 다운로드할 수 있습니다.{nl}다운로드하시겠습니까?{nl}（29,696 MB）{nl}{nl}<color=#fb293d>※Wi-Fi에 연결된 환경에서 실행하는 것을 권장합니다.{nl}※일괄 다운로드를 하면 일부 로딩이 빨라집니다.</color>";
+            label.Set(bulk1);
+            Check(label.Visible == bulk1Ko, $"[Bulk1] {label.Visible}");
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == bulk1, $"[Bulk1 F2 OFF] {label.Visible}");
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == bulk1Ko, $"[Bulk1 F2 ON] {label.Visible}");
+
+            string bulk2 = $"ゲームデータの一括ダウンロードができます。\r\nダウンロードを行ってもよろしいですか？\n（1.5 GB）\n<COLOR=#FB293D>\n※WiFi環境での実行をお勧めします。\n※一括ダウンロードをすることで特定のロードが速くなります。</COLOR>";
+            string bulk2Ko = $"게임 데이터를 일괄 다운로드할 수 있습니다.\r\n다운로드하시겠습니까?\r\n（1.5 GB）\r\n<COLOR=#FB293D>\n※WiFi 환경에서 실행할 것을 권장합니다.\r\n※일괄 다운로드를 하면 일부 로딩이 빨라집니다.</COLOR>";
+            label.Set(bulk2);
+            Check(label.Visible == bulk2Ko, $"[Bulk2] {label.Visible}");
+        }
+
+        // 1.0.6: Entrance custom compact unlocks (no-space currency/item + wrapped color + ambiguity guard)
+        foreach (var (jp, ko) in new[]
+        {
+            ("藝晶石500個で解放", "예정석 500개로 해제"),
+            ("<color=#FB293D>藝晶石500個で解放</color>", "<color=#FB293D>예정석 500개로 해제</color>"),
+            ("銀貨1,000個で解放", "은화 1,000개로 해제"),
+            ("AP回復薬（小）5個で解放", "AP 회복약（소） 5개로 해제"),
+        })
+        {
+            label.Set(jp);
+            Check(label.Visible == ko, $"[CompactUnlock] {jp} -> {label.Visible}");
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == jp, $"[CompactUnlock F2 OFF] {jp} -> {label.Visible}");
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Check(label.Visible == ko, $"[CompactUnlock F2 ON] {jp} -> {label.Visible}");
+        }
+        foreach (string bad in new[] { "未登録500個で解放", "銀貨 22個で解放", "藝晶石00,000個で解放", "藝晶石1,00個で解放", "スタイル復刻のしおり115個で解放" })
+        {
+            label.Set(bad);
+            Check(label.Visible == bad, $"[CompactUnlock Negative] {bad} -> {label.Visible}");
+        }
+
+        // Zero-padded conversion quantity preserved in TrySplitConvertedSecond
+        VerifyCase(
+            "Present_AdditionalConverted_ZeroPadded",
+            "{0}×{1:#,0}{2}×{3:#,0}に変換",
+            "銀貨×005、AP回復薬（小）×2に変換",
+            "은화×005、AP 회복약（소）×2(으)로 변환",
+            checkExpiredFallback: true);
+
+        // Active & expired TextConfig {0}まで with short Japanese month/day/time
+        VerifyCase(
+            "ShortMonth_Until",
+            "{0}まで",
+            "12月31日23:59まで",
+            "12월 31일 23:59까지",
+            checkExpiredFallback: true);
+
+        // 1.0.6: Affinity Lv, Lv unlock, season/style/box/dungeon/deadline/multi-unit patterns
+        foreach (var (jp, ko) in new[]
+        {
+            ("信愛Lv.2で解放", "신애 Lv.2 달성 시 해금"),
+            ("信愛Lv.10で解放", "신애 Lv.10 달성 시 해금"),
+            ("信愛レベル5で解放", "신애 레벨5에서 해제"),
+            ("信愛レベル5 以上で解放", "신애 레벨5 이상에서 해제"),
+            ("Lv30で解放", "Lv30 달성 시 해금"),
+            ("Lv50以上で解放", "Lv50 이상 달성 시 해금"),
+            ("シーズン28ルール", "시즌 28 규칙"),
+            ("スタイル（12種）", "스타일(12종)"),
+            ("現在3箱目", "현재 3번째 박스"),
+            ("現在1,000箱目", "현재 1,000번째 박스"),
+            ("5箱目以降", "5번째 박스 이후"),
+            ("1,000箱目以降", "1,000번째 박스 이후"),
+            ("1〜4箱目", "1~4번째 박스"),
+            ("1～4箱目", "1~4번째 박스"),
+            ("10箱", "10개 박스"),
+            ("ボックス：5箱", "박스: 5개"),
+            ("1箱目", "1번째 박스"),
+            ("1,000箱目", "1,000번째 박스"),
+            ("ボックス：1箱目", "박스: 1번째"),
+            ("ボックス：1,000箱目", "박스: 1,000번째"),
+            ("未踏破エリアが<COLOR=#FB293D>3</COLOR>ありますが、\n次のフロアへ進みますか？", "미탐색 구역이 <COLOR=#FB293D>3</COLOR>개 남아 있습니다.\n다음 층으로 이동하시겠습니까?"),
+            ("開催期間：12月31日23:59まで", "개최 기간: 12월 31일 23:59까지"),
+            ("2月29日5:00まで", "2월 29일 5:00까지"),
+            (" 12<size=20>フロア</size>", " 12<size=20>층</size>"),
+            ("5<size=20>回</size>", "5<size=20>회</size>"),
+            ("3体まで有効(重複2体まで)", "3체까지 적용(중복 2체까지)"),
+            ("99体まで有効(重複50体まで)", "99체까지 적용(중복 50체까지)"),
+        })
+        {
+            label.Set(jp);
+            Check(label.Visible == ko, $"[1.0.6 Pattern] {jp} -> {label.Visible} (expected {ko})");
+        }
+        foreach (string badDate in new[] { "02月30日12:00まで", "12月31日24:00まで" })
+        {
+            Check(!UiTextLookup.TryTranslate(ui, badDate, out _), $"[1.0.6 InvalidDate] {badDate} matched UiTextLookup");
+            label.Set(badDate);
+            Check(!label.Visible.Contains('월'), $"[1.0.6 InvalidDate] {badDate} -> {label.Visible}");
+        }
+        foreach (string bad in new[] { "現在3箱", "器用アップ", "水・・日曜日に開放", ",箱", "スタイル（,種）" })
+        {
+            label.Set(bad);
+            Check(label.Visible == bad, $"[1.0.6 Negative] {bad} -> {label.Visible}");
+        }
+
         TextConfigPatch.Clear();
         UiPatch.Clear();
         Plugin.Trans.Mapper = null;
-        Console.WriteLine("PASS TextConfig P0+P1 typed slot coverage, expired fallbacks, F2 round-trip and player/guild name guard");
+        Console.WriteLine("PASS TextConfig P0+P1 typed slot coverage, expired fallbacks, 1.0.6 residuals, F2 round-trip and player/guild name guard");
     }
 }

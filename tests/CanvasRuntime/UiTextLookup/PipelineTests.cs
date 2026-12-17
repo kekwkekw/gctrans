@@ -83,6 +83,31 @@ internal static class PipelineTests
         Check("攻撃アップ<color=#F76C0F>+25%</color> extra", null);
         Check("AP が 10 不足しています", "AP이(가) 10 부족합니다");
         Check("未登録XYZ が 10 不足しています", null);
+        Check("水・土・日曜日に開放", "수·토·일요일에 개방");
+        Check("月曜日に開放", "월요일에 개방");
+        Check("水・・日曜日に開放", null);
+        Check("信愛Lv.2で解放", "신애 Lv.2 달성 시 해금");
+        Check("Lv10以上で解放", "Lv10 이상 달성 시 해금");
+        Check("シーズン12ルール", "시즌 12 규칙");
+        Check("スタイル（8種）", "스타일(8종)");
+        Check("現在2箱目", "현재 2번째 박스");
+        Check("4箱目以降", "4번째 박스 이후");
+        Check("1〜3箱目", "1~3번째 박스");
+        Check("1～3箱目", "1~3번째 박스");
+        Check("1,000箱目", "1,000번째 박스");
+        Check("ボックス：1,000箱目", "박스: 1,000번째");
+        Check(",箱", null);
+        Check("スタイル（,種）", null);
+        Check("5箱", "5개 박스");
+        Check("ボックス：5箱", "박스: 5개");
+        Check("未踏破エリアが<COLOR=#fb293d>2</COLOR>ありますが、\r\n次のフロアへ進みますか？",
+            "미탐색 구역이 <COLOR=#fb293d>2</COLOR>개 남아 있습니다.\r\n다음 층으로 이동하시겠습니까?");
+        Check("開催期間：12月31日23:59まで", "개최 기간: 12월 31일 23:59까지");
+        Check("02月30日12:00まで", null);
+        Check("12月31日24:00まで", null);
+        Check(" 10<size=20>フロア</size>", " 10<size=20>층</size>");
+        Check("3<size=20>回</size>", "3<size=20>회</size>");
+        Check("3体まで有効(重複2体まで)", "3체까지 적용(중복 2체까지)");
         Console.WriteLine("PASS label precedence, shop and unlock guards, composites, nested wrappers and multiline");
     }
 }

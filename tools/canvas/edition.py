@@ -114,9 +114,13 @@ def canvas_data(data, index):
     ui = json.loads(data['ui.json'])
     need(all(isinstance(k,str) and isinstance(v,str) and k and v and
              (k not in ui or ui[k] == v) for k,v in extra.items()), 'Invalid or conflicting Canvas UI')
-    # Fit the one-line navigation diamond; keep any later editorial update.
+    # Fit narrow UI slots without mutating the frozen legacy 7.3.2 source.
     if ui.get('遊び方') == '플레이 방법':
         ui['遊び方'] = '이용법'
+    if ui.get('必要数') == '필요 수량':
+        ui['必要数'] = '필요 수'
+    if ui.get('※1枠目はリセット対象外') == '※1번째 슬롯은 초기화 대상이 아닙니다':
+        ui['※1枠目はリセット対象外'] = '※1번 슬롯 초기화 제외'
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     files = {**data, 'ui.json': merged.encode()}
     # Only replace untranslated source echoes. Future reviewed text wins.

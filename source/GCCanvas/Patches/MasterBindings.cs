@@ -104,6 +104,10 @@ internal static class MasterBindings
             Slot<SelectedEquipmentView>(v => v._passiveSkillName),
             Slot<CustomPassiveIconView>(v => v._skillNameText),
             Slot<CustomPassiveEffectListCell>(v => v._effectName),
+            Slot<ItemDetailFactorGemView>(v => v._factorNameText),
+            Slot<AthenesRecordEffectsScrollCell>(v => v._nameText),
+            Slot<AthenesRecordSkillNodeReleaseView>(v => v._skillName),
+            Slot<UnitPresentReleaseSkillView>(v => v._skillNameText),
             RankPassive))
     };
 

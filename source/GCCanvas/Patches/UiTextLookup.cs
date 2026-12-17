@@ -314,7 +314,7 @@ internal static class UiTextLookup
             string value = part.Trim();
             if (value.Count(c => c == '/') == 1) value = "2000/" + value;
             if (!DateTime.TryParseExact(value,
-                new[] { "yyyy/M/d", "yyyy/M/d HH:mm" },
+                new[] { "yyyy/M/d", "yyyy/M/d HH:mm", "yyyy/M/d H:mm" },
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AllowWhiteSpaces, out _)) return false;
         }
@@ -506,6 +506,19 @@ internal static class UiTextLookup
 
     private static readonly Regex BattleClear = new(@"\A\[BATTLE(?<stage>[0-9]{1,4})\]クリア\z");
     private static readonly Regex BattleAttackUp = new(@"\A攻撃アップ(?<undisp>（消去不可）(?<nl>\r?\n))?<color=#F76C0F>\+(?<pct>[0-9]{1,4}(?:\.[0-9]+)?)%</color>\z");
+    private static readonly Regex WeekdayOpen = new(@"\A(?<days>[日月火水木金土](?:[・·][日月火水木金土]){0,6})曜日に開放\z");
+    private static readonly Regex AffinityLvUnlock = new(@"\A信愛Lv\.(?<lv>[0-9]{1,3})で解放\z");
+    private static readonly Regex AffinityLevelUnlock = new(@"\A信愛レベル(?<lv>[0-9]{1,3})(?<ge> 以上)?で解放\z");
+    private static readonly Regex GenericLvUnlock = new(@"\ALv(?<lv>[0-9]{1,3})(?<ge>以上)?で解放\z");
+    private static readonly Regex SeasonRule = new(@"\Aシーズン(?<n>[0-9]{1,3})ルール\z");
+    private const string GroupedNum = @"(?:[0-9]{1,5}|[1-9][0-9]{0,2},[0-9]{3})";
+    private static readonly Regex StyleSpeciesCount = new(@"\Aスタイル[（(](?<n>" + GroupedNum + @")種[）)]\z");
+    private static readonly Regex BoxGachaRange = new(@"\A(?<a>" + GroupedNum + @")[〜～~](?<b>" + GroupedNum + @")箱目\z");
+    private static readonly Regex BoxGachaCount = new(@"\A(?<prefix>現在|ボックス[：:])?(?<n>" + GroupedNum + @")箱(?<ord>目)?(?<after>以降)?\z");
+    private static readonly Regex DungeonUnexplored = new(@"\A未踏破エリアが(?<open><color=#[0-9a-fA-F]{6}>)(?<n>" + GroupedNum + @")(?<close></color>)ありますが、(?<nl>\r?\n)次のフロアへ進みますか？\z", RegexOptions.IgnoreCase);
+    private static readonly Regex ShortJpMonthDeadline = new(@"\A(?<prefix>開催期間[：:])?(?<m>[0-9]{1,2})月(?<d>[0-9]{1,2})日[ 　]?(?<t>[0-9]{1,2}:[0-9]{2})[ 　]?まで\z");
+    private static readonly Regex StyledFloorOrCount = new(@"\A(?<lead> ?)(?<n>" + GroupedNum + @")<size=20>(?<unit>フロア|回)</size>\z");
+    private static readonly Regex MultiUnitLimit = new(@"\A(?<a>" + GroupedNum + @")体まで有効[(（]重複(?<b>" + GroupedNum + @")体まで[)）]\z");
 
     // CommandView.ConvertToUnusableText joins a reviewed heading, Int32 values
     // and Environment.NewLine. Match only its three complete numeric shapes;
@@ -635,7 +648,8 @@ internal static class UiTextLookup
         if (original.Length <= 200 && TryRules(dictionary, original, out translated, depth, unlockName, episode, unlockSlot))
             return true;
         // Unknown unlock slots must not resolve against unrelated master fields.
-        if (unlockSlot) return false;
+        if (unlockSlot)
+            return labels != null && TextConfigSlots.TryCompactUnlock(original, labels.Field, out translated);
         if (labels != null && labels.Master(original, out translated)) return true;
 
         var text = original.AsSpan();
@@ -689,6 +703,98 @@ internal static class UiTextLookup
         {
             string suffix = atkUp.Groups["undisp"].Success ? "(해제 불가)" + atkUp.Groups["nl"].Value : "";
             translated = $"공격 증가{suffix}<color=#F76C0F>+{atkUp.Groups["pct"].Value}%</color>";
+            return true;
+        }
+        if (original.EndsWith("曜日に開放", StringComparison.Ordinal) &&
+            WeekdayOpen.Match(original) is { Success: true } wd)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in wd.Groups["days"].Value)
+            {
+                sb.Append(ch switch
+                {
+                    '月' => '월', '火' => '화', '水' => '수', '木' => '목',
+                    '金' => '금', '土' => '토', '日' => '일', '・' => '·',
+                    _ => ch
+                });
+            }
+            translated = sb.Append("요일에 개방").ToString();
+            return true;
+        }
+        if (original.EndsWith("で解放", StringComparison.Ordinal))
+        {
+            if (AffinityLvUnlock.Match(original) is { Success: true } alv)
+            {
+                translated = $"신애 Lv.{alv.Groups["lv"].Value} 달성 시 해금";
+                return true;
+            }
+            if (AffinityLevelUnlock.Match(original) is { Success: true } alvl)
+            {
+                translated = $"신애 레벨{alvl.Groups["lv"].Value}" + (alvl.Groups["ge"].Success ? " 이상에서 해제" : "에서 해제");
+                return true;
+            }
+            if (GenericLvUnlock.Match(original) is { Success: true } glv)
+            {
+                translated = $"Lv{glv.Groups["lv"].Value}" + (glv.Groups["ge"].Success ? " 이상 달성 시 해금" : " 달성 시 해금");
+                return true;
+            }
+        }
+        if (SeasonRule.Match(original) is { Success: true } sr)
+        {
+            translated = $"시즌 {sr.Groups["n"].Value} 규칙";
+            return true;
+        }
+        if (StyleSpeciesCount.Match(original) is { Success: true } sc)
+        {
+            translated = $"스타일({sc.Groups["n"].Value}종)";
+            return true;
+        }
+        if (original.Contains('箱'))
+        {
+            if (BoxGachaRange.Match(original) is { Success: true } br)
+            {
+                translated = $"{br.Groups["a"].Value}~{br.Groups["b"].Value}번째 박스";
+                return true;
+            }
+            if (BoxGachaCount.Match(original) is { Success: true } bc)
+            {
+                string pre = bc.Groups["prefix"].Value;
+                string num = bc.Groups["n"].Value;
+                bool ord = bc.Groups["ord"].Success;
+                bool after = bc.Groups["after"].Success;
+                if (pre == "現在" && ord && !after) { translated = $"현재 {num}번째 박스"; return true; }
+                if (pre.StartsWith("ボックス", StringComparison.Ordinal) && !ord && !after) { translated = $"박스: {num}개"; return true; }
+                if (pre.StartsWith("ボックス", StringComparison.Ordinal) && ord && !after && (num.Contains(',') || num.Length > 3)) { translated = $"박스: {num}번째"; return true; }
+                if (pre.Length == 0 && ord && after) { translated = $"{num}번째 박스 이후"; return true; }
+                if (pre.Length == 0 && ord && !after && (num.Contains(',') || num.Length > 3)) { translated = $"{num}번째 박스"; return true; }
+                if (pre.Length == 0 && !ord && !after) { translated = $"{num}개 박스"; return true; }
+            }
+        }
+        if (original.StartsWith("未踏破エリアが", StringComparison.Ordinal) &&
+            DungeonUnexplored.Match(original) is { Success: true } du)
+        {
+            translated = $"미탐색 구역이 {du.Groups["open"].Value}{du.Groups["n"].Value}{du.Groups["close"].Value}개 남아 있습니다.{du.Groups["nl"].Value}다음 층으로 이동하시겠습니까?";
+            return true;
+        }
+        if (original.EndsWith("まで", StringComparison.Ordinal) &&
+            ShortJpMonthDeadline.Match(original) is { Success: true } smd &&
+            IsShopDate($"{smd.Groups["m"].Value}/{smd.Groups["d"].Value} {smd.Groups["t"].Value}"))
+        {
+            string pre = smd.Groups["prefix"].Success ? "개최 기간: " : "";
+            translated = $"{pre}{smd.Groups["m"].Value}월 {smd.Groups["d"].Value}일 {smd.Groups["t"].Value}까지";
+            return true;
+        }
+        if (original.EndsWith("</size>", StringComparison.Ordinal) &&
+            StyledFloorOrCount.Match(original) is { Success: true } sfc)
+        {
+            string unit = sfc.Groups["unit"].Value == "フロア" ? "층" : "회";
+            translated = $"{sfc.Groups["lead"].Value}{sfc.Groups["n"].Value}<size=20>{unit}</size>";
+            return true;
+        }
+        if (original.Contains("体まで有効", StringComparison.Ordinal) &&
+            MultiUnitLimit.Match(original) is { Success: true } mul)
+        {
+            translated = $"{mul.Groups["a"].Value}체까지 적용(중복 {mul.Groups["b"].Value}체까지)";
             return true;
         }
         if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))

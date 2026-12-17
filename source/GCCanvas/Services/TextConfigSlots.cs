@@ -88,6 +88,18 @@ internal static class TextConfigSlots
         @"\A(?<prefix>[^<>\r\n]{1,80}?)(?<num>[0-9,]{1,6})回目\z",
         RegexOptions.CultureInvariant);
 
+    private static readonly Regex BulkDownloadFallback = new(
+        @"\Aゲームデータの一括ダウンロードができます。(?<nl>\r?\n)ダウンロードを行ってもよろしいですか？\r?\n（(?<size>(?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,3})(?:\.[0-9]{1,2})?) (?<unit>MB|GB|KB)）\r?\n(?<sep>(?:\r?\n)?<color=#[0-9a-fA-F]{6}>(?:\r?\n)?)※(?<wifi>Wi-Fi接続環境下|WiFi環境)での実行をお勧めします。\r?\n※一括ダウンロードをすることで特定のロードが速くなります。(?<close></color>)\z",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    private static readonly Regex CompactUnlockFallback = new(
+        @"\A(?<name>[^<>\r\n 　]{1,60}?)(?<count>[0-9,]{1,8})個で解放\z",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex ShortMonthDate = new(
+        @"\A(?<m>[0-9]{1,2})月(?<d>[0-9]{1,2})日(?:[ 　]?(?<t>[0-9]{1,2}:[0-9]{2}))?\z",
+        RegexOptions.CultureInvariant);
+
     // Protect player/guild names even after TextConfigMatcher's 6-frame expiry,
     // before DisplayTemplates can look up the captured name in _plain.
     private static readonly (Regex Pattern, Func<Match, string> Format)[] PlayerGuildProtected =
@@ -207,9 +219,10 @@ internal static class TextConfigSlots
     private static string TranslateAtelierProduct(string value, UiTextLookup.FieldLookup field, Func<string, string> ui) =>
         TranslateFromTables(value, AtelierTables, field, ui);
 
-    private static bool IsFormattedNumber(string text)
+    private static bool IsFormattedNumber(string text, bool rejectLeadingZero = false)
     {
         if (string.IsNullOrEmpty(text) || text.Length > 12) return false;
+        if (rejectLeadingZero && text.Length > 1 && text[0] == '0') return false;
         int comma = text.IndexOf(',');
         if (comma == 0 || comma > 3) return false;
         for (int i = 0; i < text.Length; i++)
@@ -373,6 +386,19 @@ internal static class TextConfigSlots
         if (cal.Success)
             return $"{cal.Groups["y"].Value}년 {cal.Groups["m"].Value}월 {cal.Groups["d"].Value}일{cal.Groups["time"].Value}"
                 + (cal.Groups["until"].Success ? "까지" : "");
+        var sm = ShortMonthDate.Match(value);
+        if (sm.Success)
+        {
+            string probe = sm.Groups["t"].Success
+                ? $"2000/{sm.Groups["m"].Value}/{sm.Groups["d"].Value} {sm.Groups["t"].Value}"
+                : $"2000/{sm.Groups["m"].Value}/{sm.Groups["d"].Value}";
+            if (DateTime.TryParseExact(probe, new[] { "yyyy/M/d", "yyyy/M/d HH:mm", "yyyy/M/d H:mm" },
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out _))
+                return sm.Groups["t"].Success
+                    ? $"{sm.Groups["m"].Value}월 {sm.Groups["d"].Value}일 {sm.Groups["t"].Value}"
+                    : $"{sm.Groups["m"].Value}월 {sm.Groups["d"].Value}일";
+        }
         string cu = TranslateCountUnit(value);
         if (cu != value) return cu;
         if (TryFieldNonIdentity(field, "mTextConfig", "ml_value", value, out var tc)) return tc;
@@ -732,6 +758,24 @@ internal static class TextConfigSlots
             return true;
         }
 
+        if (original.StartsWith("ゲームデータの一括ダウンロードができます。", StringComparison.Ordinal) &&
+            (m = BulkDownloadFallback.Match(original)).Success)
+        {
+            string nl = m.Groups["nl"].Value;
+            string size = m.Groups["size"].Value;
+            string unit = m.Groups["unit"].Value;
+            string sep = m.Groups["sep"].Value;
+            string close = m.Groups["close"].Value;
+            string wifiLine = m.Groups["wifi"].Value == "Wi-Fi接続環境下"
+                ? "※Wi-Fi에 연결된 환경에서 실행하는 것을 권장합니다."
+                : "※WiFi 환경에서 실행할 것을 권장합니다.";
+            translated = $"게임 데이터를 일괄 다운로드할 수 있습니다.{nl}다운로드하시겠습니까?{nl}（{size} {unit}）{nl}{sep}{wifiLine}{nl}※일괄 다운로드를 하면 일부 로딩이 빨라집니다.{close}";
+            return true;
+        }
+
+        if (TryCompactUnlock(original, field, out translated))
+            return true;
+
         if (original.EndsWith("回目", StringComparison.Ordinal) &&
             (m = RepeatCountFallback.Match(original)).Success)
         {
@@ -745,5 +789,40 @@ internal static class TextConfigSlots
         }
 
         return false;
+    }
+
+    internal static bool TryCompactUnlock(string original, UiTextLookup.FieldLookup field, out string translated)
+    {
+        translated = null;
+        if (field == null || string.IsNullOrEmpty(original) || original.Length > 80 ||
+            !original.EndsWith("個で解放", StringComparison.Ordinal) ||
+            original.Contains(' ') || original.Contains('　') ||
+            !CompactUnlockFallback.IsMatch(original))
+            return false;
+
+        string stem = original[..^"個で解放".Length];
+        int digitsStart = stem.Length;
+        while (digitsStart > 0 && (stem[digitsStart - 1] is >= '0' and <= '9' or ','))
+            digitsStart--;
+
+        string matchedKo = null;
+        string matchedCount = null;
+        for (int cut = digitsStart; cut < stem.Length; cut++)
+        {
+            if (cut == 0) continue;
+            string count = stem[cut..];
+            if (count.Length > 8 || !IsFormattedNumber(count, rejectLeadingZero: true)) continue;
+            string rawName = stem[..cut];
+            string koName = null;
+            if (TryFieldNonIdentity(field, "mCurrencies", "ml_name", rawName, out var c)) koName = c;
+            else if (TryFieldNonIdentity(field, "mItems", "ml_name", rawName, out var it)) koName = it;
+            if (koName == null) continue;
+            if (matchedKo != null) return false; // Ambiguous numeric suffix split
+            matchedKo = koName;
+            matchedCount = count;
+        }
+        if (matchedKo == null) return false;
+        translated = $"{matchedKo} {matchedCount}개로 해제";
+        return true;
     }
 }
