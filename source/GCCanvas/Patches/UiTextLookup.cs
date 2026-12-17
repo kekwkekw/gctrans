@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using GCCanvas.Services;
 
 namespace GCCanvas.Patches;
 
@@ -504,6 +505,7 @@ internal static class UiTextLookup
     }
 
     private static readonly Regex BattleClear = new(@"\A\[BATTLE(?<stage>[0-9]{1,4})\]クリア\z");
+    private static readonly Regex BattleAttackUp = new(@"\A攻撃アップ(?<undisp>（消去不可）(?<nl>\r?\n))?<color=#F76C0F>\+(?<pct>[0-9]{1,4}(?:\.[0-9]+)?)%</color>\z");
 
     // CommandView.ConvertToUnusableText joins a reviewed heading, Int32 values
     // and Environment.NewLine. Match only its three complete numeric shapes;
@@ -624,6 +626,9 @@ internal static class UiTextLookup
 
         if (MatchShop(original, labels?.Shop, out translated)) return translated != null;
         if (labels != null && TryComposite(dictionary, original, out translated, labels, unlockName)) return true;
+        if (labels != null && depth == 0 && TextConfigSlots.TryFallback(original, labels.Field,
+                s => TryTranslate(dictionary, s, out var u, depth + 1, unlockName) ? u : null, out translated))
+            return true;
 
         bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
         bool unlockSlot = episode || original.EndsWith("個で解放", StringComparison.Ordinal);
@@ -677,6 +682,13 @@ internal static class UiTextLookup
         if (depth == 0 && original[0] == '[' && BattleClear.Match(original) is { Success: true } clear)
         {
             translated = $"[BATTLE{clear.Groups["stage"].Value}] 클리어";
+            return true;
+        }
+        if (depth == 0 && original.StartsWith("攻撃アップ", StringComparison.Ordinal) &&
+            BattleAttackUp.Match(original) is { Success: true } atkUp)
+        {
+            string suffix = atkUp.Groups["undisp"].Success ? "(해제 불가)" + atkUp.Groups["nl"].Value : "";
+            translated = $"공격 증가{suffix}<color=#F76C0F>+{atkUp.Groups["pct"].Value}%</color>";
             return true;
         }
         if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))

@@ -16,6 +16,7 @@
     <Compile Include="../../../source/GCCanvas/Patches/TextConfigPatch.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigForm.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigMatcher.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/TextConfigSlots.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TranslationDiagnostics.cs" />
   </ItemGroup>
 </Project>

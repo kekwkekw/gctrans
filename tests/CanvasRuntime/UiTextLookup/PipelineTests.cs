@@ -77,6 +77,12 @@ internal static class PipelineTests
         Check("あと1回", "남은 횟수 1회");
         Check("あと2/5回", "2/5회 남음");
         Check("本日あと3回", "오늘 앞으로 3회");
+        Check("攻撃アップ<color=#F76C0F>+25%</color>", "공격 증가<color=#F76C0F>+25%</color>");
+        Check("攻撃アップ（消去不可）\n<color=#F76C0F>+30.5%</color>", "공격 증가(해제 불가)\n<color=#F76C0F>+30.5%</color>");
+        Check("攻撃アップ（消去不可）\r\n<color=#F76C0F>+10%</color>", "공격 증가(해제 불가)\r\n<color=#F76C0F>+10%</color>");
+        Check("攻撃アップ<color=#F76C0F>+25%</color> extra", null);
+        Check("AP が 10 不足しています", "AP이(가) 10 부족합니다");
+        Check("未登録XYZ が 10 不足しています", null);
         Console.WriteLine("PASS label precedence, shop and unlock guards, composites, nested wrappers and multiline");
     }
 }
