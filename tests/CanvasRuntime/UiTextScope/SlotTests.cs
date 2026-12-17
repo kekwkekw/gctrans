@@ -107,7 +107,16 @@ internal static class SlotTests
             new MemorySkillDetailFrame { _nameText = label },
             new SelectedEquipmentView { _passiveSkillName = label },
             new CustomPassiveIconView { _skillNameText = label },
-            new CustomPassiveEffectListCell { _effectName = label });
+            new CustomPassiveEffectListCell { _effectName = label },
+            new ItemDetailFactorGemView { _factorNameText = label },
+            new AthenesRecordEffectsScrollCell { _nameText = label },
+            new AthenesRecordSkillNodeReleaseView { _skillName = label },
+            new UnitPresentReleaseSkillView { _skillNameText = label });
+        Check("器用アップ", "mPassiveSkills", "ml_name", "기교 증가",
+            new ItemDetailFactorGemView { _factorNameText = label },
+            new AthenesRecordEffectsScrollCell { _nameText = label },
+            new AthenesRecordSkillNodeReleaseView { _skillName = label },
+            new UnitPresentReleaseSkillView { _skillNameText = label });
         Check("叫び", "mActiveSkills", "ml_name2", "외침", new UnitUltimatePerformanceView { _name = label });
         Check("叫び", "slim_mShopProducts", "ml_name", "절규", new ShopTimeSalePopup { _productNameText = label });
         Console.WriteLine("PASS dedicated title and name slots, unbound siblings and global collisions");

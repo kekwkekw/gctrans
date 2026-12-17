@@ -73,6 +73,9 @@ namespace Gc
     public class MemorySkillDetailFrame : Component { public TMP_Text _nameText; }
     public class CustomPassiveIconView : Component { public TMP_Text _skillNameText; }
     public class CustomPassiveEffectListCell : Component { public TMP_Text _effectName; }
+    public class ItemDetailFactorGemView : Component { public TMP_Text _factorNameText; }
+    public class AthenesRecordEffectsScrollCell : Component { public TMP_Text _nameText; }
+    public class AthenesRecordSkillNodeReleaseView : Component { public TMP_Text _skillName; }
     public class ShopTimeSalePopup : Component { public TMP_Text _productNameText; }
     public class UnitUltimatePerformanceView : Component { public TMP_Text _name; }
 }
@@ -113,6 +116,7 @@ namespace Gc.UnitScene
     public class SelectedSubUnitParameterView : Component { public TMP_Text _name; }
     public class SubUnitPaletteView : Component { public TMP_Text _name; }
     public class SelectedEquipmentView : Component { public TMP_Text _passiveSkillName; }
+    public class UnitPresentReleaseSkillView : Component { public TMP_Text _skillNameText; }
 }
 namespace Gc.SubUnit
 {
