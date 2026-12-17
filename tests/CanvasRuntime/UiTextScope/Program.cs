@@ -766,6 +766,7 @@ Console.WriteLine($"PASS {examples.Length} dynamic labels, F2, late publication,
 TextConfigPatch.Clear();
 UiPatch.Clear();
 TextConfigTests.Run();
+TextConfigTests.RunSlotCoverage(master, dictionary);
 DiagnosticTests.Run();
 
 }

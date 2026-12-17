@@ -79,7 +79,9 @@ internal static class TextConfigPatch
             "Recovery_Ap_ItemCount_MessageFormat" or "Recovery_Bp_ItemCount_MessageFormat" => ItemName,
             "Gacha_Omake_Format" when form.Template == "おまけ：{0} ×{1}" =>
                 (token, value) => GachaBonusName(owner, form, token, value),
-            _ => null
+            _ => Plugin.Trans == null ? null : (token, value) =>
+                TextConfigSlots.Resolve(form.Template, token, value, Plugin.Trans.TryField,
+                    s => UiPatch.TryTranslate(s, out var ui) ? ui : null)
         });
         return translated;
     }
