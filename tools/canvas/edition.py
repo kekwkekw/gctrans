@@ -121,6 +121,8 @@ def canvas_data(data, index):
         ui['必要数'] = '필요 수'
     if ui.get('※1枠目はリセット対象外') == '※1번째 슬롯은 초기화 대상이 아닙니다':
         ui['※1枠目はリセット対象外'] = '※1번 슬롯 초기화 제외'
+    if ui.get('等倍') == '기본 배율':
+        ui['等倍'] = '1배'
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     files = {**data, 'ui.json': merged.encode()}
     # Only replace untranslated source echoes. Future reviewed text wins.
@@ -132,7 +134,25 @@ def canvas_data(data, index):
                 need(key in labels and isinstance(value, str) and value.strip(), 'Invalid Canvas master entry')
                 if labels[key] == key:
                     labels[key] = value
+    # Normalize U+00A0 (NBSP) in translated values so missing NBSP glyphs never render as tofu.
+    for fields in master.values():
+        for entries in fields.values():
+            for key, value in entries.items():
+                if isinstance(value, str) and '\u00a0' in value:
+                    entries[key] = value.replace('\u00a0', ' ')
     files['master.json'] = json.dumps(master, ensure_ascii=False, indent=2).encode() + b'\n'
+    # Canvas-only novel overlay (ruby kana, inline JP, tofu fixes) without mutating frozen legacy 7.3.2 novels.
+    novel_overlay_path = Path(__file__).with_name('novel-exact.ko.json')
+    need(novel_overlay_path.is_file(), 'Missing Canvas novel overlay')
+    for novel_id, entries in json.loads(novel_overlay_path.read_bytes()).items():
+        need(bool(re.fullmatch(r'[0-9]{1,16}', novel_id)), 'Invalid Canvas novel id ' + novel_id)
+        rel = f'novels/{novel_id}.json'
+        need(rel in files, 'Unknown Canvas novel ' + rel)
+        novel_doc = json.loads(files[rel])
+        for key, value in entries.items():
+            need(key in novel_doc and isinstance(value, str) and value.strip(), f'Invalid Canvas novel entry {novel_id}')
+            novel_doc[key] = value
+        files[rel] = json.dumps(novel_doc, ensure_ascii=False, indent=2).encode() + b'\n'
     folder = ROOT / 'translations/canvas-ko'
     overlay = (folder / 'images.json').read_bytes()
     paths = validate_image_index(overlay, lambda k: (folder/k).read_bytes())

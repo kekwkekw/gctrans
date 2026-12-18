@@ -113,7 +113,7 @@ try
         ImagePatch.ResetStaleThumbnailPath(pendingLoader,"gacha/logo/3118");
         Check(pendingLoader.currentThumbnailPath=="gacha/logo/3118","Pending disabled RawImage load must not clear path");
     }
-    // P1-2: Copy component 2's owned texture onto component 1; F2 must NEVER revert to component 1's stale original!
+    // P1-2: Copy component 2's owned texture onto component 1; donor recovery restores orig2 (never stale orig1!) on F2 OFF.
     ImageEntry cp1=Add("texture","copy-a",11,64,64),cp2=Add("texture","copy-b",12,64,64);
     using(var store=Start(cp1,cp2))
     {
@@ -126,9 +126,188 @@ try
         Check(ko2!=null&&ko2.name=="GCCanvas:"+cp2.Sha256,"Component 2 did not decode copy-b");
         c1.texture=ko2;Frame();
         GCCanvas.Config.Translation.Value=false;Frame();
-        Check(c1.texture!=orig1&&c1.texture==ko2,"P1-2 regression: F2 reverted copied replacement to stale original A!");
+        Check(c1.texture!=orig1&&c1.texture==orig2,"P1-2 regression: F2 did not restore donor orig2 (or reverted to stale orig1)!");
+        Check(!orig1.Destroyed&&!orig2.Destroyed&&!ko2.Destroyed,"P1-2 regression: F2 toggle destroyed live textures");
         GCCanvas.Config.Translation.Value=true;Frame();
         Check(c1.texture==ko2,"P1-2 regression: F2 back to KO did not preserve replacement B!");
+
+        // P1-02 (1.0.8): Donorless copy survives F2 OFF and live edition reload without turning blank,
+        // and final Clear() detaches texture before destroying owned payload.
+        UnityEngine.Object.Destroy(orig2);
+        c2.isActiveAndEnabled=false;Frame();
+        var orphan=new RawImage();
+        orphan.texture=ko2;Frame();
+        GCCanvas.Config.Translation.Value=false;Frame();
+        Check(orphan.texture==ko2&&!ko2.Destroyed,"Donorless copy was dropped or destroyed on F2 OFF");
+        GCCanvas.Config.Translation.Value=true;Frame();
+        var store2=new ImagePayloadStore(new(){Schema="gc-images-v2",Entries=new(){cp1,cp2},Prefetch=new()},null,null,root,Path.Combine(root,"cache"));
+        ImagePatch.Initialize(root,"ko",store2);
+        Check(orphan.texture==ko2&&!ko2.Destroyed,"Edition reload blanked or destroyed live donorless replacement");
+
+        // P1-02 (1.0.8): 2048 binding-capacity boundary must never leave an untracked component referencing an owned texture.
+        var fillers=new List<RawImage>(2050);
+        for(int i=0;i<2049;i++)
+        {
+            var r=new RawImage();
+            r.texture=Original("copy-a",64,64);
+            fillers.Add(r);
+        }
+        var overflow=new RawImage();
+        overflow.texture=ko2;
+        ImagePatch.Clear();
+        Check(orphan.texture==null,"Final Clear() did not detach orphaned replacement before destroying it");
+        Check(overflow.texture==null||!overflow.texture.Destroyed,"Capacity overflow component kept destroyed owned texture after Clear()");
+        store2.Dispose();
+    }
+    // P1-02 (1.0.8): Shared-PNG donor ambiguity, failed-restore pin retention, and nested setter callback during Clear().
+    {
+        byte[] sharedRaw=Png(77,64,64);
+        string sharedHash=Convert.ToHexString(SHA256.HashData(sharedRaw)).ToLowerInvariant();
+        Directory.CreateDirectory(Path.Combine(root,"images"));
+        File.WriteAllBytes(Path.Combine(root,"images",sharedHash+".png"),sharedRaw);
+        ImageEntry s1=new(){Kind="texture",Name="shared-ev-a",Width=64,Height=64,Bytes=sharedRaw.Length,Sha256=sharedHash,File="images/"+sharedHash+".png"};
+        ImageEntry s2=new(){Kind="texture",Name="shared-ev-b",Width=64,Height=64,Bytes=sharedRaw.Length,Sha256=sharedHash,File="images/"+sharedHash+".png"};
+        using var store=Start(s1,s2);
+        await Task.WhenAll(store.GetAsync(s1.Key),store.GetAsync(s2.Key));
+        var origA=Original("shared-ev-a",64,64);var origB=Original("shared-ev-b",64,64);
+        var imgA=new RawImage();var imgB=new RawImage();
+        Time.frameCount++;imgA.texture=origA;imgB.texture=origB;Frame();
+        Check(imgA.texture==imgB.texture&&imgA.texture.name=="GCCanvas:"+sharedHash,"Shared PNG did not deduplicate");
+        var sharedKo=imgB.texture;
+        UnityEngine.Object.Destroy(origB);
+        var copyB=new RawImage();
+        copyB.texture=sharedKo;
+        GCCanvas.Config.Translation.Value=false;Frame();
+        Check(!ReferenceEquals(copyB.texture,origA)&&copyB.texture==sharedKo&&!sharedKo.Destroyed,
+            "P1-02 shared-PNG ambiguity: F2 restored wrong event A onto copy of B!");
+        GCCanvas.Config.Translation.Value=true;Frame();
+        // Failed restore must retain lease so Clear() does not destroy a texture still held by a live component.
+        copyB.ThrowOnTextureSet=true;
+        // Nested setter callback during Clear() assigning an owned texture to a sibling OR back to itself
+        // must never leave a destroyed owned texture attached (use ReferenceEquals, not overloaded Unity == null!).
+        var nestedSibling=new RawImage();
+        bool selfReassigned=false;
+        imgA.OnTextureSet=_=>
+        {
+            nestedSibling.texture=sharedKo;
+            if(!selfReassigned){selfReassigned=true;imgA.texture=sharedKo;}
+        };
+        ImagePatch.Clear();
+        Check(ReferenceEquals(copyB.texture,sharedKo)&&!sharedKo.Destroyed,"Failed restore destroyed texture still attached to live component!");
+        Check(ReferenceEquals(nestedSibling.texture,null),"Nested sibling callback during Clear() left owned texture attached!");
+        Check(ReferenceEquals(imgA.texture,null)||!imgA.texture.Destroyed,"Same-component callback during Clear() left destroyed owned texture!");
+        copyB.ThrowOnTextureSet=false;
+        imgA.OnTextureSet=null;
+        ImagePatch.Clear();
+        Check(ReferenceEquals(copyB.texture,null)&&sharedKo.Destroyed,"Subsequent clean Clear() did not detach and release remaining payload");
+
+        // P1-02 (1.0.8 Round 3): Unhooked shutdown simulation (Harmony already removed before ImagePatch.Clear()).
+        using var storeUnhooked=Start(s1,s2);
+        await Task.WhenAll(storeUnhooked.GetAsync(s1.Key),storeUnhooked.GetAsync(s2.Key));
+        var origU1=Original("shared-ev-a",64,64);var origU2=Original("shared-ev-b",64,64);
+        var uA=new RawImage();var uB=new RawImage();
+        Time.frameCount++;uA.texture=origU1;uB.texture=origU2;Frame();
+        var koU=uA.texture;
+        Check(koU!=null&&koU.name=="GCCanvas:"+sharedHash,"Unhooked test did not decode shared payload");
+        var unhookedSibling=new RawImage { isActiveAndEnabled=false };
+        bool firedUnhooked=false;
+        uA.OnTextureSet=_=>
+        {
+            if(firedUnhooked)return;
+            firedUnhooked=true;
+            unhookedSibling.texture=koU;
+            uA.texture=koU;
+        };
+        RawImage.HooksEnabled=false;
+        try { ImagePatch.Clear(); }
+        finally { RawImage.HooksEnabled=true; uA.OnTextureSet=null; }
+        Check(ReferenceEquals(unhookedSibling.texture,null),"Unhooked inactive sibling kept owned texture after Clear()!");
+        Check(ReferenceEquals(uA.texture,null),"Unhooked self-reassigned component kept owned texture after Clear()!");
+        Check(koU.Destroyed,"Cleanly detached unhooked shared payload was not destroyed");
+
+        // P1-02a (1.0.8 Round 4): Reentrant reassignment during F2 OFF from payload A to shared payload B/C
+        // must preserve B/C's new lease through Restore()'s finally block, surviving budget eviction and edition reload.
+        var extraEntries=new List<ImageEntry>{s1,s2};
+        byte[] aRaw=Png(91,64,64);
+        string aHash=Convert.ToHexString(SHA256.HashData(aRaw)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",aHash+".png"),aRaw);
+        ImageEntry eA=new(){Kind="texture",Name="reentrant-a",Width=64,Height=64,Bytes=aRaw.Length,Sha256=aHash,File="images/"+aHash+".png"};
+        extraEntries.Add(eA);
+        for(int p=0;p<16;p++)
+        {
+            byte[] pageRaw=Png(100+p,1460,736);
+            string pageHash=Convert.ToHexString(SHA256.HashData(pageRaw)).ToLowerInvariant();
+            File.WriteAllBytes(Path.Combine(root,"images",pageHash+".png"),pageRaw);
+            extraEntries.Add(new(){Kind="texture",Name="evict-page-"+p,Width=1460,Height=736,Bytes=pageRaw.Length,Sha256=pageHash,File="images/"+pageHash+".png"});
+        }
+        using var storeR4=Start(extraEntries.ToArray());
+        await Task.WhenAll(extraEntries.Select(e=>storeR4.GetAsync(e.Key)));
+        var rA=new RawImage();var rB=new RawImage();var rC=new RawImage();
+        var oA=Original("reentrant-a",64,64);var oB=Original("shared-ev-a",64,64);var oC=Original("shared-ev-b",64,64);
+        Time.frameCount++;rA.texture=oA;Frame();
+        Time.frameCount++;rB.texture=oB;rC.texture=oC;Frame();
+        var sharedR4=rB.texture as Texture2D;
+        Check(sharedR4!=null&&sharedR4.name=="GCCanvas:"+sharedHash,"Round 4 shared payload did not decode");
+        bool reassignedR4=false;
+        rA.OnTextureSet=_=>{ if(!reassignedR4){reassignedR4=true;rA.texture=sharedR4;} };
+        GCCanvas.Config.Translation.Value=false;Frame();
+        rA.OnTextureSet=null;
+        rA.isActiveAndEnabled=false;rB.isActiveAndEnabled=false;rC.isActiveAndEnabled=false;Frame();
+        GCCanvas.Config.Translation.Value=true;Frame();
+        for(int p=0;p<16;p++)
+        {
+            Time.frameCount++;
+            var pageImg=new RawImage();
+            pageImg.texture=Original("evict-page-"+p,1460,736);
+            Frame();
+            pageImg.isActiveAndEnabled=false;Frame();
+        }
+        Check(ReferenceEquals(rA.texture,sharedR4)&&!sharedR4.Destroyed,
+            "P1-02a regression: reentrant lease was lost during Restore() and shared payload was destroyed under eviction!");
+
+        // P1-02b (1.0.8 Round 4): Game-owned Sprite backed by an owned replacement Texture2D on an inactive Image
+        // must prevent Clear() from destroying sprite.texture.
+        var gameOwnedSprite=Sprite.Create(sharedR4,new Rect(0,0,64,64),new Vector2(0.5f,0.5f),100,0,SpriteMeshType.FullRect,default);
+        var inactiveImg=new Image { isActiveAndEnabled=false };
+        inactiveImg.sprite=gameOwnedSprite;
+        ImagePatch.Clear();
+        Check(!sharedR4.Destroyed&&!gameOwnedSprite.Destroyed&&ReferenceEquals(inactiveImg.sprite.texture,sharedR4),
+            "P1-02b regression: Clear() destroyed owned Texture2D still referenced by a live game-owned Sprite!");
+        inactiveImg.sprite=null;
+        UnityEngine.Object.Destroy(gameOwnedSprite);
+        ImagePatch.Clear();
+        Check(sharedR4.Destroyed,"Once game-owned Sprite was released/destroyed, Clear() did not clean up owned Texture2D");
+
+        // Pre-existing 2048-sprite cache boundary fix: enabling an Image with fresh mapped base AND override
+        // sprites when 2048 unpinned sprites fill the cache must lease base before translating override.
+        ImageEntry spEntry=new(){Kind="sprite",Name="sp-cap",Width=64,Height=64,Bytes=sharedRaw.Length,Sha256=sharedHash,File="images/"+sharedHash+".png"};
+        using var storeCap=Start(spEntry);
+        await storeCap.GetAsync(spEntry.Key);
+        var fillerImg=new Image();
+        for(int i=0;i<2048;i++)
+        {
+            Time.frameCount++;
+            var origSp=Sprite.Create(Original("sp-cap",64,64),new Rect(0,0,64,64),new Vector2(0.5f,0.5f),100,0,SpriteMeshType.FullRect,default);
+            origSp.name="sp-cap";
+            fillerImg.sprite=origSp;
+            if(i==0) Frame();
+        }
+        fillerImg.isActiveAndEnabled=false;Frame();
+        var dualImg=new Image { isActiveAndEnabled=false };
+        var freshBase=Sprite.Create(Original("sp-cap",64,64),new Rect(0,0,64,64),new Vector2(0.5f,0.5f),100,0,SpriteMeshType.FullRect,default);
+        freshBase.name="sp-cap";
+        var freshOver=Sprite.Create(Original("sp-cap",64,64),new Rect(0,0,64,64),new Vector2(0.5f,0.5f),100,0,SpriteMeshType.FullRect,default);
+        freshOver.name="sp-cap";
+        dualImg.sprite=freshBase;dualImg.overrideSprite=freshOver;
+        dualImg.isActiveAndEnabled=true;
+        ImagePatch.EnableImage(dualImg);
+        Check(!ReferenceEquals(dualImg.sprite,null)&&!dualImg.sprite.Destroyed&&dualImg.sprite.name=="GCCanvas:sp-cap",
+            "2048-sprite eviction destroyed freshly translated base sprite before lease!");
+        Check(!ReferenceEquals(dualImg.m_OverrideSprite,null)&&!dualImg.m_OverrideSprite.Destroyed&&dualImg.m_OverrideSprite.name=="GCCanvas:sp-cap",
+            "2048-sprite eviction failed to translate override sprite!");
+        dualImg.overrideSprite=null;
+        Check(!ReferenceEquals(dualImg.sprite,null)&&!dualImg.sprite.Destroyed,"Clearing override exposed destroyed/null base sprite!");
+        ImagePatch.Clear();
     }
     Check(ImageConversion.Calls.Values.All(n=>n<=1),"More than one PNG decoded per frame");
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");

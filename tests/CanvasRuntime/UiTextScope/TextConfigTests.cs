@@ -284,13 +284,13 @@ internal static class TextConfigTests
             "사모트라케의 니케이(가) 완성되었습니다. 예술가가 「컨디션 UP」\n상태라면 완성품을 2배로 획득할 수 있습니다.",
             checkExpiredFallback: true);
 
-        // Atelier artwork priority: クピド must resolve to artwork 큐피드, not subunit 쿠피도
+        // Atelier artwork priority: クピド must resolve to artwork 큐피드, not subunit 쿠피도 (both active AND expired!)
         VerifyCase(
             "Atelier_Complete_Cupid",
             "{0}ができました。藝術家が「調子UP」\n状態だと完成品を2倍獲得できます。",
             "クピドができました。藝術家が「調子UP」\n状態だと完成品を2倍獲得できます。",
             "큐피드이(가) 완성되었습니다. 예술가가 「컨디션 UP」\n상태라면 완성품을 2배로 획득할 수 있습니다.",
-            checkExpiredFallback: false);
+            checkExpiredFallback: true);
 
         // P1: Equipment replace (single & multi-line detail prompt, both-ends slots)
         VerifyCase(
@@ -486,9 +486,382 @@ internal static class TextConfigTests
             Check(label.Visible == bad, $"[1.0.6 Negative] {bad} -> {label.Visible}");
         }
 
+        // 1.0.8 Track 7 permanent regressions (including all Astra P1-03..P1-08 & P2 probes):
+        // (1) P1-03: TMP nested overwrite, unhooked buffer write, no-op same-value setter,
+        //     8,200-write pruning survival, and unallocated empty-buffer measurement.
+        var reentrant = new TMP_Text();
+        reentrant.Set("夢幻美術館");
+        UiPatch.PopulatePrefix(reentrant, out var outerState);
+        reentrant.Set("native2");
+        UiPatch.PopulateFinalizer(reentrant, outerState, null);
+        Check(UiPatch.ReadBuffer(reentrant) == "native2", "[1.0.8 P1-03a] Outer finalizer clobbered newer Set(): " + UiPatch.ReadBuffer(reentrant));
+
+        var unhooked = new TMP_Text();
+        unhooked.Set("夢幻美術館");
+        UiPatch.PopulatePrefix(unhooked, out var unhookedState);
+        unhooked.PopulateTextBackingArray("direct_buffer_write");
+        UiPatch.PopulateFinalizer(unhooked, unhookedState, null);
+        Check(UiPatch.ReadBuffer(unhooked) == "direct_buffer_write", "[1.0.8 P1-03a] Unhooked buffer write clobbered: " + UiPatch.ReadBuffer(unhooked));
+
+        var noopLabel = new TMP_Text();
+        noopLabel.Set("夢幻美術館");
+        UiPatch.PopulatePrefix(noopLabel, out var noopState);
+        noopLabel.SetNoOp("夢幻美術館");
+        UiPatch.PopulateFinalizer(noopLabel, noopState, null);
+        Check(UiPatch.ReadBuffer(noopLabel) == "夢幻美術館", "[1.0.8 P1-03b] No-op setter leaked translated buffer: " + UiPatch.ReadBuffer(noopLabel));
+
+        var flushLabel = new TMP_Text();
+        flushLabel.Set("夢幻美術館");
+        UiPatch.PopulatePrefix(flushLabel, out var flushState);
+        for (int i = 0; i < 8200; i++) UiPatch.NotifyExternalWrite(new TMP_Text());
+        UiPatch.PopulateFinalizer(flushLabel, flushState, null);
+        Check(UiPatch.ReadBuffer(flushLabel) == "夢幻美術館", "[1.0.8 P1-03c] 8192 generation pruning broke active snapshot: " + UiPatch.ReadBuffer(flushLabel));
+
+        var emptyLabel = new TMP_Text();
+        emptyLabel.m_TextBackingArray = (0, null);
+        UiPatch.MeasureSizedPrefix(emptyLabel, "trial", out var emptyState);
+        emptyLabel.PopulateTextBackingArray("trial");
+        UiPatch.MeasureSizedFinalizer(emptyLabel, emptyState);
+        Check(UiPatch.ReadBuffer(emptyLabel) == "", "[1.0.8 P1-03d] Unallocated empty buffer leaked trial: " + UiPatch.ReadBuffer(emptyLabel));
+
+        var noopMeasure = new TMP_Text();
+        noopMeasure.Set("夢幻美術館");
+        UiPatch.MeasureSinglePrefix(noopMeasure, "trial", out var nmState);
+        noopMeasure.PopulateTextBackingArray("trial");
+        noopMeasure.SetNoOp("夢幻美術館");
+        UiPatch.MeasureSingleFinalizer(noopMeasure, nmState);
+        Check(UiPatch.ReadBuffer(noopMeasure) == "夢幻美術館", "[1.0.8 P1-03b] No-op setter during measure leaked trial: " + UiPatch.ReadBuffer(noopMeasure));
+
+        // P1-03 (6001-char oversized measurement + nested sized measurement + oversized original buffer):
+        // must restore exact backing buffer even when outer or original exceeds the 6000-char translation cap.
+        var bigMeasure = new TMP_Text();
+        bigMeasure.Set("夢幻美術館");
+        string bigTrial = new string('x', 6001);
+        UiPatch.MeasureSinglePrefix(bigMeasure, bigTrial, out var bigState);
+        bigMeasure.PopulateTextBackingArray(bigTrial);
+        UiPatch.MeasureSizedPrefix(bigMeasure, "inner", out var innerState);
+        bigMeasure.PopulateTextBackingArray("inner");
+        UiPatch.MeasureSizedFinalizer(bigMeasure, innerState);
+        UiPatch.MeasureSingleFinalizer(bigMeasure, bigState);
+        Check(UiPatch.ReadBuffer(bigMeasure) == "夢幻美術館", "[1.0.8 P1-03e] Nested measurement inside 6001-char outer leaked inner buffer: " + UiPatch.ReadBuffer(bigMeasure));
+
+        var bigOrig = new TMP_Text();
+        string orig6001 = new string('y', 6001);
+        bigOrig.PopulateTextBackingArray(orig6001);
+        UiPatch.MeasureSinglePrefix(bigOrig, "trial", out var boState);
+        bigOrig.PopulateTextBackingArray("trial");
+        UiPatch.MeasureSingleFinalizer(bigOrig, boState);
+        Check(bigOrig.m_TextBackingArray.m_Index == 6001 && bigOrig.m_TextBackingArray.m_Array[0] == 'y',
+            "[1.0.8 P1-03f] 6001-char original buffer clobbered by measurement");
+
+        // (2) P1-07: ElementLabelPatch vs MasterBindings.FilterOption disambiguation for BOTH 火 and 水.
+        var elemTitled = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { Title = "エレメント", NameAndValues = new[] { new Gc.TestFilterOption { Name = "火" }, new Gc.TestFilterOption { Name = "水" } } } };
+        var elemTitledToggle = new UnityEngine.UI.InertToggle { Parent = elemTitled };
+        var elemFire = new TMP_Text { Parent = elemTitledToggle };
+        var elemWater = new TMP_Text { Parent = elemTitledToggle };
+        elemFire.Set("火");
+        elemWater.Set("水");
+        Check(elemFire.Visible == "불" && elemWater.Visible == "물", $"[1.0.8 P1-07 Titled] {elemFire.Visible}/{elemWater.Visible}");
+
+        var elemTri = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { NameAndValues = new[] { new Gc.TestFilterOption { Name = "火" }, new Gc.TestFilterOption { Name = "水" }, new Gc.TestFilterOption { Name = "雷" } } } };
+        var elemTriToggle = new UnityEngine.UI.InertToggle { Parent = elemTri };
+        var triFire = new TMP_Text { Parent = elemTriToggle };
+        var triWater = new TMP_Text { Parent = elemTriToggle };
+        var triThunder = new TMP_Text { Parent = elemTriToggle };
+        triFire.Set("火"); triWater.Set("水"); triThunder.Set("雷");
+        Check(triFire.Visible == "불" && triWater.Visible == "물" && triThunder.Visible == "번개",
+            $"[1.0.8 P1-07 Tri] {triFire.Visible}/{triWater.Visible}/{triThunder.Visible}");
+
+        var ambigTwo = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { NameAndValues = new[] { new Gc.TestFilterOption { Name = "火" }, new Gc.TestFilterOption { Name = "水" } } } };
+        var ambigToggle = new UnityEngine.UI.InertToggle { Parent = ambigTwo };
+        var ambigFire = new TMP_Text { Parent = ambigToggle };
+        var ambigWater = new TMP_Text { Parent = ambigToggle };
+        ambigFire.Set("火"); ambigWater.Set("水");
+        Check(ambigFire.Visible == "화" && ambigWater.Visible == "수", $"[1.0.8 P1-07 AmbigTwo] {ambigFire.Visible}/{ambigWater.Visible}");
+
+        var dayGroup = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { NameAndValues = new[] { new Gc.TestFilterOption { Name = "月" }, new Gc.TestFilterOption { Name = "火" }, new Gc.TestFilterOption { Name = "水" }, new Gc.TestFilterOption { Name = "木" } } } };
+        var dayToggle = new UnityEngine.UI.InertToggle { Parent = dayGroup };
+        var dayFire = new TMP_Text { Parent = dayToggle };
+        var dayWater = new TMP_Text { Parent = dayToggle };
+        dayFire.Set("火"); dayWater.Set("水");
+        Check(dayFire.Visible == "화" && dayWater.Visible == "수", $"[1.0.8 P1-07 Weekday] {dayFire.Visible}/{dayWater.Visible}");
+
+        var nullSettingGroup = new Gc.CheckBoxFilterGroup { _setting = null };
+        var nullSettingToggle = new UnityEngine.UI.InertToggle { Parent = nullSettingGroup };
+        var nullSettingFire = new TMP_Text { Parent = nullSettingToggle };
+        nullSettingFire.Set("火");
+        Check(nullSettingFire.Visible == "화", "[1.0.8 P1-07 NullSetting] Expected 화, got " + nullSettingFire.Visible);
+
+        // P1-07: Recycled/missing option membership, non-toggle title, and mixed-option group rejection.
+        var windThunderGroup = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { NameAndValues = new[] { new Gc.TestFilterOption { Name = "風" }, new Gc.TestFilterOption { Name = "雷" } } } };
+        var wtToggle = new UnityEngine.UI.InertToggle { Parent = windThunderGroup };
+        var staleFire = new TMP_Text { Parent = wtToggle };
+        staleFire.Set("火");
+        Check(staleFire.Visible == "화", "[1.0.8 P1-07 StaleOption] Expected 화 when 火 not in options, got " + staleFire.Visible);
+
+        var mixedAttrGroup = new Gc.CheckBoxFilterGroup { _setting = new Gc.TestFilterSettings { Title = "属性", NameAndValues = new[] { new Gc.TestFilterOption { Name = "カーマイン" }, new Gc.TestFilterOption { Name = "セルリアン" } } } };
+        var mixedToggle = new UnityEngine.UI.InertToggle { Parent = mixedAttrGroup };
+        var mixedWater = new TMP_Text { Parent = mixedToggle };
+        mixedWater.Set("水");
+        Check(mixedWater.Visible == "물", "[1.0.8 P1-07 MixedGroupFallback] Expected global ui.json 물, got " + mixedWater.Visible);
+        var mixedFire = new TMP_Text { Parent = mixedToggle };
+        mixedFire.Set("火");
+        Check(mixedFire.Visible == "화", "[1.0.8 P1-07 MixedGroupFire] Expected 화, got " + mixedFire.Visible);
+        var nonToggleFire = new TMP_Text { Parent = elemTitled };
+        nonToggleFire.Set("火");
+        Check(nonToggleFire.Visible == "화", "[1.0.8 P1-07 NonToggle] Expected 화 outside InertToggle, got " + nonToggleFire.Visible);
+
+        // (3) Section 7.1 & 7.2 presenters, H35 ExchangeLayerPieceConfirmPopup, P1-04 recycled history deferred parse, P2-1 shop factor.
+        var exchPiece = new Gc.ExchangeLayerPieceConfirmPopup
+        {
+            _exchangeInfoView = new Gc.ExchangeInfoView { _nameText = new TMP_Text() },
+            _data = new Gc.ExchangeLayerPieceConfirmPopupData { ExchangedData = new Gc.ElementData { ItemType = 301, ItemName = "クピド" } }
+        };
+        exchPiece._exchangeInfoView.Parent = exchPiece;
+        exchPiece._exchangeInfoView._nameText.Parent = exchPiece._exchangeInfoView;
+        exchPiece.Setup();
+        exchPiece._exchangeInfoView._nameText.Set("クピド");
+        Check(exchPiece._exchangeInfoView._nameText.Visible == "쿠피도", "[1.0.8 H35 ExchangePiece] " + exchPiece._exchangeInfoView._nameText.Visible);
+
+        var artPopup = new Gc.Museum.MuseumOpenConditionPopup { _itemNameText = new TMP_Text() };
+        artPopup._itemNameText.Parent = artPopup;
+        artPopup._itemNameText.Set("クピド");
+        Check(artPopup._itemNameText.Visible == "큐피드", "[1.0.8 MuseumOpenCond] " + artPopup._itemNameText.Visible);
+
+        var curator = new Gc.Museum.MuseumCuratorScrollCell { _curatorNameText = new TMP_Text() };
+        curator._curatorNameText.Parent = curator;
+        curator._curatorNameText.Set("クピド");
+        Check(curator._curatorNameText.Visible == "쿠피도", "[1.0.8 MuseumCurator] " + curator._curatorNameText.Visible);
+
+        var fav = new Gc.FavoriteCharacterContentView
+        {
+            _firstName = new TMP_Text(),
+            _secondName = new TMP_Text(),
+            Data = new Gc.FavoriteCharacterContentViewData { UserSubUnit = new object() }
+        };
+        fav._firstName.Parent = fav;
+        fav._secondName.Parent = fav;
+        fav._firstName.Set("クピド");
+        fav._secondName.Set("火");
+        Check(fav._firstName.Visible == "쿠피도" && fav._secondName.Visible == "불",
+            $"[1.0.8 FavoriteSubUnit] {fav._firstName.Visible} / {fav._secondName.Visible}");
+
+        var rateRow = new Gc.Gacha.GachaRateTableUnit { _unitName = new TMP_Text(), _layerName = new TMP_Text() };
+        rateRow._unitName.Parent = rateRow;
+        rateRow._layerName.Parent = rateRow;
+        rateRow.Setup(new Gc.Gacha.GachaRateRarityUnitData { ItemType = 301, Name = "クピド", SubName = "火" }, default, 0, 1);
+        rateRow._unitName.Set("クピド");
+        rateRow._layerName.Set("火");
+        Check(rateRow._unitName.Visible == "쿠피도" && rateRow._layerName.Visible == "불",
+            $"[1.0.8 GachaRateTable301] {rateRow._unitName.Visible} / {rateRow._layerName.Visible}");
+
+        // P1-04: Recycled GachaHistoryScrollCellPartUnitInfo where m_TextBackingArray still holds
+        // the previous row's string while virtual set_text already updated label.text (deferred parse).
+        var histUnit = new Gc.Gacha.GachaHistoryScrollCellPartUnitInfo { _mainName = new TMP_Text(), _subName = new TMP_Text() };
+        histUnit._mainName.Parent = histUnit;
+        histUnit._subName.Parent = histUnit;
+        histUnit._mainName.Set("夢幻美術館");
+        histUnit._subName.Set("月");
+        histUnit._mainName.SetDeferred("クピド");
+        histUnit._subName.SetDeferred("火");
+        histUnit.Setup(new Gc.ResponseData.GachaHistoryResponseData.ReceivedItem { ItemType = 301 });
+        histUnit._mainName.ParseInputText();
+        histUnit._subName.ParseInputText();
+        Check(histUnit._mainName.Visible == "쿠피도" && histUnit._subName.Visible == "불",
+            $"[1.0.8 P1-04 RecycledHistory301] {histUnit._mainName.Visible} / {histUnit._subName.Visible}");
+
+        var questSym = new Gc.Quest.QuestSymbol { symbolNameText = new TMP_Text() };
+        questSym.symbolNameText.Parent = questSym;
+        questSym.symbolNameText.Set("夢幻美術館");
+        Check(questSym.symbolNameText.Visible == "몽환미술관", "[1.0.8 QuestSymbol] " + questSym.symbolNameText.Visible);
+
+        var kwCell = new Gc.Database.NovelKeyWordCell { keywordText = new TMP_Text() };
+        kwCell.keywordText.Parent = kwCell;
+        kwCell.keywordText.Set("夢幻美術館");
+        Check(kwCell.keywordText.Visible == "몽환미술관", "[1.0.8 NovelKeyWordCell] " + kwCell.keywordText.Visible);
+
+        // P2-1: ShopExchangeCharacterScrollCell secondary subunit slot binds to mFactors.ml_name (FactorMaster.get_Name).
+        var shopAnim = new Gc.ExchangeCharacterNameAnimation { _text = new TMP_Text() };
+        var shopCell = new Gc.Shop.ShopExchangeCharacterScrollCell
+        {
+            _nameAnimation = shopAnim,
+            _data = new Gc.Shop.ShopExchangeCharacterScrollCellData
+            {
+                ProductData = new Gc.ElementData { ItemType = 301 },
+                FirstProductName = "クピド",
+                SecondProductName = "体力アップ小"
+            }
+        };
+        shopAnim.Parent = shopCell;
+        shopAnim._text.Parent = shopAnim;
+        shopAnim._text.Set("クピド");
+        Check(shopAnim._text.Visible == "쿠피도", "[1.0.8 ShopAnimName] " + shopAnim._text.Visible);
+        shopAnim._text.Set("体力アップ小");
+        Check(shopAnim._text.Visible == "체력 증가(소)", "[1.0.8 P2-1 ShopAnimFactor] " + shopAnim._text.Visible);
+
+        // P2-3: Strict AtelierCompleteFallback rejects unresolved placeholders and non-product generic UI tokens
+        // using the exact production sentence ("状態だと完成品を2倍獲得できます。").
+        Check(!TextConfigSlots.TryFallback("{0}ができました。藝術家が「調子UP」\n状態だと完成品を2倍獲得できます。",
+            Plugin.Trans.TryField, s => UiPatch.TryTranslate(s, out var u) ? u : null, out _),
+            "[1.0.8 P2-3] Atelier fallback accepted literal {0}");
+        Check(!TextConfigSlots.TryFallback("チーム4ができました。藝術家が「調子UP」\n状態だと完成品を2倍獲得できます。",
+            Plugin.Trans.TryField, s => UiPatch.TryTranslate(s, out var u) ? u : null, out _),
+            "[1.0.8 P2-3] Atelier fallback accepted non-product チーム4");
+
+        // P1-08: Verified against live master.dmm mPassiveSkills (73130019 Carmine/Red, 73130021 & 73130026 Cerulean/Blue).
+        Check(Plugin.Trans.TryField("mPassiveSkills", "ml_description", "エネミーのアイボリー(赤)の防御+[[effects_power]%]", out var psRed) &&
+            psRed == "적 카민(빨강)의 방어+[[effects_power]%]", "[1.0.8 P1-08 PassiveRed] " + psRed);
+        Check(Plugin.Trans.TryField("mPassiveSkills", "ml_description", "エネミーのビリジアン(青)の防御+[[effects_power]%]", out var psBlue) &&
+            psBlue == "적 세룰리안(파랑)의 방어+[[effects_power]%]", "[1.0.8 P1-08 PassiveBlue] " + psBlue);
+
+        // P1-06: Protected legacy Text reuse, nested legacy callback reassignment during Refresh/Clear,
+        // and TMP display restore on Clear() without prior F2.
+        var recycledLegacy = new UnityEngine.UI.Text();
+        string lv1 = "夢幻美術館";
+        UiPatch.SetLegacyTextPrefix(recycledLegacy, ref lv1);
+        recycledLegacy.text = lv1;
+        recycledLegacy.Parent = new UnityEngine.UI.InputField();
+        string lvProtected = "my input";
+        UiPatch.SetLegacyTextPrefix(recycledLegacy, ref lvProtected);
+        recycledLegacy.text = lvProtected;
+
+        var legA = new UnityEngine.UI.Text();
+        var legB = new UnityEngine.UI.Text();
+        string la = "閉じる"; UiPatch.SetLegacyTextPrefix(legA, ref la); legA.text = la;
+        string lb = "閉じる"; UiPatch.SetLegacyTextPrefix(legB, ref lb); legB.text = lb;
+        bool firedA = false, firedB = false;
+        legA.OnSet = _ =>
+        {
+            if (firedA) return;
+            firedA = true;
+            string freshB = "new B";
+            UiPatch.SetLegacyTextPrefix(legB, ref freshB);
+            legB.text = freshB;
+        };
+        legB.OnSet = _ =>
+        {
+            if (firedB) return;
+            firedB = true;
+            string freshA = "new A";
+            UiPatch.SetLegacyTextPrefix(legA, ref freshA);
+            legA.text = freshA;
+        };
+        TranslationState.IsEnabled = false;
+        UiPatch.RefreshActiveTexts();
+        Check(legB.text == "new B", "[1.0.8 P1-06 RefreshNested] Refresh overwrote nested callback text on B: " + legB.text);
+        Check(legA.text == "new A", "[1.0.8 P1-06 RefreshMutual] Refresh lost mutual callback text on A: " + legA.text);
+        legA.OnSet = null;
+        legB.OnSet = null;
+        TranslationState.IsEnabled = true;
+        UiPatch.RefreshActiveTexts();
+        Check(legA.text == "new A" && legB.text == "new B",
+            $"[1.0.8 P1-06 RefreshMutual F2-ON] Reverted reentrant write: A={legA.text}, B={legB.text}");
+
+        // P1-06 (1.0.8 Round 4): Register B before A; during F2 OFF, A writes "new B" via unhooked setter
+        // triggering B to write "new A" via hooked setter. Must survive BOTH F2 ON and Clear() regardless of order.
+        var ordB = new UnityEngine.UI.Text();
+        var ordA = new UnityEngine.UI.Text();
+        string ob = "閉じる"; UiPatch.SetLegacyTextPrefix(ordB, ref ob); ordB.text = ob;
+        string oa = "閉じる"; UiPatch.SetLegacyTextPrefix(ordA, ref oa); ordA.text = oa;
+        bool firedOrdA = false, firedOrdB = false;
+        ordA.OnSet = _ =>
+        {
+            if (firedOrdA) return;
+            firedOrdA = true;
+            ordB.text = "new B"; // intentionally unhooked setter
+        };
+        ordB.OnSet = _ =>
+        {
+            if (!firedOrdA || firedOrdB) return;
+            firedOrdB = true;
+            string freshA = "new A";
+            UiPatch.SetLegacyTextPrefix(ordA, ref freshA);
+            ordA.text = freshA;
+        };
+        TranslationState.IsEnabled = false;
+        UiPatch.RefreshActiveTexts();
+        Check(ordA.text == "new A" && ordB.text == "new B",
+            $"[1.0.8 P1-06 Order F2-OFF] A={ordA.text}, B={ordB.text}");
+        ordA.OnSet = null;
+        ordB.OnSet = null;
+        TranslationState.IsEnabled = true;
+        UiPatch.RefreshActiveTexts();
+        Check(ordA.text == "new A" && ordB.text == "new B",
+            $"[1.0.8 P1-06 Order F2-ON] Stale ownership survived on B: A={ordA.text}, B={ordB.text}");
+
+        // P1-06 (1.0.8 Round 5): Newly registered generation followed immediately by an unhooked write
+        // must be protected BEFORE its first refresh (in both registration orders + simpler pre-refresh case).
+        var preUnhook = new UnityEngine.UI.Text();
+        string pu = "閉じる"; UiPatch.SetLegacyTextPrefix(preUnhook, ref pu); preUnhook.text = pu;
+        preUnhook.text = "external_before_first_refresh"; // unhooked before any RefreshActiveTexts()
+        foreach (bool bFirst in new[] { false, true })
+        {
+            var r5A = new UnityEngine.UI.Text();
+            var r5B = new UnityEngine.UI.Text();
+            if (bFirst)
+            {
+                string sb = "閉じる"; UiPatch.SetLegacyTextPrefix(r5B, ref sb); r5B.text = sb;
+                string sa = "閉じる"; UiPatch.SetLegacyTextPrefix(r5A, ref sa); r5A.text = sa;
+            }
+            else
+            {
+                string sa = "閉じる"; UiPatch.SetLegacyTextPrefix(r5A, ref sa); r5A.text = sa;
+                string sb = "閉じる"; UiPatch.SetLegacyTextPrefix(r5B, ref sb); r5B.text = sb;
+            }
+            bool fA = false, fB = false;
+            r5A.OnSet = _ => { if (fA) return; fA = true; r5B.text = "new B"; };
+            r5B.OnSet = _ =>
+            {
+                if (!fA || fB) return;
+                fB = true;
+                string na = "new A";
+                UiPatch.SetLegacyTextPrefix(r5A, ref na);
+                r5A.text = na;
+                r5A.text = "final A"; // unhooked write right after new generation registration!
+            };
+            TranslationState.IsEnabled = false;
+            UiPatch.RefreshActiveTexts();
+            r5A.OnSet = null;
+            r5B.OnSet = null;
+            Check(r5A.text == "final A" && r5B.text == "new B", $"[1.0.8 P1-06 R5 F2-OFF bFirst={bFirst}] A={r5A.text}, B={r5B.text}");
+            TranslationState.IsEnabled = true;
+            UiPatch.RefreshActiveTexts();
+            Check(r5A.text == "final A" && r5B.text == "new B", $"[1.0.8 P1-06 R5 F2-ON bFirst={bFirst}] A={r5A.text}, B={r5B.text}");
+        }
+        Check(preUnhook.text == "external_before_first_refresh", "[1.0.8 P1-06 R5 PreRefresh] " + preUnhook.text);
+
+        var legC = new UnityEngine.UI.Text();
+        var legD = new UnityEngine.UI.Text();
+        TranslationState.IsEnabled = true;
+        string lc = "閉じる"; UiPatch.SetLegacyTextPrefix(legC, ref lc); legC.text = lc;
+        string ld = "閉じる"; UiPatch.SetLegacyTextPrefix(legD, ref ld); legD.text = ld;
+        legC.OnSet = _ =>
+        {
+            string fresh = "clear_recycled";
+            UiPatch.SetLegacyTextPrefix(legD, ref fresh);
+            legD.text = fresh;
+        };
+
+        var clearTmp = new TMP_Text();
+        clearTmp.Set("夢幻美術館");
+        Check(clearTmp.Visible == "몽환 미술관", "[1.0.8 P1-06] TMP did not translate before Clear()");
+        var preClearUnhook = new UnityEngine.UI.Text();
+        string pcu = "閉じる"; UiPatch.SetLegacyTextPrefix(preClearUnhook, ref pcu); preClearUnhook.text = pcu;
+        preClearUnhook.text = "pre_clear_unhook"; // unhooked external write with zero prior refreshes
+        TranslationState.IsEnabled = false;
         TextConfigPatch.Clear();
         UiPatch.Clear();
+        TranslationState.IsEnabled = true;
+        legC.OnSet = null;
+        Check(recycledLegacy.text == "my input", "[1.0.8 P1-06] Clear() overwrote protected legacy input: " + recycledLegacy.text);
+        Check(legD.text == "clear_recycled", "[1.0.8 P1-06 ClearNested] Clear() overwrote nested callback text on D: " + legD.text);
+        Check(ordA.text == "new A" && ordB.text == "new B",
+            $"[1.0.8 P1-06 Order Clear] Clear() reverted order-dependent unhooked write: A={ordA.text}, B={ordB.text}");
+        Check(preUnhook.text == "external_before_first_refresh", "[1.0.8 P1-06 R5 PreRefresh Clear] " + preUnhook.text);
+        Check(preClearUnhook.text == "pre_clear_unhook", "[1.0.8 P1-06 R5 PreClear] " + preClearUnhook.text);
+        Check(clearTmp.Visible == "夢幻美術館", "[1.0.8 P1-06] Clear() did not rebuild tracked TMP display: " + clearTmp.Visible);
+
         Plugin.Trans.Mapper = null;
-        Console.WriteLine("PASS TextConfig P0+P1 typed slot coverage, expired fallbacks, 1.0.6 residuals, F2 round-trip and player/guild name guard");
+        Console.WriteLine("PASS TextConfig P0+P1 typed slot coverage, expired fallbacks, 1.0.6+1.0.8 residuals, TMP reentrancy/empty-measure, presenters, P1-03..P1-08 probes, F2 round-trip and player/guild name guard");
     }
 }

@@ -60,6 +60,20 @@ namespace Gc
         public TMP_Text _nameText;
         public void Setup(ExchangeInfoViewData data) => TypedItemPatch.AfterExchange(this, data);
     }
+    public class ExchangeLayerPieceConfirmPopupData { public ElementData ExchangedData; }
+    public class ExchangeLayerPieceConfirmPopup : Component
+    {
+        public ExchangeInfoView _exchangeInfoView;
+        public ExchangeLayerPieceConfirmPopupData _data;
+        public void Setup() => TypedItemPatch.AfterExchangePiece(this);
+    }
+    public class FavoriteCharacterContentViewData { public object UserLayer; public object UserSubUnit; }
+    public class FavoriteCharacterContentView : Component
+    {
+        public TMP_Text _firstName, _secondName;
+        public FavoriteCharacterContentViewData Data;
+    }
+    public class ExchangeCharacterNameAnimation : Component { public TMP_Text _text; }
     public class NovelContentView : Component { public TMP_Text _title; }
     public class NovelOpenConfirmPopup : Component { public TMP_Text _novelTitle; }
     public class DayOfWeekQuestSkipStageScrollCell : Component { public TMP_Text _title; }
@@ -105,6 +119,7 @@ namespace Gc.Quest
     public class StageSelectBattleView : Component { public TMP_Text _title; }
     public class QuestTitleView : Component { public TMP_Text _title; }
     public class ChallengeQuestScrollCell : Component { public TMP_Text _title; }
+    public class QuestSymbol : Component { public TMP_Text symbolNameText; }
 }
 namespace Gc.UnitScene
 {
@@ -122,6 +137,33 @@ namespace Gc.SubUnit
 {
     public class SubUnitDetailStatusView : Component { public TMP_Text _nameText; }
     public class SubUnitEnhanceInheritanceScrollCell : Component { public TMP_Text _nameText; }
+    public class SubUnitChangeButtonView : Component { public TMP_Text _nameText, _subNameText; }
+}
+namespace Gc.Database { public class NovelKeyWordCell : Component { public TMP_Text keywordText; } }
+namespace Gc.ResponseData
+{
+    public class GachaHistoryResponseData
+    {
+        public class ReceivedItem { public int ItemType; public int ItemId; }
+    }
+}
+namespace Gc.Museum
+{
+    public class MuseumOpenConditionPopup : Component { public TMP_Text _itemNameText; }
+    public class MuseumCuratorScrollCell : Component { public TMP_Text _curatorNameText; }
+}
+namespace Gc.Shop
+{
+    public class ShopExchangeCharacterScrollCellData
+    {
+        public ElementData ProductData;
+        public string FirstProductName, SecondProductName;
+    }
+    public class ShopExchangeCharacterScrollCell : Component
+    {
+        public ExchangeCharacterNameAnimation _nameAnimation;
+        public ShopExchangeCharacterScrollCellData _data;
+    }
 }
 namespace Gc.Gacha
 {
@@ -131,5 +173,33 @@ namespace Gc.Gacha
         public class TopView { public TMP_Text _subunitName; }
         public TopView _top;
     }
+    public class GachaRateRarityUnitData { public int ItemType; public string Name, SubName; }
+    public class GachaRateTableUnit : Component
+    {
+        public TMP_Text _unitName, _layerName;
+        public void Setup(GachaRateRarityUnitData data, Color c, int idx, int count) => TypedItemPatch.AfterGachaRateUnit(this, data);
+    }
+    public class GachaHistoryScrollCellPartUnitInfo : Component
+    {
+        public TMP_Text _mainName, _subName;
+        public void Setup(Gc.ResponseData.GachaHistoryResponseData.ReceivedItem item) => TypedItemPatch.AfterGachaHistoryUnit(this, item);
+    }
+    public class GachaSlidePartsUnitName : Component
+    {
+        public TMP_Text[] _mainNameTexts;
+        public int _layerId, _subUnitId;
+    }
+    public class SelectUnitScrollCellData
+    {
+        public ElementData UnitData;
+        public string FirstUnitName, SecondUnitName;
+    }
+    public class SelectUnitScrollCell : Component
+    {
+        public ExchangeCharacterNameAnimation _nameAnimation;
+        public SelectUnitScrollCellData _data;
+    }
+    public class GachaTopController : Component { public TMP_Text _currentGachaTitle; }
+    public class GachaHistoryScrollCellPartGachaSection : Component { public TMP_Text _gachaName; }
 }
 namespace Gc.Battle.UI { public class BattleMenuInfoView : Component { public TMP_Text _questName; } }

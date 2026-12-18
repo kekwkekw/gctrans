@@ -96,6 +96,10 @@ internal static class TextConfigSlots
         @"\A(?<name>[^<>\r\n 　]{1,60}?)(?<count>[0-9,]{1,8})個で解放\z",
         RegexOptions.CultureInvariant);
 
+    private static readonly Regex AtelierCompleteFallback = new(
+        @"\A(?<art>[^<>\r\n]{1,120})ができました。藝術家が「調子UP」(?<nl>\r?\n)状態だと完成品を2倍獲得できます。\z",
+        RegexOptions.CultureInvariant);
+
     private static readonly Regex ShortMonthDate = new(
         @"\A(?<m>[0-9]{1,2})月(?<d>[0-9]{1,2})日(?:[ 　]?(?<t>[0-9]{1,2}:[0-9]{2}))?\z",
         RegexOptions.CultureInvariant);
@@ -217,7 +221,18 @@ internal static class TextConfigSlots
         TranslateFromTables(value, ItemTables, field, ui);
 
     private static string TranslateAtelierProduct(string value, UiTextLookup.FieldLookup field, Func<string, string> ui) =>
-        TranslateFromTables(value, AtelierTables, field, ui);
+        string.IsNullOrEmpty(value) || value.Contains('{') || value.Contains('}')
+            ? value
+            : TranslateFromTables(value, AtelierTables, field, ui);
+
+    private static bool TryTranslateAtelierProductStrict(string value, UiTextLookup.FieldLookup field, out string translated)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(value) || value.Length > 180 || value.Contains('{') || value.Contains('}')) return false;
+        foreach (string table in AtelierTables)
+            if (TryFieldNonIdentity(field, table, "ml_name", value, out translated)) return true;
+        return false;
+    }
 
     private static bool IsFormattedNumber(string text, bool rejectLeadingZero = false)
     {
@@ -755,6 +770,15 @@ internal static class TextConfigSlots
             translated = original.Contains('{')
                 ? $"보스 퀘스트 {{{diff}}}을 클리어해야 합니다."
                 : $"보스 퀘스트 {diff}을(를) 클리어해야 합니다.";
+            return true;
+        }
+
+        if (original.Contains("ができました。藝術家が「調子UP」", StringComparison.Ordinal) &&
+            (m = AtelierCompleteFallback.Match(original)).Success &&
+            TryTranslateAtelierProductStrict(m.Groups["art"].Value, field, out string art))
+        {
+            string nl = m.Groups["nl"].Value;
+            translated = $"{art}이(가) 완성되었습니다. 예술가가 「컨디션 UP」{nl}상태라면 완성품을 2배로 획득할 수 있습니다.";
             return true;
         }
 

@@ -127,6 +127,14 @@ try
     auxiliary.parent = normal;
     TextStylePatch.AfterFrame(message);
     Check(auxiliary.fontSpacing == 6, "Reparenting the parser restores normal spacing");
+    // 1.0.8 P2-5: EventText.UnUseLetters bulk pool return restores tracked glyphs and tolerates null entries.
+    var bulkLetters = new Il2CppSystem.Collections.Generic.List<EventText.Letter>();
+    bulkLetters.Add(null);
+    bulkLetters.Add(new EventText.Letter { g = null });
+    bulkLetters.Add(new EventText.Letter { g = go });
+    TextStylePatch.ReleaseLetters(bulkLetters);
+    Check(glyph.color.r == .2f && ruby.color.r == .3f, "ReleaseLetters did not restore pooled glyph/ruby colors");
+    TextStylePatch.ReleaseLetters(null);
     TextStylePatch.Clear();
     Check(parser.fontSpacing == 3 && ruby.color.r == .3f, "Cleanup restores CG styles");
 

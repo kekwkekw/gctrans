@@ -16,22 +16,74 @@ public static class VisualPatch
 		public readonly List<Image> Normal = new();
 		public readonly List<Image> Cg = new();
 	}
+	private sealed class TrackedAlpha
+	{
+		public Image Image;
+		public float OriginalAlpha;
+		public float LastAppliedAlpha;
+	}
 	private static readonly Dictionary<int, Backgrounds> BackgroundOwners = new();
+	private static readonly Dictionary<int, TrackedAlpha> OriginalAlphas = new();
 
 	public static void ApplyBackgrounds(float normal, float cg)
 	{
 		var expired = new List<int>();
+		float clampedNormal = AlphaController.ClampAlpha(normal);
+		float clampedCg = AlphaController.ClampAlpha(cg);
 		foreach (var pair in BackgroundOwners)
 		{
 			var frames = pair.Value;
 			if (frames.Owner == null) { expired.Add(pair.Key); continue; }
-			foreach (var image in frames.Normal) ApplyImageAlpha(image, AlphaController.ClampAlpha(normal));
-			foreach (var image in frames.Cg) ApplyImageAlpha(image, AlphaController.ClampAlpha(cg));
+			foreach (var image in frames.Normal) ApplyTrackedAlpha(image, clampedNormal);
+			foreach (var image in frames.Cg) ApplyTrackedAlpha(image, clampedCg);
 		}
 		foreach (var id in expired) BackgroundOwners.Remove(id);
+		if (expired.Count > 0 || OriginalAlphas.Count > 256) PruneDeadAlphas();
 	}
 
-	public static void ClearBackgrounds() => BackgroundOwners.Clear();
+	private static void PruneDeadAlphas()
+	{
+		foreach (var pair in new List<KeyValuePair<int, TrackedAlpha>>(OriginalAlphas))
+			if (pair.Value.Image == null) OriginalAlphas.Remove(pair.Key);
+	}
+
+	public static void ClearBackgrounds()
+	{
+		foreach (var pair in OriginalAlphas)
+		{
+			var entry = pair.Value;
+			if (entry.Image == null) continue;
+			try
+			{
+				if (Mathf.Approximately(((Graphic)entry.Image).color.a, entry.LastAppliedAlpha))
+					ApplyImageAlpha(entry.Image, entry.OriginalAlpha);
+			}
+			catch { /* Destroyed native image during teardown. */ }
+		}
+		OriginalAlphas.Clear();
+		BackgroundOwners.Clear();
+	}
+
+	private static void TrackOriginalAlpha(Image image)
+	{
+		if (image == null) return;
+		int id = image.GetInstanceID();
+		if (OriginalAlphas.TryGetValue(id, out var existing))
+		{
+			if (existing.Image == image) return;
+		}
+		float current = ((Graphic)image).color.a;
+		OriginalAlphas[id] = new TrackedAlpha { Image = image, OriginalAlpha = current, LastAppliedAlpha = current };
+	}
+
+	private static void ApplyTrackedAlpha(Image image, float alpha)
+	{
+		if (image == null) return;
+		ApplyImageAlpha(image, alpha);
+		int id = image.GetInstanceID();
+		if (OriginalAlphas.TryGetValue(id, out var entry) && entry.Image == image)
+			entry.LastAppliedAlpha = alpha;
+	}
 
 	private static void ApplyImageAlpha(Image image, float alpha)
 	{
@@ -54,8 +106,8 @@ public static class VisualPatch
 			// The CG frame also owns a BaseName image. Classify by frame ancestry
 			// so changing normal opacity cannot change the CG speaker background.
 			string frame = FindFrame(image.transform, __instance.transform);
-			if (frame == "NormalFrame" && (image.name == "Normal" || image.name == "BaseName")) frames.Normal.Add(image);
-			else if (frame == "CgModeFrame" && (image.name == "MessageWindow" || image.name == "BaseName")) frames.Cg.Add(image);
+			if (frame == "NormalFrame" && (image.name == "Normal" || image.name == "BaseName")) { TrackOriginalAlpha(image); frames.Normal.Add(image); }
+			else if (frame == "CgModeFrame" && (image.name == "MessageWindow" || image.name == "BaseName")) { TrackOriginalAlpha(image); frames.Cg.Add(image); }
 		}
 		bool first = !BackgroundOwners.TryGetValue(__instance.GetInstanceID(), out var prior)
 			|| prior.Normal.Count != frames.Normal.Count || prior.Cg.Count != frames.Cg.Count;

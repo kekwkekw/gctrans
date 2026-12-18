@@ -39,4 +39,19 @@ public static class FrameBudgetPatch
         __result = FrameBudgetPolicy.IsJumpyHighFps(Time.realtimeSinceStartup, Time.unscaledTime);
         return false;
     }
+
+    // SmoothScrollFactory<T>.Acquire.MoveNext snapshots TimeUtil.DefaultJumpyThreshold
+    // (0.5f / targetFrameRate = 2.08ms @ 240 FPS) and passes it to TimeUtil.IsJumpy(float).
+    // Scope the high-FPS clamp to this default-threshold property so explicit callers of
+    // IsJumpy(float) keep their own thresholds untouched.
+    [HarmonyPatch(typeof(TimeUtil), nameof(TimeUtil.DefaultJumpyThreshold), MethodType.Getter)]
+    [HarmonyPrefix]
+    public static bool DefaultJumpyThresholdPrefix(ref float __result)
+    {
+        if (!FrameBudgetPolicy.ShouldOverrideIsJumpy(Application.targetFrameRate))
+            return true;
+
+        __result = FrameBudgetPolicy.EffectiveDefaultJumpyThreshold(Application.targetFrameRate);
+        return false;
+    }
 }

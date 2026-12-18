@@ -217,7 +217,79 @@ if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 240, 10.009f, 10.004f,
 // At 30 FPS paused, retain the native 16.67ms budget instead of tightening to 8.33ms.
 if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 30, 10.016f, 10.004f, ref ft))
     throw new Exception("12ms elapsed (< 16.67ms 30 FPS budget) must NOT yield at 30 FPS paused");
-Console.WriteLine("PASS: 1.0.7 ADF raid score, global placeholders, and FrameBudgetPolicy unit tests");
+// 1.0.8: DefaultJumpyThreshold high-FPS clamp (SmoothScrollFactory<T>.Acquire.MoveNext anti-starvation).
+if (Math.Abs(GCCanvas.Services.FrameBudgetPolicy.EffectiveDefaultJumpyThreshold(240) - (0.5f / 60f)) > 1e-6f)
+    throw new Exception("DefaultJumpyThreshold @ 240 FPS must clamp to 60 FPS native budget (8.333ms)");
+if (Math.Abs(GCCanvas.Services.FrameBudgetPolicy.EffectiveDefaultJumpyThreshold(30) - (0.5f / 30f)) > 1e-6f)
+    throw new Exception("DefaultJumpyThreshold @ 30 FPS must preserve 16.667ms budget");
+// 1.0.8: Track 2B extended format rules & Track 8 live server-generated Present Box / marquee rules.
+var v108Cases = new Dictionary<string, string>
+{
+    ["(エラーコード:9999)"] = "(오류 코드:9999)",
+    ["(エラーコード:100_200)"] = "(오류 코드:100_200)",
+    ["1APあたり10"] = "AP 1당 10",
+    ["1APあたり10、1BPあたり20"] = "AP 1당 10, BP 1당 20",
+    ["1BPあたり10"] = "BP 1당 10",
+    ["1回の一括合成で選択可能な素材は最大4体までです。"] = "1회 일괄 합성으로 선택할 수 있는 재료는 최대 4체입니다.",
+    ["CHALLENGE4相当！"] = "CHALLENGE4급!",
+    ["Rank4級"] = "Rank4급",
+    ["Rank3級/上位10%"] = "Rank3급/상위 10%",
+    ["Rank3級:Rank1-5"] = "Rank3급: Rank1-5",
+    ["4%増加"] = "4% 증가",
+    ["物理シールド 炎エレメント<color=#F64873>25.0%</color>軽減"] = "물리 실드 불 엘리먼트 <color=#F64873>25.0%</color> 경감",
+    ["4ヶ月前"] = "4개월 전",
+    ["4倍速"] = "4배속",
+    ["4分前"] = "4분 전",
+    ["4年前"] = "4년 전",
+    ["4日"] = "4일",
+    ["4日前"] = "4일 전",
+    ["4日後にGET"] = "4일 후 획득",
+    ["4時間前"] = "4시간 전",
+    ["4段階強化で解放"] = "4단계 강화 시 해금",
+    ["4点"] = "4점",
+    ["4秒"] = "4초",
+    ["1000点以上でランキング対象"] = "1000점 이상이면 랭킹 대상",
+    ["※特技レベル5の値"] = "※특기 레벨 5 기준",
+    ["イマージュ(4種)"] = "이마쥬(4종)",
+    ["イマージュ4体と別離し、銀貨10を獲得しました"] = "이마쥬 4체와 이별하고 은화 10을(를) 획득했습니다",
+    ["シーカーズブーツを<color=#F64873>【4】</color>消費して\n自動で探索を行います"] = "시커즈 부츠를 <color=#F64873>【4】</color>개 소비하여\n자동으로 탐색합니다",
+    ["ステップ4"] = "스텝 4",
+    ["チュートリアル4：完了"] = "튜토리얼 4: 완료",
+    ["チーム4"] = "팀 4",
+    ["チーム4\nに編成中"] = "팀 4\n에 편성 중",
+    ["パターン4"] = "패턴 4",
+    ["パッシブ4"] = "패시브 4",
+    ["パッシブ4に効果が追加されました"] = "패시브 4에 효과가 추가되었습니다",
+    ["パッシブ4を新たに抽選された効果で上書きしますか？"] = "패시브 4에 새로 추첨된 효과를 덮어쓰시겠습니까?",
+    ["フロア：4"] = "층: 4",
+    ["ミュージアムレベル4で開放"] = "미술관 레벨 4 달성 시 개방",
+    ["信愛度Lv4以上で解放"] = "신애도 Lv4 이상 달성 시 해금",
+    ["全4件"] = "전체 4건",
+    ["消費AP 4/10"] = "소모 AP 4/10",
+    ["消費BP 4/10"] = "소모 BP 4/10",
+    ["獲得数はA〜Sのクリアランクが対象です"] = "획득 수량은 클리어 랭크 A~S에 적용됩니다",
+    ["発現率：12.5%"] = "발현 확률: 12.5%",
+    ["達成度 4%"] = "달성도 4%",
+    ["毎月1日にリセット"] = "매월 1일에 초기화",
+    // Track 8: live server-generated Present Box & marquee patterns
+    ["12/8 人気ランキング上位記念"] = "12/8 인기 랭킹 상위 기념",
+    ["11/1 人気ランキング上位記念"] = "11/1 인기 랭킹 상위 기념",
+    ["2026年12月予定公開記念プレゼント"] = "2026년 12월 일정 공개 기념 선물",
+    ["11月の予定のお知らせお休みのお詫び"] = "11월 일정 공지 휴재 사과 보상",
+    ["2026年11月の予定のお知らせお休みのお詫び"] = "2026년 11월 일정 공지 휴재 사과 보상",
+    ["12/18 メンテナンスご協力のお礼と不具合のお詫び"] = "12/18 점검 협조 감사 및 오류 보상",
+    ["14時よりメンテナンスを実施いたします。詳細はお知らせよりご確認ください。"] = "14시부터 점검을 진행합니다. 자세한 내용은 공지사항에서 확인해 주세요.",
+    ["14:30時よりメンテナンスを実施いたします。詳細はお知らせよりご確認ください。"] = "14:30부터 점검을 진행합니다. 자세한 내용은 공지사항에서 확인해 주세요.",
+    ["【チーム4】の編成を解散します"] = "【팀 4】의 편성을 해산합니다",
+    ["【マイ編成】の編成を解散します"] = "【マイ編成】의 편성을 해산합니다",
+};
+foreach (var c in v108Cases)
+    if (!UiTextLookup.TryTranslate(ui, c.Key, out var vko) || vko != c.Value)
+        throw new Exception($"1.0.8 format mismatch: {c.Key} -> {vko} (expected {c.Value})");
+foreach (var bad108 in new[] { "4,日", "1,,秒", "4,点" })
+    if (UiTextLookup.TryTranslate(ui, bad108, out var badKo))
+        throw new Exception($"1.0.8 malformed grouped number matched: {bad108} -> {badKo}");
+Console.WriteLine("PASS: 1.0.7+1.0.8 ADF raid score, global placeholders, server patterns, and FrameBudgetPolicy unit tests");
 // Native battle buttons contain a heading and numeric lines in one TMP string.
 // Check both platform newlines, screenshot values, HP percentages, and CT.
 var battleCases = new Dictionary<string,string>();

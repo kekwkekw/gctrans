@@ -112,12 +112,25 @@ internal static class TextConfigPatch
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(TMP_Text), "text", MethodType.Setter)]
-    internal static void Assign(TMP_Text __instance, string __0) => Bind(__instance, __0);
+    internal static void Assign(TMP_Text __instance, string __0)
+    {
+        if (Environment.CurrentManagedThreadId != _mainThread) return;
+        // Native TMP_Text.set_text returns early without touching m_TextBackingArray when
+        // assigned the exact same string. Only bump generation on effective changes.
+        if (__instance != null && !string.Equals(__instance.text, __0, StringComparison.Ordinal))
+            UiPatch.NotifyExternalWrite(__instance);
+        Bind(__instance, __0);
+    }
 
     // This build shares the SetText(string) and SetText(string,bool) native
     // address. Patch only the string entry and consume the common first argument.
     [HarmonyPrefix, HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.SetText), new[] { typeof(string) })]
-    internal static void SetText(TMP_Text __instance, string __0) => Bind(__instance, __0);
+    internal static void SetText(TMP_Text __instance, string __0)
+    {
+        if (Environment.CurrentManagedThreadId != _mainThread) return;
+        if (__instance != null) UiPatch.NotifyExternalWrite(__instance);
+        Bind(__instance, __0);
+    }
 
     internal static void Bind(Component owner, string source)
     {

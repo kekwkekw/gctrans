@@ -108,6 +108,7 @@ namespace DMM.OLG.Unity.Extensions.Novel
     }
     public sealed class EventText : Component
     {
+        public sealed class Letter { public UnityEngine.GameObject g; }
         public IntPtr Pointer = new(100);
         public float fontSpacing;
         public Component parent;
@@ -120,6 +121,7 @@ namespace DMM.OLG.Unity.Extensions.Novel
         public TMPro.TextMeshProUGUI MessageName;
     }
 }
+namespace Il2CppSystem.Collections.Generic { public class List<T> : System.Collections.Generic.List<T> { } }
 namespace Gc
 {
     public sealed class EventMessageParentFrame : DMM.OLG.Unity.Extensions.Novel.Component
