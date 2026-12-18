@@ -38,6 +38,7 @@ public static class ImagePatch
     }
     private const long TextureBudget = 64L * 1024 * 1024;
     private static readonly Dictionary<string, Decoded> Textures = new(StringComparer.Ordinal);
+    private static readonly Dictionary<int, Decoded> OwnTextures = new();
     private static readonly Dictionary<string, SpriteView> Sprites = new(StringComparer.Ordinal);
     private static readonly Dictionary<int, SpriteView> OwnSprites = new();
     private static readonly Dictionary<int, Binding> Bindings = new();
@@ -63,8 +64,9 @@ public static class ImagePatch
     private static string Key(Sprite s) => "sprite:" + s.name + ":" + (int)s.rect.width + "x" + (int)s.rect.height;
     private static string Key(Texture t) => "texture:" + t.name + ":" + t.width + "x" + t.height;
     private static Sprite Source(Sprite s) => s != null && OwnSprites.TryGetValue(s.GetInstanceID(), out var v) ? v.Original : s;
+    private static bool IsDirectTexture(Texture t) => t != null && t.TryCast<RenderTexture>() == null;
     private static bool Mapped(Sprite s) => s != null && _store.Entries.ContainsKey(Key(s));
-    private static bool Mapped(Texture t) => t != null && _store.Entries.ContainsKey(Key(t));
+    private static bool Mapped(Texture t) => IsDirectTexture(t) && _store.Entries.ContainsKey(Key(t));
     private static void StartFrame()
     {
         int frame = Time.frameCount;
@@ -95,9 +97,11 @@ public static class ImagePatch
         { Object.Destroy(texture); DecodeFailures.Add(e.Sha256); Plugin.Log.LogWarning("Image PNG decode failed: " + key); return null; }
         texture.name = "GCCanvas:" + e.Sha256;
         texture.filterMode = FilterMode.Bilinear; texture.wrapMode = TextureWrapMode.Clamp;
+        // Protect live replacement textures from Resources.UnloadUnusedAssets(); Drop()/Clear() destroy explicitly.
+        texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
         Object.DontDestroyOnLoad(texture);
         var result = new Decoded { Texture = texture, Hash = e.Sha256, Bytes = cost, Used = ++_clock };
-        Textures.Add(e.Sha256, result); _textureBytes += cost;
+        Textures.Add(e.Sha256, result); OwnTextures[texture.GetInstanceID()] = result; _textureBytes += cost;
         Plugin.Log.LogInfo("[ImagePatch] Decoded " + key);
         return result;
     }
@@ -121,7 +125,9 @@ public static class ImagePatch
         var rect = original.rect; var pivot = original.pivot;
         var sprite = Sprite.Create(payload.Texture, new Rect(0, 0, payload.Texture.width, payload.Texture.height),
             new Vector2(pivot.x / rect.width, pivot.y / rect.height), original.pixelsPerUnit, 0, SpriteMeshType.FullRect, original.border);
-        sprite.name = "GCCanvas:" + original.name; Object.DontDestroyOnLoad(sprite);
+        sprite.name = "GCCanvas:" + original.name;
+        sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        Object.DontDestroyOnLoad(sprite);
         var view = new SpriteView { Sprite = sprite, Original = original, Payload = payload, InstanceId = sprite.GetInstanceID() };
         Sprites.Add(id, view); OwnSprites[sprite.GetInstanceID()] = view; return view;
     }
@@ -152,7 +158,16 @@ public static class ImagePatch
     private static void Drop(Decoded d)
     {
         foreach (var pair in Sprites.Where(x => ReferenceEquals(x.Value.Payload, d)).ToArray()) DropSprite(pair.Key, pair.Value);
-        if (d.Texture != null) Object.Destroy(d.Texture);
+        if (d.Texture != null)
+        {
+            OwnTextures.Remove(d.Texture.GetInstanceID());
+            Object.Destroy(d.Texture);
+        }
+        else
+        {
+            foreach (var pair in OwnTextures.Where(x => ReferenceEquals(x.Value, d)).ToArray())
+                OwnTextures.Remove(pair.Key);
+        }
         Textures.Remove(d.Hash); _textureBytes -= d.Bytes;
     }
     private static Binding Observe(Image image)
@@ -201,6 +216,24 @@ public static class ImagePatch
         }
         catch (Exception ex) { Plugin.Log.LogWarning("Image enable skipped: " + ex.Message); }
     }
+    [HarmonyPatch(typeof(Gc.ReloadableRawImage), nameof(Gc.ReloadableRawImage.SetTexture))]
+    [HarmonyPrefix]
+    public static void ResetStaleThumbnailPath(Gc.ReloadableRawImage __instance, string thumbnailPath)
+    {
+        if (_store == null || __instance == null || string.IsNullOrEmpty(thumbnailPath)) return;
+        try
+        {
+            // Only intervene on a confirmed same-path direct-texture request whose previously
+            // rendered RawImage lost its texture. Never bypass CombinedTextureMaker.Unlock()
+            // on atlas routes or different-path transitions, and never duplicate pending loads.
+            if (__instance.textureMaker != null) return;
+            if (!string.Equals(__instance.currentThumbnailPath, thumbnailPath, StringComparison.Ordinal)) return;
+            var raw = __instance.rawImage;
+            if (raw != null && raw.enabled && raw.texture == null)
+                __instance.currentThumbnailPath = null;
+        }
+        catch (Exception ex) { Plugin.Log.LogWarning("[ImagePatch] ReloadableRawImage reset skipped: " + ex.Message); }
+    }
     [HarmonyPatch(typeof(RawImage), "texture", MethodType.Setter)]
     [HarmonyPrefix]
     public static void SetTexture(RawImage __instance, ref Texture value)
@@ -209,13 +242,53 @@ public static class ImagePatch
         try
         {
             int id = __instance.GetInstanceID();
-            if (!__instance.isActiveAndEnabled || __instance.uvRect != new Rect(0, 0, 1, 1)) return;
+            if (!__instance.isActiveAndEnabled || __instance.uvRect != new Rect(0, 0, 1, 1) || !IsDirectTexture(value))
+            {
+                // Reconcile recycled/inactive components so stale bindings never survive a same-frame reassign.
+                if (Bindings.TryGetValue(id, out var stale) && (stale.TextureView == null || value != stale.TextureView.Texture))
+                {
+                    Lease(ref stale.TextureView, null);
+                    stale.SourceTexture = value;
+                    stale.TextureKey = null;
+                    if (!__instance.isActiveAndEnabled || !IsDirectTexture(value)) Bindings.Remove(id);
+                }
+                return;
+            }
+            if (OwnTextures.TryGetValue(value.GetInstanceID(), out var own))
+            {
+                if (Bindings.TryGetValue(id, out var existing) && ReferenceEquals(existing.TextureView, own))
+                {
+                    if (Enabled) { own.Used = ++_clock; return; }
+                    if (existing.SourceTexture != null) value = existing.SourceTexture;
+                    else return;
+                }
+                else
+                {
+                    // Incoming texture is an owned replacement copied from another component (or re-enabled
+                    // without a live binding). Never retain a stale SourceTexture from a different asset.
+                    if (!Bindings.TryGetValue(id, out var ob))
+                    {
+                        if (Bindings.Count >= 2048) return;
+                        ob = new Binding { Component = __instance }; Bindings.Add(id, ob);
+                    }
+                    ob.SourceTexture = null;
+                    ob.TextureKey = null;
+                    own.Used = ++_clock;
+                    Lease(ref ob.TextureView, own);
+                    return;
+                }
+            }
             if (!Bindings.TryGetValue(id, out var b))
             {
                 if (!Mapped(value) || Bindings.Count >= 2048) return;
                 b = new Binding { Component = __instance }; Bindings.Add(id, b);
             }
-            if (b.TextureView != null && value == b.TextureView.Texture) value = b.SourceTexture;
+            if (b.TextureView != null && value == b.TextureView.Texture)
+            {
+                if (b.SourceTexture != null) value = b.SourceTexture;
+                else if (Enabled) { b.TextureView.Used = ++_clock; return; }
+                else return;
+            }
             b.SourceTexture = value;
             var decoded = Enabled && Mapped(value) ? Load(Key(value)) : null;
             Lease(ref b.TextureView, decoded);
@@ -229,10 +302,16 @@ public static class ImagePatch
     [HarmonyPostfix]
     public static void EnableTexture(MaskableGraphic __instance)
     {
-        if (__instance == null || !Enabled) return;
-        var raw = __instance.TryCast<RawImage>(); if (raw == null) return;
-        Texture value = raw.texture; SetTexture(raw, ref value);
-        if (value != raw.texture) { _applying = true; try { raw.texture = value; } finally { _applying = false; } }
+        if (_applying || __instance == null || !Enabled) return;
+        try
+        {
+            var raw = __instance.TryCast<RawImage>(); if (raw == null) return;
+            Texture value = raw.texture;
+            if (!IsDirectTexture(value)) return;
+            SetTexture(raw, ref value);
+            if (value != raw.texture) { _applying = true; try { raw.texture = value; } finally { _applying = false; } }
+        }
+        catch (Exception ex) { Plugin.Log.LogWarning("Texture enable skipped: " + ex.Message); }
     }
     private static void Apply(Binding b)
     {
@@ -240,7 +319,7 @@ public static class ImagePatch
         var raw = b.Component.TryCast<RawImage>();
         if (raw != null)
         {
-            if (raw.uvRect != new Rect(0, 0, 1, 1)) { Restore(b); return; }
+            if (raw.uvRect != new Rect(0, 0, 1, 1) || (raw.texture != null && !IsDirectTexture(raw.texture))) { Restore(b); return; }
             Texture expected = b.TextureView != null ? b.TextureView.Texture : b.SourceTexture;
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
             if (b.TextureView?.Texture != null || !Mapped(b.SourceTexture)) return;
@@ -269,24 +348,47 @@ public static class ImagePatch
         }
         finally { _applying = false; }
     }
-    private static void Restore(Binding b)
+    private static bool Restore(Binding b, bool force = false)
     {
+        bool keepTexture = false, keepBase = false, keepOverride = false;
         _applying = true;
         try
         {
             if (b.Component != null)
             {
                 var raw = b.Component.TryCast<RawImage>();
-                if (raw != null && b.TextureView != null && raw.texture == b.TextureView.Texture) raw.texture = b.SourceTexture;
+                // Never overwrite a live texture with a native-unloaded (Unity-null) original,
+                // and keep the replacement pinned while the component still references it so
+                // budget eviction cannot Destroy() an in-use texture into a white rectangle.
+                if (raw != null && b.TextureView != null && raw.texture == b.TextureView.Texture)
+                {
+                    if (b.SourceTexture != null) raw.texture = b.SourceTexture;
+                    else if (!force) keepTexture = true;
+                }
                 var image = b.Component.TryCast<Image>();
                 if (image != null)
                 {
-                    if (b.BaseView != null && image.sprite == b.BaseView.Sprite) image.sprite = b.SourceBase;
-                    if (b.OverrideView != null && image.m_OverrideSprite == b.OverrideView.Sprite) image.overrideSprite = b.SourceOverride;
+                    if (b.BaseView != null && image.sprite == b.BaseView.Sprite)
+                    {
+                        if (b.SourceBase != null) image.sprite = b.SourceBase;
+                        else if (!force) keepBase = true;
+                    }
+                    if (b.OverrideView != null && image.m_OverrideSprite == b.OverrideView.Sprite)
+                    {
+                        if (b.SourceOverride != null) image.overrideSprite = b.SourceOverride;
+                        else if (!force) keepOverride = true;
+                    }
                 }
             }
         }
-        finally { _applying = false; Lease(ref b.BaseView, null); Lease(ref b.OverrideView, null); Lease(ref b.TextureView, null); }
+        finally
+        {
+            _applying = false;
+            if (!keepBase) Lease(ref b.BaseView, null);
+            if (!keepOverride) Lease(ref b.OverrideView, null);
+            if (!keepTexture) Lease(ref b.TextureView, null);
+        }
+        return !keepTexture && !keepBase && !keepOverride;
     }
     public static void Tick()
     {
@@ -306,7 +408,7 @@ public static class ImagePatch
             {
                 var b = pair.Value;
                 if (!Enabled || b.Component == null || !b.Component.isActiveAndEnabled)
-                { Restore(b); Bindings.Remove(pair.Key); }
+                { if (Restore(b)) Bindings.Remove(pair.Key); }
                 else
                 {
                     Apply(b);
@@ -317,7 +419,7 @@ public static class ImagePatch
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning("Deferred image skipped: " + ex.Message);
-                try { Restore(pair.Value); } catch { /* Destroyed native component; leases release in finally. */ }
+                try { Restore(pair.Value, force: true); } catch { /* Destroyed native component; leases release in finally. */ }
                 Bindings.Remove(pair.Key);
             }
         }
@@ -354,7 +456,8 @@ public static class ImagePatch
             {
                 if (raw == null || !raw.isActiveAndEnabled || raw.uvRect != new Rect(0, 0, 1, 1)) continue;
                 Texture value = raw.texture;
-                if (!Mapped(value)) continue;
+                if (!IsDirectTexture(value)) continue;
+                if (!Mapped(value) && !OwnTextures.ContainsKey(value.GetInstanceID())) continue;
                 SetTexture(raw, ref value);
                 if (value != raw.texture)
                 {
@@ -373,9 +476,9 @@ public static class ImagePatch
     public static void Clear()
     {
         _store?.Dispose(); _store = null;
-        foreach (var b in Bindings.Values) Restore(b);
+        foreach (var b in Bindings.Values) Restore(b, force: true);
         Bindings.Clear(); Warm.Clear();
         foreach (var d in Textures.Values.ToArray()) Drop(d);
-        Sprites.Clear(); OwnSprites.Clear(); DecodeFailures.Clear(); _textureBytes = 0; _frame = -1;
+        OwnTextures.Clear(); Sprites.Clear(); OwnSprites.Clear(); DecodeFailures.Clear(); _textureBytes = 0; _frame = -1;
     }
 }

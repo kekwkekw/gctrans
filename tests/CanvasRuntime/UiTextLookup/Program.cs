@@ -150,6 +150,74 @@ foreach (var (name,particle) in new[]{("葛萌","이(가)"), ("生鶏伯伯","�
 }
 foreach (var original in new[]{"名前 が 場所", " が 場所 で", "名前 が  で", "普通の文章です"})
     if (UiTextLookup.TryTranslateRaidScoreLine(original,out _)) throw new Exception("Unexpected feed translation: "+original);
+// ADF live score feed: accept both " で" and "で" suffixes and resolve mRaidEventBosses.name while keeping player name verbatim.
+UiTextLookup.FieldLookup raidField = (string table, string field, string src, out string val) =>
+{
+    val = (table == "mRaidEventBosses" && field == "name") ? src switch
+    {
+        "プランタン地区" => "프란탄 지구",
+        "ヴォルカン地区" => "볼칸 지구",
+        _ => null
+    } : null;
+    return val != null;
+};
+foreach (var (src, expected) in new[]{
+    ("無駄無駄無駄無駄無駄無駄 が プランタン地区で", "無駄無駄無駄無駄無駄無駄이(가) 프란탄 지구에서"),
+    ("e が ヴォルカン地区 で", "e이(가) 볼칸 지구에서"),
+    ("관장 が プランタン地区で", "관장이 프란탄 지구에서"),
+    ("A が B が ヴォルカン地区で", "A が B이(가) 볼칸 지구에서"),
+})
+{
+    if (!UiTextLookup.TryTranslateRaidScoreLine(src, raidField, out var got) || got != expected)
+        throw new Exception($"Raid score line mismatch: {src} -> {got} != {expected}");
+}
+// Pre-release audit & global placeholder families + negative cases.
+foreach (var (src, expected) in new[]{
+    ("※絶技レベル1の値", "※절기 레벨 1 기준"),
+    ("※絶技レベル10の値", "※절기 레벨 10 기준"),
+    ("3.75%/ターン", "3.75%/턴"),
+    ("+99%/ターン", "+99%/턴"),
+    ("-12.5％/ターン", "-12.5%/턴"),
+    ("10<size=22>点</size>", "10<size=22>점</size>"),
+    ("300<size=22>点</size>", "300<size=22>점</size>"),
+    ("次の報酬まで：10点", "다음 보상까지: 10점"),
+    ("次の報酬まで: 3点", "다음 보상까지: 3점"),
+    ("10,000点以上にてランキング対象", "10,000점 이상이면 랭킹 대상"),
+    ("あと125で信愛LvUP", "신애 LvUP까지 125"),
+    ("軽減値：1,250", "경감 수치: 1,250"),
+    ("12:00で1,500失効", "12:00에 1,500 소멸"),
+    ("<size=18>特技Lv </size>12", "<size=18>특기 Lv </size>12"),
+    ("レベル120", "레벨120"),
+    ("<color=#fb293d>藝晶石</color> を <color=#fb293d>500個</color> 消費してスキルノードの解放状況をリセットしますか？", "<color=#fb293d>예정석</color> <color=#fb293d>500개</color>를 소비하여 스킬 노드 해금 상태를 초기화하시겠습니까?"),
+})
+{
+    if (!UiTextLookup.TryTranslate(ui, src, out var got) || got != expected)
+        throw new Exception($"Global placeholder mismatch: {src} -> {got} != {expected}");
+}
+foreach (var bad in new[]{"※絶技レベル1の値です", "abc%/ターン", "次の報酬まで：十点", "次の報酬まで：,,,点", "軽減値：1,,250", "あと,12で信愛LvUP", "99:99で100失効", "<color=#1234567>藝晶石</color> を <color=#fb293d>500個</color> 消費してスキルノードの解放状況をリセットしますか？", "レベルMAX", "10<size=22>点</size>獲得"})
+    if (UiTextLookup.TryTranslate(ui, bad, out _)) throw new Exception("Unexpected placeholder translation: " + bad);
+
+// FrameBudgetPolicy: high-FPS and battle-pause (timeScale == 0) anti-starvation math.
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldOverrideIsJumpy(60) || !GCCanvas.Services.FrameBudgetPolicy.ShouldOverrideIsJumpy(240))
+    throw new Exception("FrameBudgetPolicy IsJumpy threshold gate mismatch");
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldOverrideWait(60, 1f)
+    || !GCCanvas.Services.FrameBudgetPolicy.ShouldOverrideWait(60, 0f)
+    || !GCCanvas.Services.FrameBudgetPolicy.ShouldOverrideWait(240, 1f))
+    throw new Exception("FrameBudgetPolicy ShouldWait gate mismatch");
+// At 240 FPS while paused (timeScale == 0), unscaledTime advances across frames so ShouldWait must NOT starve.
+float ft = 10.000f;
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 240, 10.015f, 10.004f, ref ft) || ft != 10.004f)
+    throw new Exception("Next unscaled frame must proceed even when over 8.33ms budget");
+if (!GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 240, 10.015f, 10.004f, ref ft))
+    throw new Exception("Same unscaled frame over 8.33ms budget must still yield");
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(true, 240, 10.015f, 10.004f, ref ft))
+    throw new Exception("ShouldIgnoreJumpyFrame must bypass wait");
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 240, 10.009f, 10.004f, ref ft))
+    throw new Exception("5ms elapsed (< 8.33ms 60 FPS budget) must NOT be treated as jumpy at 240 FPS");
+// At 30 FPS paused, retain the native 16.67ms budget instead of tightening to 8.33ms.
+if (GCCanvas.Services.FrameBudgetPolicy.ShouldWait(false, 30, 10.016f, 10.004f, ref ft))
+    throw new Exception("12ms elapsed (< 16.67ms 30 FPS budget) must NOT yield at 30 FPS paused");
+Console.WriteLine("PASS: 1.0.7 ADF raid score, global placeholders, and FrameBudgetPolicy unit tests");
 // Native battle buttons contain a heading and numeric lines in one TMP string.
 // Check both platform newlines, screenshot values, HP percentages, and CT.
 var battleCases = new Dictionary<string,string>();

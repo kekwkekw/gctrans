@@ -803,7 +803,7 @@ namespace Gc
     public class LoadingTipsPageParts:Component { public TMPro.TMP_Text title,desc; } public class LayerPassiveSkillCellView:Component { public TMPro.TMP_Text _skillNameText; }
     public class EventMessageParentFrame:Component { public TMPro.TMP_Text MessageName; }
 }
-namespace Gc.EventRaid { public class EventRaidLiveMessageLog:Component { } }
+namespace Gc.EventRaid { public class EventRaidLiveMessageLog:Component { public class Message { public TMPro.TMP_Text Line1Text; } public Message _leaderSection, _supportSection; } }
 namespace TMPro
 {
     public class TMP_Text : Component

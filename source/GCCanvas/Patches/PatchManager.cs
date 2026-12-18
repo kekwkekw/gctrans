@@ -39,10 +39,12 @@ public static class PatchManager
         Install(typeof(CgMessageLayoutPatch));
         Install(typeof(TextStylePatch));
         Install(typeof(ImagePatch));
+        Install(typeof(FrameBudgetPatch));
         if (story) Install(typeof(ChoicePatch));
         if (ui)
         {
             Install(typeof(TypedItemPatch));
+            Install(typeof(MessageRevealerPatch));
             if (Install(typeof(TextConfigPatch))) TextConfigPatch.Initialize();
             Install(typeof(GlossaryPatch));
             Install(typeof(SkillDescriptionPatch));
@@ -66,7 +68,7 @@ public static class PatchManager
             CgZoomController.Reset, SettingsUiPatch.Cleanup, FrameRateSettings.RestoreNative,
             TextStylePatch.Clear, VisualPatch.ClearBackgrounds, CgMessageLayoutPatch.Clear,
             () => GlossaryPatch.Refresh(false), () => ChoicePatch.Refresh(false),
-            TextConfigPatch.Clear, UiPatch.Clear, TranslationPatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
+            TextConfigPatch.Clear, MessageRevealerPatch.Clear, UiPatch.Clear, TranslationPatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
         })
         {
             try { cleanup(); }

@@ -132,3 +132,4 @@ namespace Gc.Gacha
         public TopView _top;
     }
 }
+namespace Gc.Battle.UI { public class BattleMenuInfoView : Component { public TMP_Text _questName; } }

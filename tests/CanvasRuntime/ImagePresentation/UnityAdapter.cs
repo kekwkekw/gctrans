@@ -9,11 +9,13 @@ namespace HarmonyLib
 }
 namespace UnityEngine
 {
+    [System.Flags] public enum HideFlags { None = 0, DontUnloadUnusedAsset = 32 }
     public class Object
     {
         private static int next;private readonly int id=System.Threading.Interlocked.Increment(ref next);
-        public bool Destroyed;public string name="";
+        public bool Destroyed;public string name="";public HideFlags hideFlags;
         public int GetInstanceID()=>id;
+        public T TryCast<T>() where T:class=>this as T;
         public static void Destroy(Object value){if(value is not null)value.Destroyed=true;}
         public static void DontDestroyOnLoad(Object value){}
         private static readonly List<Object> Objects = new();
@@ -40,6 +42,7 @@ namespace UnityEngine
     public struct Vector4(float x,float y,float z,float w){public float x=x,y=y,z=z,w=w;}
     public enum TextureFormat{RGBA32}public enum FilterMode{Bilinear}public enum TextureWrapMode{Clamp}public enum SpriteMeshType{FullRect}
     public class Texture:Object{public int width,height;}
+    public sealed class RenderTexture:Texture{public RenderTexture(int w,int h){width=w;height=h;}}
     public sealed class Texture2D:Texture
     {public FilterMode filterMode;public TextureWrapMode wrapMode;public Texture2D(int w,int h,TextureFormat f,bool m){width=w;height=h;}}
     public sealed class Sprite:Object
@@ -63,7 +66,7 @@ namespace UnityEngine
 }
 namespace UnityEngine.UI
 {
-    public class Graphic:UnityEngine.Object{public bool isActiveAndEnabled=true;public T TryCast<T>() where T:class=>this as T;}
+    public class Graphic:UnityEngine.Object{public bool isActiveAndEnabled=true;public bool enabled=true;}
     public class MaskableGraphic:Graphic{}
     public class Image:MaskableGraphic
     {
@@ -75,6 +78,22 @@ namespace UnityEngine.UI
     {
         private UnityEngine.Texture _texture;public UnityEngine.Rect uvRect=new(0,0,1,1);
         public UnityEngine.Texture texture{get=>_texture;set{var v=value;GCCanvas.Patches.ImagePatch.SetTexture(this,ref v);_texture=v;}}
+    }
+}
+namespace Gc
+{
+    public sealed class CombinedTextureMaker { }
+    public sealed class ReloadableRawImage
+    {
+        public UnityEngine.UI.RawImage rawImage;
+        public CombinedTextureMaker textureMaker;
+        public string currentThumbnailPath;
+        public void SetTexture(string path, bool isSingleAB)
+        {
+            GCCanvas.Patches.ImagePatch.ResetStaleThumbnailPath(this, path);
+            if (currentThumbnailPath == path) return;
+            currentThumbnailPath = path;
+        }
     }
 }
 namespace GCCanvas

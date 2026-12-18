@@ -30,6 +30,7 @@ public static class TranslationState
         WindowTitleService.Refresh();
         if (enabled && !dataChanged) Refresh("load", () => Plugin.Trans?.EnsureLoaded());
         Refresh("UI", UiPatch.RefreshActiveTexts);
+        Refresh("revealer", () => MessageRevealerPatch.Refresh(enabled));
         Refresh("story", () => TranslationPatch.RefreshActiveNovel(enabled));
         Refresh("images", ImagePatch.Tick);
         Refresh("glossary", () => GlossaryPatch.Refresh(enabled));

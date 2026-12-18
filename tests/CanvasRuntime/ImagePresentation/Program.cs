@@ -73,6 +73,63 @@ try
         broken.texture=Original("bad");other.texture=Original("good");Frame();Frame();
         Check(other.texture.name=="GCCanvas:"+good.Sha256,"Bad PNG starved normal image decoding");
     }
+    // 1.0.7 Bug B lifecycle tests + Codex P1-1..P1-3 regression tests:
+    // DontUnloadUnusedAsset, RenderTexture exclusion, P1-1 inactive eviction with unloaded original,
+    // P1-2 cross-component OwnTextures copy + F2 isolation, P1-3 surgical ReloadableRawImage recovery.
+    ImageEntry logo=Add("texture","gacha_logo3118",8,4096,2048),ev1=Add("texture","evict-a",9,4096,2048),ev2=Add("texture","evict-b",10,4096,2048);
+    using(var store=Start(logo,ev1,ev2))
+    {
+        await Task.WhenAll(store.GetAsync(logo.Key),store.GetAsync(ev1.Key),store.GetAsync(ev2.Key));
+        var raw=new RawImage();
+        var rt=new RenderTexture(4096,2048){name="gacha_logo3118"};
+        Time.frameCount++;raw.texture=rt;Frame();
+        Check(raw.texture==rt,"RenderTexture must never be replaced");
+        var origLogo=Original("gacha_logo3118",4096,2048);
+        Time.frameCount++;raw.texture=origLogo;Frame();
+        Check(raw.texture!=null&&raw.texture.name=="GCCanvas:"+logo.Sha256,"Logo did not replace");
+        Check((raw.texture.hideFlags&HideFlags.DontUnloadUnusedAsset)!=0,"Decoded texture missing DontUnloadUnusedAsset");
+        // P1-1: Unload native original, disable component, then apply 64 MiB cache pressure.
+        // Replacement must remain pinned while raw still references it so eviction never nulls it!
+        UnityEngine.Object.Destroy(origLogo);
+        raw.isActiveAndEnabled=false;Frame();
+        var pressure1=new RawImage();var pressure2=new RawImage();
+        Time.frameCount++;pressure1.texture=Original("evict-a",4096,2048);Frame();
+        Time.frameCount++;pressure2.texture=Original("evict-b",4096,2048);Frame();
+        Check(raw.texture!=null&&!raw.texture.Destroyed&&raw.texture.name=="GCCanvas:"+logo.Sha256,"P1-1 regression: inactive component replacement destroyed by eviction!");
+        raw.isActiveAndEnabled=true;ImagePatch.EnableTexture(raw);Frame();
+        Check(raw.texture!=null&&raw.texture.name=="GCCanvas:"+logo.Sha256,"Re-enabled RawImage lost its replacement");
+
+        // P1-3: Surgical ReloadableRawImage reset — only direct same-path enabled RawImage with null texture!
+        var directLoader=new Gc.ReloadableRawImage{rawImage=new RawImage{enabled=true},currentThumbnailPath="gacha/logo/3118"};
+        ImagePatch.ResetStaleThumbnailPath(directLoader,"gacha/logo/3118");
+        Check(directLoader.currentThumbnailPath==null,"Same-path null-texture direct RawImage must clear stale path");
+        var diffPathLoader=new Gc.ReloadableRawImage{rawImage=new RawImage{enabled=true},currentThumbnailPath="gacha/logo/3118"};
+        ImagePatch.ResetStaleThumbnailPath(diffPathLoader,"gacha/logo/1198");
+        Check(diffPathLoader.currentThumbnailPath=="gacha/logo/3118","Different-path transition must preserve old path for native cleanup");
+        var atlasLoader=new Gc.ReloadableRawImage{rawImage=new RawImage{enabled=true},textureMaker=new Gc.CombinedTextureMaker(),currentThumbnailPath="unit/1"};
+        ImagePatch.ResetStaleThumbnailPath(atlasLoader,"unit/1");
+        Check(atlasLoader.currentThumbnailPath=="unit/1","CombinedTextureMaker route must never clear path");
+        var pendingLoader=new Gc.ReloadableRawImage{rawImage=new RawImage{enabled=false},currentThumbnailPath="gacha/logo/3118"};
+        ImagePatch.ResetStaleThumbnailPath(pendingLoader,"gacha/logo/3118");
+        Check(pendingLoader.currentThumbnailPath=="gacha/logo/3118","Pending disabled RawImage load must not clear path");
+    }
+    // P1-2: Copy component 2's owned texture onto component 1; F2 must NEVER revert to component 1's stale original!
+    ImageEntry cp1=Add("texture","copy-a",11,64,64),cp2=Add("texture","copy-b",12,64,64);
+    using(var store=Start(cp1,cp2))
+    {
+        await Task.WhenAll(store.GetAsync(cp1.Key),store.GetAsync(cp2.Key));
+        var c1=new RawImage();var c2=new RawImage();
+        var orig1=Original("copy-a",64,64);var orig2=Original("copy-b",64,64);
+        Time.frameCount++;c1.texture=orig1;Frame();
+        Time.frameCount++;c2.texture=orig2;Frame();
+        var ko2=c2.texture;
+        Check(ko2!=null&&ko2.name=="GCCanvas:"+cp2.Sha256,"Component 2 did not decode copy-b");
+        c1.texture=ko2;Frame();
+        GCCanvas.Config.Translation.Value=false;Frame();
+        Check(c1.texture!=orig1&&c1.texture==ko2,"P1-2 regression: F2 reverted copied replacement to stale original A!");
+        GCCanvas.Config.Translation.Value=true;Frame();
+        Check(c1.texture==ko2,"P1-2 regression: F2 back to KO did not preserve replacement B!");
+    }
     Check(ImageConversion.Calls.Values.All(n=>n<=1),"More than one PNG decoded per frame");
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");
 }
