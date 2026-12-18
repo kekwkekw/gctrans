@@ -1749,14 +1749,14 @@
     {
       "kind": "legacy_index",
       "path": "legacy-components.json",
-      "sha256": "7f9eb54118bbfb447e8193ce8801f0f230e803301d66043e4af6b69316b1269a",
+      "sha256": "83d8e5828829ed709daf486be75d753ff7d82de27b31c629d29d8713d0bba696",
       "size": 353463
     },
     {
       "kind": "master",
       "path": "master.json",
-      "sha256": "e4e9209ddf26284b8c93efa67a6b719cf04f293bfdf8ad007d583a639d1bf7ee",
-      "size": 8160517
+      "sha256": "9af4c61177ac3dc8656e3e93bd7aac64383cb8570d900fbda4b76bdd3a3035f0",
+      "size": 8148665
     },
     {
       "kind": "general_ui",
@@ -1785,6 +1785,6 @@
   ],
   "locale": "ko",
   "origin": "local",
-  "revision": "ng03-ea1afa26bf0c753442417cb1",
+  "revision": "ng03-ecc9985d66e29fd77e5f1c40",
   "schema_version": 1
 }

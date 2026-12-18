@@ -1749,20 +1749,20 @@
     {
       "kind": "legacy_index",
       "path": "legacy-components.json",
-      "sha256": "7f9eb54118bbfb447e8193ce8801f0f230e803301d66043e4af6b69316b1269a",
+      "sha256": "83d8e5828829ed709daf486be75d753ff7d82de27b31c629d29d8713d0bba696",
       "size": 353463
     },
     {
       "kind": "legacy_manifest",
       "path": "manifest.json",
-      "sha256": "2c27587b9ad9b7b6c92ec61451c3948f4c1bac0e3e1716d7f750aa2f31115923",
+      "sha256": "c502e233ecb21cf035b108d54c49207b3c8aeb8bd61161d86907c1fd7fe94109",
       "size": 103245
     },
     {
       "kind": "master",
       "path": "master.json",
-      "sha256": "e4e9209ddf26284b8c93efa67a6b719cf04f293bfdf8ad007d583a639d1bf7ee",
-      "size": 8160517
+      "sha256": "9af4c61177ac3dc8656e3e93bd7aac64383cb8570d900fbda4b76bdd3a3035f0",
+      "size": 8148665
     },
     {
       "kind": "names",
@@ -13727,12 +13727,12 @@
   "legacy_manifest_builder_input": "current release/index; explicit add/modify/remove; optional initial bootstrap receipt",
   "locale": "ko",
   "profile": "NextgenCandidate",
-  "revision": "ng03-ea1afa26bf0c753442417cb1",
+  "revision": "ng03-ecc9985d66e29fd77e5f1c40",
   "schema_version": 2,
   "status": "OFFLINE_PARTIAL_NOT_ACCEPTED_REPLACEMENT",
   "ui_manifest": {
     "path": "ui/manifest.json",
-    "sha256": "fe1aa1d51270e075a7477e9fe4a1fcb2efd150c5f2e519da592ccc5be692e8a1",
+    "sha256": "7f6542fa90410ca0227c525602f33da7ffb74e1c8e6e9271f9d4b2c035959d03",
     "size": 70487
   }
 }
