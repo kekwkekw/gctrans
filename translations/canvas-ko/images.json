@@ -2502,6 +2502,204 @@
       "file": "images/3709d42953e703fcf934f2b7449559162af573911db386dd205d06d93a51fc80.png",
       "sha256": "3709d42953e703fcf934f2b7449559162af573911db386dd205d06d93a51fc80",
       "bytes": 235128
+    },
+    {
+      "name": "gacha_appeal3900",
+      "kind": "texture",
+      "width": 700,
+      "height": 260,
+      "file": "images/caf0a1c82b2bc72bf1ad579ce18d0972836e8a9c2eacb0cc43284d1a607b25c8.png",
+      "sha256": "caf0a1c82b2bc72bf1ad579ce18d0972836e8a9c2eacb0cc43284d1a607b25c8",
+      "bytes": 145870
+    },
+    {
+      "name": "gacha_appeal3900",
+      "kind": "sprite",
+      "width": 700,
+      "height": 260,
+      "file": "images/caf0a1c82b2bc72bf1ad579ce18d0972836e8a9c2eacb0cc43284d1a607b25c8.png",
+      "sha256": "caf0a1c82b2bc72bf1ad579ce18d0972836e8a9c2eacb0cc43284d1a607b25c8",
+      "bytes": 145870
+    },
+    {
+      "name": "gacha_appeal3901",
+      "kind": "texture",
+      "width": 700,
+      "height": 260,
+      "file": "images/09d3ef8fa7c5d1f07bc247b668480b7b9d869f41f5f6ebe381f731f99ff99597.png",
+      "sha256": "09d3ef8fa7c5d1f07bc247b668480b7b9d869f41f5f6ebe381f731f99ff99597",
+      "bytes": 168435
+    },
+    {
+      "name": "gacha_appeal3901",
+      "kind": "sprite",
+      "width": 700,
+      "height": 260,
+      "file": "images/09d3ef8fa7c5d1f07bc247b668480b7b9d869f41f5f6ebe381f731f99ff99597.png",
+      "sha256": "09d3ef8fa7c5d1f07bc247b668480b7b9d869f41f5f6ebe381f731f99ff99597",
+      "bytes": 168435
+    },
+    {
+      "name": "gacha_appeal3999",
+      "kind": "texture",
+      "width": 700,
+      "height": 260,
+      "file": "images/d96024b128b882b901326a701982ed5a892e35d11af565954137c809eb98e1e2.png",
+      "sha256": "d96024b128b882b901326a701982ed5a892e35d11af565954137c809eb98e1e2",
+      "bytes": 99636
+    },
+    {
+      "name": "gacha_appeal3999",
+      "kind": "sprite",
+      "width": 700,
+      "height": 260,
+      "file": "images/d96024b128b882b901326a701982ed5a892e35d11af565954137c809eb98e1e2.png",
+      "sha256": "d96024b128b882b901326a701982ed5a892e35d11af565954137c809eb98e1e2",
+      "bytes": 99636
+    },
+    {
+      "name": "gacha_logo2034",
+      "kind": "texture",
+      "width": 784,
+      "height": 216,
+      "file": "images/5376496149e4e1639deadd466875c5155e33b63cfb33309581d55e7e305d8df7.png",
+      "sha256": "5376496149e4e1639deadd466875c5155e33b63cfb33309581d55e7e305d8df7",
+      "bytes": 239296
+    },
+    {
+      "name": "gacha_logo2034",
+      "kind": "sprite",
+      "width": 784,
+      "height": 216,
+      "file": "images/5376496149e4e1639deadd466875c5155e33b63cfb33309581d55e7e305d8df7.png",
+      "sha256": "5376496149e4e1639deadd466875c5155e33b63cfb33309581d55e7e305d8df7",
+      "bytes": 239296
+    },
+    {
+      "name": "gacha_logo500",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/06db024062210c982ece822003c80921e1a0533e972de689cc644bfd176b3bf1.png",
+      "sha256": "06db024062210c982ece822003c80921e1a0533e972de689cc644bfd176b3bf1",
+      "bytes": 187514
+    },
+    {
+      "name": "gacha_logo500",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/06db024062210c982ece822003c80921e1a0533e972de689cc644bfd176b3bf1.png",
+      "sha256": "06db024062210c982ece822003c80921e1a0533e972de689cc644bfd176b3bf1",
+      "bytes": 187514
+    },
+    {
+      "name": "gacha_logo6022",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/6b35cb38ecda95d669ec213a85676838951d7c1921e121667ebf39d93df60c3e.png",
+      "sha256": "6b35cb38ecda95d669ec213a85676838951d7c1921e121667ebf39d93df60c3e",
+      "bytes": 243990
+    },
+    {
+      "name": "gacha_logo6022",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/6b35cb38ecda95d669ec213a85676838951d7c1921e121667ebf39d93df60c3e.png",
+      "sha256": "6b35cb38ecda95d669ec213a85676838951d7c1921e121667ebf39d93df60c3e",
+      "bytes": 243990
+    },
+    {
+      "name": "gacha_logo6501",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/fd5bc6e7279a7f4fac005475f7bc6455d94ed798f63a8f3e47ce476808574369.png",
+      "sha256": "fd5bc6e7279a7f4fac005475f7bc6455d94ed798f63a8f3e47ce476808574369",
+      "bytes": 235727
+    },
+    {
+      "name": "gacha_logo6501",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/fd5bc6e7279a7f4fac005475f7bc6455d94ed798f63a8f3e47ce476808574369.png",
+      "sha256": "fd5bc6e7279a7f4fac005475f7bc6455d94ed798f63a8f3e47ce476808574369",
+      "bytes": 235727
+    },
+    {
+      "name": "gacha_logo6503",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/92374f09aa2d11360f3f8e5a005a8a8f60c7ae677422b8e7ac5b9a4e7299fe74.png",
+      "sha256": "92374f09aa2d11360f3f8e5a005a8a8f60c7ae677422b8e7ac5b9a4e7299fe74",
+      "bytes": 253916
+    },
+    {
+      "name": "gacha_logo6503",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/92374f09aa2d11360f3f8e5a005a8a8f60c7ae677422b8e7ac5b9a4e7299fe74.png",
+      "sha256": "92374f09aa2d11360f3f8e5a005a8a8f60c7ae677422b8e7ac5b9a4e7299fe74",
+      "bytes": 253916
+    },
+    {
+      "name": "gacha_logo6595",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/83208df77ac4f9c5675db3b4b6bda32c2f077b99b3a626e474a61ea10fdf5d69.png",
+      "sha256": "83208df77ac4f9c5675db3b4b6bda32c2f077b99b3a626e474a61ea10fdf5d69",
+      "bytes": 226029
+    },
+    {
+      "name": "gacha_logo6595",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/83208df77ac4f9c5675db3b4b6bda32c2f077b99b3a626e474a61ea10fdf5d69.png",
+      "sha256": "83208df77ac4f9c5675db3b4b6bda32c2f077b99b3a626e474a61ea10fdf5d69",
+      "bytes": 226029
+    },
+    {
+      "name": "gacha_logo8",
+      "kind": "texture",
+      "width": 604,
+      "height": 400,
+      "file": "images/87c850d6c8b3437b5ac411a9f1fe7b48437f5b3b7eddf9964f3e0d9b8004ebe3.png",
+      "sha256": "87c850d6c8b3437b5ac411a9f1fe7b48437f5b3b7eddf9964f3e0d9b8004ebe3",
+      "bytes": 173854
+    },
+    {
+      "name": "gacha_logo8",
+      "kind": "sprite",
+      "width": 604,
+      "height": 400,
+      "file": "images/87c850d6c8b3437b5ac411a9f1fe7b48437f5b3b7eddf9964f3e0d9b8004ebe3.png",
+      "sha256": "87c850d6c8b3437b5ac411a9f1fe7b48437f5b3b7eddf9964f3e0d9b8004ebe3",
+      "bytes": 173854
+    },
+    {
+      "name": "gacha_step_up_top6027",
+      "kind": "texture",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/5fc1c074dd8068ac5c715eb1165f23b3aec313981ca4a2e0ce5dfec01ca4257b.png",
+      "sha256": "5fc1c074dd8068ac5c715eb1165f23b3aec313981ca4a2e0ce5dfec01ca4257b",
+      "bytes": 448818
+    },
+    {
+      "name": "gacha_step_up_top6027",
+      "kind": "sprite",
+      "width": 1920,
+      "height": 1440,
+      "file": "images/5fc1c074dd8068ac5c715eb1165f23b3aec313981ca4a2e0ce5dfec01ca4257b.png",
+      "sha256": "5fc1c074dd8068ac5c715eb1165f23b3aec313981ca4a2e0ce5dfec01ca4257b",
+      "bytes": 448818
     }
   ],
   "prefetch": []

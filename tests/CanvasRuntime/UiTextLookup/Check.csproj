@@ -2,6 +2,7 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../source/GCCanvas/Patches/UiTextLookup.cs" Link="UiTextLookup.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/FrameBudgetPolicy.cs" Link="FrameBudgetPolicy.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigSlots.cs" Link="TextConfigSlots.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/GlossaryIndex.cs" Link="GlossaryIndex.cs" />
   </ItemGroup>

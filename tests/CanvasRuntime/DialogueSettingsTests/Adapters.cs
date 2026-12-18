@@ -96,6 +96,6 @@ namespace GCCanvas
     }
 }
 
-namespace GCCanvas.Patches { public static class GlossaryPatch { public static void Refresh(bool korean) { } } }
+namespace GCCanvas.Patches { public static class GlossaryPatch { public static void Refresh(bool korean) { } } public static class MessageRevealerPatch { public static void Refresh(bool korean) { } } }
 
 namespace GCCanvas.Services { internal static class FontService { internal static bool Ready = true; public static void Tick() {} } }

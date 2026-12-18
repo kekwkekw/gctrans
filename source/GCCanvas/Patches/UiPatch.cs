@@ -98,9 +98,11 @@ public static class UiPatch
             translated = enhancedName + original.Substring(baseName.Length);
             return true;
         }
-        if (text.transform.parent != null && text.transform.parent.name == "TextLine1"
-            && text.GetComponentInParent<Gc.EventRaid.EventRaidLiveMessageLog>(true) != null)
-            return UiTextLookup.TryTranslateRaidScoreLine(original, out translated);
+        var raidLog = text.GetComponentInParent<Gc.EventRaid.EventRaidLiveMessageLog>(true);
+        if (raidLog != null &&
+            (raidLog._leaderSection?.Line1Text == text || raidLog._supportSection?.Line1Text == text
+             || text.transform.parent?.name == "TextLine1"))
+            return UiTextLookup.TryTranslateRaidScoreLine(original, Labels.Field, out translated);
         return false;
     }
 
@@ -141,6 +143,17 @@ public static class UiPatch
 
     private static bool TryLabel(string source, out string target) =>
         UiTextLookup.TryTranslate(_translations, source, out target, unlockName: UnlockName, labels: Labels);
+
+    internal static bool TryTranslateRevealerMessage(string source, out string target)
+    {
+        target = null;
+        if (string.IsNullOrEmpty(source)) return false;
+        if (Plugin.Trans != null &&
+            (Plugin.Trans.TryField("slim_mLoginBonusCharacterActions", "ml_word", source, out target) ||
+             Plugin.Trans.TryField("mTextConfig", "ml_value", source, out target)))
+            return !string.IsNullOrEmpty(target);
+        return TryLabel(source, out target);
+    }
 
     internal static string ReadBuffer(TMP_Text text)
     {

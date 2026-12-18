@@ -486,11 +486,18 @@ internal static class UiTextLookup
     // Only the ADF score-feed caller may use this. Both fields are supplied by
     // the game; never dictionary-translate the player-owned name.
     internal static bool TryTranslateRaidScoreLine(string original, out string translated)
+        => TryTranslateRaidScoreLine(original, null, out translated);
+
+    internal static bool TryTranslateRaidScoreLine(string original, FieldLookup fieldLookup, out string translated)
     {
         translated = null;
-        if (string.IsNullOrEmpty(original) || !original.EndsWith(" で", StringComparison.Ordinal)) return false;
+        if (string.IsNullOrEmpty(original)) return false;
+        int suffixLen = original.EndsWith(" で", StringComparison.Ordinal) ? 2
+            : original.EndsWith("で", StringComparison.Ordinal) ? 1
+            : 0;
+        if (suffixLen == 0) return false;
         int separator = original.LastIndexOf(" が ", StringComparison.Ordinal);
-        if (separator <= 0 || separator + 3 >= original.Length - 2) return false;
+        if (separator <= 0 || separator + 3 >= original.Length - suffixLen) return false;
         string name = original.Substring(0, separator);
         string visibleName = Regex.Replace(name, @"<[^<>]*>", "").TrimEnd();
         string particle = "이(가)";
@@ -500,7 +507,11 @@ internal static class UiTextLookup
             if (last >= '\uac00' && last <= '\ud7a3')
                 particle = (last - '\uac00') % 28 == 0 ? "가" : "이";
         }
-        translated = name + particle + " " + original.Substring(separator + 3, original.Length - separator - 5) + "에서";
+        string district = original.Substring(separator + 3, original.Length - separator - 3 - suffixLen).Trim();
+        if (district.Length == 0) return false;
+        if (fieldLookup != null && fieldLookup("mRaidEventBosses", "name", district, out var koDistrict) && !string.IsNullOrEmpty(koDistrict))
+            district = koDistrict;
+        translated = name + particle + " " + district + "에서";
         return true;
     }
 
@@ -519,6 +530,18 @@ internal static class UiTextLookup
     private static readonly Regex ShortJpMonthDeadline = new(@"\A(?<prefix>開催期間[：:])?(?<m>[0-9]{1,2})月(?<d>[0-9]{1,2})日[ 　]?(?<t>[0-9]{1,2}:[0-9]{2})[ 　]?まで\z");
     private static readonly Regex StyledFloorOrCount = new(@"\A(?<lead> ?)(?<n>" + GroupedNum + @")<size=20>(?<unit>フロア|回)</size>\z");
     private static readonly Regex MultiUnitLimit = new(@"\A(?<a>" + GroupedNum + @")体まで有効[(（]重複(?<b>" + GroupedNum + @")体まで[)）]\z");
+    // Pre-release audit & global placeholder families (anchored full-string only).
+    private static readonly Regex UltimateLvNote = new(@"\A※絶技レベル(?<lv>[0-9]{1,3})の値\z");
+    private static readonly Regex PercentPerTurn = new(@"\A(?<sign>[+\-−]?)(?<val>[0-9]{1,4}(?:\.[0-9]+)?)[%％]/ターン\z");
+    private static readonly Regex StyledPointCount = new(@"\A(?<n>" + Amount + @")<size=(?<sz>[0-9]{1,3})>点</size>\z");
+    private static readonly Regex NextRewardPoints = new(@"\A次の報酬まで[：:]\s*(?<n>" + Amount + @")点\z");
+    private static readonly Regex RankingThresholdPoints = new(@"\A(?<n>" + Amount + @")点以上にてランキング対象\z");
+    private static readonly Regex RemainingToAffinityUp = new(@"\Aあと(?<n>" + Amount + @")で信愛LvUP\z");
+    private static readonly Regex ReductionValue = new(@"\A軽減値[：:]\s*(?<n>" + Amount + @")\z");
+    private static readonly Regex ExpireAtTime = new(@"\A(?<hm>(?:[01]?[0-9]|2[0-3]):[0-5][0-9])で(?<n>" + Amount + @")失効\z");
+    private static readonly Regex StyledSkillLevel = new(@"\A<size=(?<sz>[0-9]{1,3})>特技Lv\s*</size>(?<n>[0-9]{1,5})\z");
+    private static readonly Regex LevelNumber = new(@"\Aレベル(?<n>[0-9]{1,5})\z");
+    private static readonly Regex SkillNodeResetConfirm = new(@"\A<color=(?<c1>#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)>藝晶石</color>\s*を\s*<color=(?<c2>#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)>(?<n>" + Amount + @")個</color>\s*消費してスキルノードの解放状況をリセットしますか[？?]\z");
 
     // CommandView.ConvertToUnusableText joins a reviewed heading, Int32 values
     // and Environment.NewLine. Match only its three complete numeric shapes;
@@ -795,6 +818,72 @@ internal static class UiTextLookup
             MultiUnitLimit.Match(original) is { Success: true } mul)
         {
             translated = $"{mul.Groups["a"].Value}체까지 적용(중복 {mul.Groups["b"].Value}체까지)";
+            return true;
+        }
+        if (original.StartsWith("※絶技レベル", StringComparison.Ordinal) &&
+            UltimateLvNote.Match(original) is { Success: true } uln)
+        {
+            translated = $"※절기 레벨 {uln.Groups["lv"].Value} 기준";
+            return true;
+        }
+        if (original.EndsWith("/ターン", StringComparison.Ordinal) &&
+            PercentPerTurn.Match(original) is { Success: true } ppt)
+        {
+            translated = $"{ppt.Groups["sign"].Value}{ppt.Groups["val"].Value}%/턴";
+            return true;
+        }
+        if (original.EndsWith("点</size>", StringComparison.Ordinal) &&
+            StyledPointCount.Match(original) is { Success: true } spc)
+        {
+            translated = $"{spc.Groups["n"].Value}<size={spc.Groups["sz"].Value}>점</size>";
+            return true;
+        }
+        if (original.StartsWith("次の報酬まで", StringComparison.Ordinal) &&
+            NextRewardPoints.Match(original) is { Success: true } nrp)
+        {
+            translated = $"다음 보상까지: {nrp.Groups["n"].Value}점";
+            return true;
+        }
+        if (original.EndsWith("点以上にてランキング対象", StringComparison.Ordinal) &&
+            RankingThresholdPoints.Match(original) is { Success: true } rtp)
+        {
+            translated = $"{rtp.Groups["n"].Value}점 이상이면 랭킹 대상";
+            return true;
+        }
+        if (original.EndsWith("で信愛LvUP", StringComparison.Ordinal) &&
+            RemainingToAffinityUp.Match(original) is { Success: true } rau)
+        {
+            translated = $"신애 LvUP까지 {rau.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("軽減値", StringComparison.Ordinal) &&
+            ReductionValue.Match(original) is { Success: true } rv)
+        {
+            translated = $"경감 수치: {rv.Groups["n"].Value}";
+            return true;
+        }
+        if (original.EndsWith("失効", StringComparison.Ordinal) &&
+            ExpireAtTime.Match(original) is { Success: true } eat)
+        {
+            translated = $"{eat.Groups["hm"].Value}에 {eat.Groups["n"].Value} 소멸";
+            return true;
+        }
+        if (original.Contains("特技Lv", StringComparison.Ordinal) &&
+            StyledSkillLevel.Match(original) is { Success: true } ssl)
+        {
+            translated = $"<size={ssl.Groups["sz"].Value}>특기 Lv </size>{ssl.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("レベル", StringComparison.Ordinal) &&
+            LevelNumber.Match(original) is { Success: true } lvn)
+        {
+            translated = $"레벨{lvn.Groups["n"].Value}";
+            return true;
+        }
+        if (original.Contains("スキルノードの解放状況をリセット", StringComparison.Ordinal) &&
+            SkillNodeResetConfirm.Match(original) is { Success: true } snr)
+        {
+            translated = $"<color={snr.Groups["c1"].Value}>예정석</color> <color={snr.Groups["c2"].Value}>{snr.Groups["n"].Value}개</color>를 소비하여 스킬 노드 해금 상태를 초기화하시겠습니까?";
             return true;
         }
         if (depth == 0 && original.Contains("創作", StringComparison.Ordinal))

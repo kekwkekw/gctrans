@@ -71,7 +71,8 @@ internal static class MasterBindings
             Slot<StageSelectBattleView>(v => v._title),
             Slot<QuestTitleView>(v => v._title),
             Slot<DayOfWeekQuestSkipStageScrollCell>(v => v._title),
-            Slot<ChallengeQuestScrollCell>(v => v._title))),
+            Slot<ChallengeQuestScrollCell>(v => v._title),
+            Slot<Gc.Battle.UI.BattleMenuInfoView>(v => v._questName))),
         new("mSubunits", "ml_name", Any(
             Slot<SubUnitDetailStatusView>(v => v._nameText),
             Slot<SubUnitEnhanceInheritanceScrollCell>(v => v._nameText),
