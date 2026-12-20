@@ -5,8 +5,10 @@ from build_manifests import sha
 from gcmod_release import CORE, OFFICIAL_CDN, PLUGIN
 
 FONT_DEFAULT = 'GCMod/fonts/RHR_Medium_GFSAFE_ADH.bundle'
-ENTRYPOINTS = ('tools/update/cli.py', 'scripts/crawl_only.py', 'scripts/__init__.py',
-               'scripts/crypto.py', 'tools/gcmod_release.py',
+ENTRYPOINTS = ('tools/update/cli.py', 'tools/update/translation_update.py',
+               'tools/update/source_input.py', 'tools/novel_workflow.py',
+               'tools/update/atomic_io.py', 'tools/update/process_lock.py',
+               'tools/gcmod_release.py',
                'source/GCMod.Candidate/GCMod.Candidate.csproj')
 
 def custody(role, path=None):

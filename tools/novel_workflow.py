@@ -238,7 +238,7 @@ def _collect(input_spec):
         return output
     require(input_spec["kind"] == "source_snapshot", "Unsupported source input")
     from update.diff_review import source_snapshot_input
-    from update.source_scan import source_item_eligible, verified_blob
+    from update.source_input import source_item_eligible, verified_blob
     snapshot = source_snapshot_input(read_json(Path(input_spec["path"])))
     require(snapshot.get("metadata", {}).get("status") != "UNKNOWN", "Current source observation is unavailable")
     output = []
@@ -260,10 +260,15 @@ def _collect(input_spec):
     return output
 
 
+def _require_detached(state_root):
+    require(state_root is None, "LEGACY_NOVEL_STATE_ROOT: resume this batch with its original engine")
+
+
 def prepare_batch(repo, batch, *, source_manifest=None, source_snapshot=None, source_current_jp_keys=False, raw_root=None,
                   source_ids=(), register=(), state_root=None, reason="source_update", knowledge_max_chars=40000):
     """Create a local draft workspace; no translation or semantic verdict occurs."""
     from translation_knowledge import translation_context
+    _require_detached(state_root)
     repo, batch = Path(repo).resolve(), Path(batch).resolve()
     choices = sum((source_manifest is not None, source_snapshot is not None, source_current_jp_keys is True))
     require(choices == 1, "Choose one source input")
@@ -275,7 +280,7 @@ def prepare_batch(repo, batch, *, source_manifest=None, source_snapshot=None, so
     if source_current_jp_keys:
         require(source_ids, "Current Novel JP-key input requires --source-id")
         require(len(source_ids) == len(set(source_ids)), "Select unique source ids")
-        require(raw_root is None and state_root is None, "Current Novel JP-key input does not use raw-root or state-root")
+        require(raw_root is None, "Current Novel JP-key input does not use raw-root")
         require(reason == "legacy_retranslation", "Current Novel JP-key input requires legacy_retranslation reason")
         master = read_json(repo / "translations/ko/master.json")
         master_titles = master.get("mNovels", {}).get("ml_title[]")
@@ -293,12 +298,11 @@ def prepare_batch(repo, batch, *, source_manifest=None, source_snapshot=None, so
         if not source_ids:
             source_ids = [row["source_id"] for row in read_json(path)["sources"]]
         spec = {"kind": "saved_textassets", "path": str(path), "source_ids": list(source_ids)}
-        require(state_root is None, "State completion is available only for scanner sources")
     else:
-        require(raw_root is not None, "Scanner sources require raw-root")
+        require(raw_root is not None, "Source snapshots require raw-root")
         spec = {"kind": "source_snapshot", "path": str(Path(source_snapshot).resolve()),
-                "raw_root": str(Path(raw_root).resolve()), "source_ids": list(source_ids),
-                "state_root": str(Path(state_root).resolve()) if state_root else None}
+                "raw_root": str(Path(raw_root).absolute()), "source_ids": list(source_ids),
+                "state_root": None}
     if not source_current_jp_keys:
         captured = _collect(spec)
     require(set(register) <= set(spec["source_ids"]), "Register only explicitly selected Novel ids")
@@ -395,11 +399,19 @@ def prepare_batch(repo, batch, *, source_manifest=None, source_snapshot=None, so
                                      "missing_value_ids": projection.get("missing_value_ids", [])}}
 
 
+def _read_batch_document(batch):
+    document = read_json(batch / "batch.json")
+    require(isinstance(document, dict) and document.get("schema") == SCHEMA
+            and document.get("policy_sha256") == POLICY_SHA256, "Invalid batch or policy binding")
+    require(isinstance(document.get("source_input"), dict), "Invalid batch source input")
+    _require_detached(document["source_input"].get("state_root"))
+    return document
+
+
 def _load_batch(repo, batch):
+    document = _read_batch_document(batch)
     policy = _policy(repo)
     require((batch / "HOLD_POLICY.md").read_bytes() == policy, "Batch HOLD_POLICY.md differs from frozen file")
-    document = read_json(batch / "batch.json")
-    require(document.get("schema") == SCHEMA and document.get("policy_sha256") == POLICY_SHA256, "Invalid batch or policy binding")
     require(document.get("text_rules") in (None, TEXT_RULES), "Unknown Novel text rules")
     require(file_hash(batch / "context.json") == document["context_sha256"], "Batch Knowledge context changed")
     captured = _collect(document["source_input"])
@@ -647,6 +659,9 @@ def apply_review(repo, batch, review):
     from translation_knowledge import change_history, dump_knowledge, load_current
     from authoring_package_validation import verify
     repo, batch, review = Path(repo).resolve(), Path(batch).resolve(), Path(review).resolve()
+    # Reject a state-bound batch even before creating the lock. _reviewed
+    # repeats the check under the lock and immediately before publishing.
+    _read_batch_document(batch)
     with ProcessFileLock(repo / "work/novels/.apply.lock", "Novel apply is already running"):
         document, reviewed, rows, payloads, records, names = _reviewed(repo, batch, review)
         package = repo / "translations/ko"
@@ -737,19 +752,6 @@ def apply_review(repo, batch, review):
                   "rows": len(rows), "hold_rows": sum(row["hold"] for row in rows), "policy_sha256": POLICY_SHA256,
                   "changed_files": [{"path": path.relative_to(repo).as_posix(), "sha256": digest(raw), "bytes": len(raw)} for path, raw in sorted(updates.items())],
                   "package_check": verification["status"], "git_commit": "NOT_RUN", "game": "NOT_RUN"}
-        spec = document["source_input"]
-        if spec.get("state_root"):
-            from update.diff_review import source_snapshot_input
-            from update.source_work import complete_novel_batch
-            try:
-                snapshot = source_snapshot_input(read_json(Path(spec["path"])))
-                reviewed_sources = [{"source_id": item["source_id"], "asset_key": item["asset_key"],
-                                     "textasset_sha256": item["sha256"], "extractor": item["extractor"]} for item in document["sources"]]
-                result["intake_completion"] = complete_novel_batch(Path(spec["state_root"]), snapshot, reviewed_sources,
-                    review_id=reviewed["review_id"], payloads={f"novels/{identity}.json": digest(encode_novel_payload(value)) for identity, value in payloads.items()})
-            except (ValueError, OSError, KeyError) as error:
-                result["status"] = "APPLIED_LOCAL_COMPLETION_PENDING"
-                result["intake_completion"] = {"error": str(error), "retry": "Repeat the same apply; current reviewed payloads are checked again"}
         try:
             write_json(batch / "result.json", result)
         except OSError as error:
@@ -774,7 +776,6 @@ def main(arguments=None):
     source.add_argument("--source-snapshot", type=Path)
     source.add_argument("--source-current-jp-keys", action="store_true")
     prepare.add_argument("--raw-root", type=Path)
-    prepare.add_argument("--state-root", type=Path)
     prepare.add_argument("--source-id", action="append", default=[])
     prepare.add_argument("--register", action="append", default=[])
     prepare.add_argument("--reason", choices=("source_update", "legacy_retranslation", "translation_correction"), default="source_update")
@@ -785,14 +786,14 @@ def main(arguments=None):
             result = prepare_batch(args.repo, args.batch, source_manifest=args.source_manifest,
                                    source_snapshot=args.source_snapshot, source_current_jp_keys=args.source_current_jp_keys,
                                    raw_root=args.raw_root, source_ids=args.source_id,
-                                   register=args.register, state_root=args.state_root, reason=args.reason, knowledge_max_chars=args.knowledge_max_chars)
+                                   register=args.register, reason=args.reason, knowledge_max_chars=args.knowledge_max_chars)
         elif args.command == "review":
             result = prepare_review(args.repo, args.batch)
         else:
             review_path = args.review or args.batch / "review.json"
             result = (check_review if args.command == "check" else apply_review)(args.repo, args.batch, review_path)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 2 if result["status"] == "APPLIED_LOCAL_COMPLETION_PENDING" else 0
+        return 0
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({"status": "ERROR", "reason": str(error)}, ensure_ascii=False))
         return 2

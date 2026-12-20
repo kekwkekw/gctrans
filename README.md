@@ -30,7 +30,7 @@ Girls’ Creation Windows x64용 한국어 모드입니다. GCMod 7.3.2에서 �
 ## 작업 흐름
 
 ```text
-게임 원문 수집 → current Names·Knowledge로 문맥 준비
+로컬 원문 인계 → current Names·Knowledge로 문맥 준비
              → Codex 초벌·지식 후보 → ChatGPT PRO 의미검수
              → 승인 위치만 적용 → UI export·package 검사 → GitHub 배포
 ```
@@ -45,7 +45,7 @@ Knowledge는 명시된 scope 안에서 사용하고, 과거 원장과 변경 이
 | 전체 운영·역할·신규 Novel 번역 | [OPERATOR_KO.md](docs/OPERATOR_KO.md) |
 | corpus 교정·Knowledge 변경·줄배치 규칙 | [CORPUS_WORKFLOW_KO.md](docs/CORPUS_WORKFLOW_KO.md) |
 | Master/UI 수집·검수·적용 | [TRANSLATION_PIPELINE_KO.md](docs/TRANSLATION_PIPELINE_KO.md) |
-| 전 자산 crawler와 남은 범위 | [CRAWLER_ALL_ASSETS_KO.md](docs/CRAWLER_ALL_ASSETS_KO.md) |
+| 원문 인계와 남은 범위 | [CRAWLER_ALL_ASSETS_KO.md](docs/CRAWLER_ALL_ASSETS_KO.md) |
 | 독립판 빌드·이관 | [GCCanvas](https://github.com/kekwkekw/gctrans/blob/main/docs/GCCANVAS_RC_KO.md) |
 | 전체 문서·현재와 과거 자료 구분 | [문서 안내](docs/INDEX.md) |
 
@@ -71,8 +71,8 @@ Knowledge는 명시된 scope 안에서 사용하고, 과거 원장과 변경 이
 exact도 포함합니다. 파일·키 수는 전편 신규 번역량이나 전수 의미검수·실기 완료 수가 아닙니다.
 
 통합 corpus 정비와 볼칸 표기 정책은 완료했고 이후 변경은 증분 검수합니다.
-**Crawler 보완 캠페인은 완료**했습니다. 전 자산 선택·취득·추출, raw·실패 근거 보존,
-텍스트 재조사와 coverage 측정을 갖췄습니다. 미해석 객체·서식·크레딧·전투 실기는
+수집과 원본 보관은 별도 로컬 도구가 맡습니다. 이 저장소는 인계받은 파일과 검수 근거를 확인하고 번역·패키지를 관리합니다.
+이전 전 자산 조사에서 남은 미해석 객체·서식·크레딧·전투 실기는
 [종료 기록과 재개 조건](docs/CRAWLER_CLOSEOUT_20261103_KO.md)에 남겼습니다.
 원문 전체가 영문 표기인 Master·UI는 대소문자·공백·변수까지 원문 그대로 유지합니다.
 [96개 정리와 재유입 방지 정책](docs/UI_ENGLISH_AUDIT_20261119.md)을 적용했으며, 전체 완역이나 모든 에셋의 해석 성공을 뜻하지 않습니다.

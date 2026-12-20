@@ -36,14 +36,29 @@ RETIRED = (
     "tests/ng06_reference_review_boundaries.py",
     "tests/ng06_reference_assert_fixed_results.py",
     "tests/ng03_apply_tests.py",
+    ".github/workflows/crawl_only.yml",
+    "scripts/__init__.py", "scripts/crawl_only.py", "scripts/crypto.py",
+    "tools/audit_text_sources.py", "tools/collect_ui_literals.py",
+    "tools/update/asset_source.py", "tools/update/novel_intake.py",
+    "tools/update/snapshot_summary.py", "tools/update/source_catalog.py",
+    "tools/update/source_http.py", "tools/update/source_scan.py",
+    "tools/update/source_work.py", "tools/update/text_census.py",
+    "tools/update/ui_source.py", "tools/update/unity_schema_text.py",
+    "tests/ng11_scanner_tests.py", "tests/test_all_asset_source.py",
+    "tests/test_audit_text_sources.py", "tests/test_collect_ui_literals.py",
+    "tests/test_crawler_audit.py", "tests/test_ng03_source.py",
+    "tests/test_text_census.py", "tests/test_ui_source.py",
+    "tests/test_unity_schema_text.py", "tests/fixtures/playable_director_unity6000_typetree.json",
 )
 class RetirementTests(unittest.TestCase):
     def test_retired_entries_absent(self):
         self.assertEqual([], [p for p in RETIRED if (ROOT/p).exists()])
     def test_current_source_and_cdn_entries_remain(self):
-        for name in ("scripts/crawl_only.py", "scripts/crypto.py", "tools/update/cli.py",
-                     "tools/update/source_scan.py", "tools/update/novel_intake.py", "tools/update/source_work.py",
-                     "tools/build_manifests.py",
+        for name in ("tools/update/cli.py", "tools/update/source_input.py",
+                     "tools/update/atomic_io.py", "tools/update/process_lock.py",
+                     "tools/novel_workflow.py", "tools/update/translation_update.py",
+                     "tools/build_manifests.py", "tools/gcmod_release.py",
+                     "contracts/master-source-fields-v1.json", "contracts/ui-source-scope-v1.json",
                      "staging/master-holds.json", "staging/text-resurvey-format-followup.json",
                      "staging/crawler-closeout-20261103/summary.json",
                      "staging/pc-literal-review-20261102/classification-ledger.json",
@@ -52,23 +67,34 @@ class RetirementTests(unittest.TestCase):
                      "staging/text-coverage-20261031/pro-reviewed-20261031/Novel_6/review.return.json",
                      "translations/ko/manifest.json", "translations/ko/names.json",
                      "translations/ko/master.json", "candidate/GCMod.dll",
-                     ".github/workflows/crawl_only.yml"):
+                     ".github/workflows/translation_update.yml"):
             self.assertTrue((ROOT/name).is_file(), name)
     def test_current_python_has_no_retired_import(self):
-        forbidden={"scripts.parse","scripts.utils","scripts.gpt","scripts.update","scripts.merge","scripts.run","scripts.translate_script","update.novel_bridge","update.novel_bridge_worker","update.intake_work"}
-        for root in (ROOT/"scripts",ROOT/"tools"):
+        forbidden = {p[:-3].replace("/", ".") for p in RETIRED
+                     if p.startswith(("scripts/", "tools/")) and p.endswith(".py")}
+        # Support the package, tools-on-sys.path, and relative import spellings.
+        forbidden |= {name.removeprefix("tools.") for name in forbidden}
+        forbidden |= {name.split(".")[-1] for name in forbidden if name.startswith("update.")}
+        for root in (ROOT/"scripts",ROOT/"tools",ROOT/"tests"):
             for path in root.rglob("*.py"):
                 nodes=ast.walk(ast.parse(path.read_text(encoding="utf-8-sig")))
                 for node in nodes:
                     if isinstance(node,ast.Import):
-                        for alias in node.names:self.assertNotIn(alias.name,forbidden,str(path))
-                    if isinstance(node,ast.ImportFrom):self.assertNotIn(node.module,forbidden,str(path))
+                        names = {alias.name for alias in node.names}
+                    elif isinstance(node,ast.ImportFrom):
+                        module = node.module or ""
+                        names = {module} | {f"{module}.{alias.name}".lstrip(".") for alias in node.names}
+                    else:
+                        continue
+                    self.assertFalse(names & forbidden, (str(path), node.lineno, names & forbidden))
     def test_operating_exporter_does_not_require_deleted_helpers(self):
         src=(ROOT/"tools/export_git_rc.py").read_text(encoding="utf-8-sig")
-        tree=ast.parse(src);value=None
-        for node in tree.body:
-            if isinstance(node,ast.Assign) and any(isinstance(x,ast.Name) and x.id=="SCRIPTS" for x in node.targets):value=ast.literal_eval(node.value)
-        self.assertIsNotNone(value)
-        self.assertFalse(set(RETIRED)&value)
-        self.assertTrue(all((ROOT/p).is_file() for p in value))
+        constants = {node.targets[0].id: node.value for node in ast.parse(src).body
+                     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+        self.assertNotIn("SCRIPTS", constants)
+        self.assertNotIn("scripts/", ast.literal_eval(constants["PREFIXES"]))
+        roots = ast.literal_eval(constants["ROOT_FILES"])
+        self.assertFalse(set(RETIRED) & roots)
+        self.assertTrue(all((ROOT/p).is_file() for p in roots))
+        self.assertTrue(all(not p.startswith("scripts/") for p in roots))
 if __name__=="__main__":unittest.main()

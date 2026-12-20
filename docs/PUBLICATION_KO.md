@@ -12,6 +12,6 @@ raw/cache/state/audit/native report, 개인 launcher 기록, cfg backup, font, �
 
 설치는 게임 종료 상태에서 backup/journal과 함께 수행하며 다음 게임 시작부터 반영한다. UI live switching, coordinator, pending_restart/LKG runtime은 사용하지 않는다. 이전 공급 도구는 [과거 기록](HISTORY_INDEX_KO.md)에 있다. Novel 등록은 기존 명시 검수 범위에만 적용한다. 공개 source에는 익명화된 검증 요약을 넣을 수 있지만 개인 Native 로그·스크린샷·경로·raw는 제외한다.
 
-`.github/workflows/crawl_only.yml`은 manual/read-only metadata snapshot이다. fresh baseline은 이전 대비 변경 없음과 다르며, 7일 CI artifact를 지속 baseline 정본으로 간주하지 않는다. 평소 증분은 같은 로컬 state/raw root를 유지한다. scan의 metadata 관측은 raw 취득·PC 동등성·의미 검수 승인을 대신하지 않는다.
+원문 수집과 상태 관리는 로컬에서 진행한다. GitHub의 번역·패키지 검사와 GCCanvas 검사는 인계 도구나 운영 원장에 접근하지 않는다. 기존 원문 조사 근거는 [보존 범위](CRAWLER_ALL_ASSETS_KO.md)를 따른다.
 
 공급 bytes를 바꾸는 번역 변경과 저장소 정리를 구분해 diff 및 검증 결과에 명시한다. 저장소 정리에서는 `translation/`, `translations/ko/`, 후보 DLL과 `contracts/`의 파일 목록과 해시를 보존한다. `staging/`에는 미해결 검수와 조건부 후속의 공개 근거를 둔다. 완료된 검수·적용 자료의 원본은 [고정 Git 이력](HISTORY_INDEX_KO.md)에서 찾을 수 있다. 실제 검사 fixture를 옮길 때는 bytes와 호출 경로를 함께 확인한다. native·game 시험의 수행 여부와 기존 Known Residual은 별도로 보고한다.

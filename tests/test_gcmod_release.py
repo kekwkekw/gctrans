@@ -11,6 +11,71 @@ import sys
 from translation_update_fixture import fixture
 import gcmod_release as release
 import assemble_release as full_release
+from update import atomic_io
+
+
+class AtomicJournalTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name)/'install.json'
+        self.old = b'{"status":"prepared"}\n'
+        self.path.write_bytes(self.old)
+        self.record = {'status':'installed', 'game':'게임'}
+
+    def assert_intact(self):
+        self.assertEqual(self.old, self.path.read_bytes())
+        self.assertEqual([self.path], list(self.path.parent.iterdir()))
+
+    def test_incomplete_write_and_fsync_failure_keep_previous_file(self):
+        real_open = os.fdopen
+        def short_write(fd, mode):
+            stream = real_open(fd, mode)
+            write = stream.write
+            stream.write = lambda data: write(data[:3])
+            return stream
+        with patch.object(atomic_io.os, 'fdopen', short_write):
+            with self.assertRaisesRegex(OSError, 'Incomplete journal'):
+                atomic_io.atomic_json(self.path, self.record)
+        self.assert_intact()
+        with patch.object(atomic_io.os, 'fsync', side_effect=OSError('sync failed')):
+            with self.assertRaisesRegex(OSError, 'sync failed'):
+                atomic_io.atomic_json(self.path, self.record)
+        self.assert_intact()
+
+    def test_sharing_conflict_retries_with_complete_old_and_new_bytes(self):
+        replace = os.replace
+        expected = b'{\n  "game": "' + '게임'.encode() + b'",\n  "status": "installed"\n}\n'
+        attempts = []
+        def transient(src, dst):
+            self.assertEqual(self.old, self.path.read_bytes())
+            self.assertEqual(expected, Path(src).read_bytes())
+            attempts.append(src)
+            if len(attempts) <= 3:
+                error = OSError('busy')
+                error.winerror = (5,32,33)[len(attempts)-1]
+                raise error
+            replace(src, dst)
+        with patch.object(atomic_io, '_WINDOWS', True), patch.object(atomic_io.os, 'replace', transient), \
+                patch.object(atomic_io.time, 'sleep') as wait:
+            atomic_io.atomic_json(self.path, self.record)
+        self.assertEqual(3, wait.call_count)
+        self.assertEqual(1, len(set(attempts)))
+        self.assertEqual(expected, self.path.read_bytes())
+        self.assertEqual([self.path], list(self.path.parent.iterdir()))
+
+    def test_permanent_replace_failures_preserve_previous_journal(self):
+        for windows, code, calls in [(True,32,6),(True,123,1),(False,32,1)]:
+            error = OSError('replace failed')
+            error.winerror = code
+            with self.subTest(windows=windows, code=code), patch.object(atomic_io, '_WINDOWS', windows), \
+                    patch.object(atomic_io.os, 'replace', side_effect=error) as replace, \
+                    patch.object(atomic_io.time, 'sleep') as wait:
+                with self.assertRaisesRegex(OSError, 'replace failed'):
+                    atomic_io.atomic_json(self.path, self.record)
+                self.assertEqual(calls, replace.call_count)
+                self.assertEqual(calls - 1, wait.call_count)
+                self.assert_intact()
 
 
 class DistributionNoticeTests(unittest.TestCase):
@@ -66,6 +131,44 @@ class ReleaseTests(unittest.TestCase):
             t=self.game/p;t.parent.mkdir(parents=True,exist_ok=True);t.write_bytes(b'local dependency')
         self.backup=self.root/'backup'
     def tearDown(self):self.temp.cleanup()
+
+    def test_install_and_rollback_respect_same_os_lock(self):
+        lock = self.game/'BepInEx/.gcmod-install.lock'
+        with patch.object(release, 'game_closed') as closed, release.ProcessFileLock(lock):
+            with self.assertRaisesRegex(ValueError,'INSTALL_WRITER_BUSY'):
+                release.install(self.archive,self.game,self.backup)
+            with self.assertRaisesRegex(ValueError,'INSTALL_WRITER_BUSY'):
+                release.rollback(self.game,self.backup)
+            closed.assert_not_called()
+        self.assertFalse(self.backup.exists())
+
+    def test_failed_final_install_journal_restores_preimages(self):
+        old = self.game/release.PLUGIN/'GCMod.dll'
+        old.write_bytes(b'fixture')
+        original = release.atomic_json
+        def fail_installed(path, journal):
+            if journal['status']=='installed':
+                raise OSError('journal replace failed')
+            original(path, journal)
+        with patch.object(release,'game_closed'),patch.object(release,'atomic_json',fail_installed):
+            with self.assertRaisesRegex(OSError, 'journal replace failed'):
+                release.install(self.archive,self.game,self.backup)
+        self.assertEqual(old.read_bytes(),b'fixture')
+        self.assertFalse((self.game/release.CFG).exists())
+        self.assertEqual('rolled_back',json.loads((self.backup/'install.json').read_bytes())['status'])
+
+    def test_failed_final_rollback_journal_can_retry_from_installed_state(self):
+        with patch.object(release,'game_closed'):
+            release.install(self.archive,self.game,self.backup)
+            journal = (self.backup/'install.json').read_bytes()
+            files = {self.game/r['path'] for r in json.loads(journal)['files']}
+            installed = {path:path.read_bytes() for path in files}
+            with patch.object(atomic_io.os,'fsync',side_effect=OSError('journal sync failed')):
+                with self.assertRaisesRegex(OSError,'journal sync failed'):
+                    release.rollback(self.game,self.backup)
+            self.assertEqual(journal,(self.backup/'install.json').read_bytes())
+            self.assertEqual(installed,{path:path.read_bytes() for path in files})
+            self.assertEqual('ROLLED_BACK',release.rollback(self.game,self.backup)['status'])
 
     def test_package_verification_rejects_reintroduced_english_master_translation(self):
         target=self.root/'translations/ko/master.json'

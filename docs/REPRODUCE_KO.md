@@ -23,8 +23,8 @@ python tools/gcmod_release.py verify
 ```
 
 `gcmod_release.py verify`가 현행 source package의 inventory·해시·이미지·UI export를 확인한다.
-더 넓은 Master/UI/crawler 및 CPU runtime 회귀가 필요할 때는 CI와 같은 명령을 사용한다.
-.NET 9 SDK와 `httpx==0.27.2`, `UnityPy==1.10.18`이 필요하다.
+Master/UI/Novel 검수, 저작 패키지, 저장소 구조와 CPU 런타임 회귀에는 CI와 같은 명령을 사용한다.
+Python 3.12 이상과 .NET 9 SDK가 필요하다. 각 Python 검사 묶음의 실행·생략 수는 결과의 `test_counts`에 기록한다.
 
 ```powershell
 python tools/verify_translation_update.py --output work/translation-update/check.json

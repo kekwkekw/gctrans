@@ -1,4 +1,4 @@
-"""Offline Master/UI review batches. Crawler observations are candidates, never approval."""
+"""Offline Master/UI review batches. Observations are candidates, never approval."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,7 @@ from collections import Counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from update.master_coverage import read, save, sha, TOKENS, NUMBERS
-from update.source_scan import source_item_eligible
+from update.source_input import source_item_eligible
 from update.process_lock import ProcessFileLock
 from reconcile_master import flatten_master
 from export_ui import export
@@ -230,7 +230,8 @@ def _apply_review(package, batch, decisions):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
     q=sub.add_parser('plan');q.add_argument('--baseline',type=Path,required=True);q.add_argument('--baseline-ref',required=True)
-    q.add_argument('--scan',type=Path,action='append',default=[]);q.add_argument('--observations',type=Path,action='append',default=[])
+    q.add_argument('--scan',type=Path,action='append',default=[],help='Read a saved source snapshot or observation envelope (repeatable)')
+    q.add_argument('--observations',type=Path,action='append',default=[])
     q.add_argument('--probe-runtime',action='store_true',help='Use actual C# lookup to exclude already supported dynamic labels')
     q=sub.add_parser('apply');q.add_argument('--batch',type=Path,required=True);q.add_argument('--review',type=Path,required=True)
     q=sub.add_parser('review-template');q.add_argument('--batch',type=Path,required=True)
