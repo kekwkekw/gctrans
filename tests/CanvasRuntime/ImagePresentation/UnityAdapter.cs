@@ -12,20 +12,27 @@ namespace UnityEngine
     [System.Flags] public enum HideFlags { None = 0, DontUnloadUnusedAsset = 32 }
     public class Object
     {
-        private static int next;private readonly int id=System.Threading.Interlocked.Increment(ref next);
+        private static int next;private readonly int id;
+        public static bool UseNegativeIds = false;
+        private static int NextId()
+        {
+            int n = System.Threading.Interlocked.Increment(ref next);
+            return UseNegativeIds ? -n : n;
+        }
         public bool Destroyed;public string name="";public HideFlags hideFlags;
         public int GetInstanceID()=>id;
         public T TryCast<T>() where T:class=>this as T;
         public static void Destroy(Object value){if(value is not null)value.Destroyed=true;}
         public static void DontDestroyOnLoad(Object value){}
         private static readonly List<Object> Objects = new();
-        public Object() { Objects.Add(this); }
+        public Object() { id=NextId(); Objects.Add(this); }
+        protected Object(int existingId, bool track = false) { id=existingId; if (track) Objects.Add(this); }
         public static T[] FindObjectsOfType<T>() where T:Object => Objects.OfType<T>().Where(x=>!x.Destroyed).ToArray();
         public static T[] FindObjectsOfType<T>(bool includeInactive) where T:Object => Objects.OfType<T>().Where(x=>!x.Destroyed&&(includeInactive||x is not UnityEngine.UI.Graphic g||g.isActiveAndEnabled)).ToArray();
         public static bool operator ==(Object a,Object b)
         {
             bool an=a is null||a.Destroyed,bn=b is null||b.Destroyed;
-            return an&&bn||!an&&!bn&&ReferenceEquals(a,b);
+            return an&&bn||!an&&!bn&&a.id==b.id;
         }
         public static bool operator !=(Object a,Object b)=>!(a==b);
         public override bool Equals(object other)=>this==other as Object;
@@ -42,13 +49,26 @@ namespace UnityEngine
     public struct Vector2(float x,float y){public float x=x,y=y;}
     public struct Vector4(float x,float y,float z,float w){public float x=x,y=y,z=z,w=w;}
     public enum TextureFormat{RGBA32}public enum FilterMode{Bilinear}public enum TextureWrapMode{Clamp}public enum SpriteMeshType{FullRect}
-    public class Texture:Object{public int width,height;}
+    public class Texture:Object
+    {
+        public int width,height;
+        public Texture(){}
+        protected Texture(int existingId):base(existingId){}
+    }
     public sealed class RenderTexture:Texture{public RenderTexture(int w,int h){width=w;height=h;}}
     public sealed class Texture2D:Texture
-    {public FilterMode filterMode;public TextureWrapMode wrapMode;public Texture2D(int w,int h,TextureFormat f,bool m){width=w;height=h;}}
+    {
+        public FilterMode filterMode;public TextureWrapMode wrapMode;
+        public Texture2D(int w,int h,TextureFormat f,bool m){width=w;height=h;}
+        private Texture2D(Texture2D src):base(src.GetInstanceID()){name=src.name;width=src.width;height=src.height;filterMode=src.filterMode;wrapMode=src.wrapMode;hideFlags=src.hideFlags;Destroyed=src.Destroyed;}
+        internal Texture2D CloneWrapper()=>new(this);
+    }
     public sealed class Sprite:Object
     {
         public Rect rect;public Vector2 pivot;public Vector4 border;public float pixelsPerUnit;public Texture2D texture;
+        public Sprite(){}
+        private Sprite(Sprite src):base(src.GetInstanceID()){name=src.name;rect=src.rect;pivot=src.pivot;border=src.border;pixelsPerUnit=src.pixelsPerUnit;texture=src.texture;hideFlags=src.hideFlags;Destroyed=src.Destroyed;}
+        internal Sprite CloneWrapper()=>new(this);
         public static Sprite Create(Texture2D t,Rect r,Vector2 p,float ppu,uint e,SpriteMeshType mesh,Vector4 b)=>
             new(){texture=t,rect=r,pivot=new(p.x*r.width,p.y*r.height),pixelsPerUnit=ppu,border=b};
     }
@@ -73,8 +93,10 @@ namespace UnityEngine.UI
     {
         private UnityEngine.Sprite _sprite;public UnityEngine.Sprite m_OverrideSprite;
         public static bool HooksEnabled=true;
-        public UnityEngine.Sprite sprite{get=>_sprite;set{var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetSprite(this,ref v);_sprite=v;}}
-        public UnityEngine.Sprite overrideSprite{get=>m_OverrideSprite;set{var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetOverride(this,ref v);m_OverrideSprite=v;}}
+        public static bool SimulateIl2CppMarshaling=false;
+        private static UnityEngine.Sprite Marshal(UnityEngine.Sprite s)=>SimulateIl2CppMarshaling&&s is not null?s.CloneWrapper():s;
+        public UnityEngine.Sprite sprite{get=>_sprite;set{var v=Marshal(value);if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetSprite(this,ref v);_sprite=v==value?value:v;}}
+        public UnityEngine.Sprite overrideSprite{get=>m_OverrideSprite;set{var v=Marshal(value);if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetOverride(this,ref v);m_OverrideSprite=v==value?value:v;}}
     }
     public class RawImage:MaskableGraphic
     {
@@ -82,14 +104,16 @@ namespace UnityEngine.UI
         public System.Action<UnityEngine.Texture> OnTextureSet;
         public bool ThrowOnTextureSet;
         public static bool HooksEnabled=true;
+        public static bool SimulateIl2CppMarshaling=false;
+        private static UnityEngine.Texture Marshal(UnityEngine.Texture t)=>SimulateIl2CppMarshaling&&t is UnityEngine.Texture2D t2?t2.CloneWrapper():t;
         public UnityEngine.Texture texture
         {
             get=>_texture;
             set
             {
                 if(ThrowOnTextureSet)throw new System.InvalidOperationException("injected restore failure");
-                var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetTexture(this,ref v);_texture=v;
-                OnTextureSet?.Invoke(v);
+                var v=Marshal(value);if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetTexture(this,ref v);_texture=v==value?value:v;
+                OnTextureSet?.Invoke(_texture);
             }
         }
     }

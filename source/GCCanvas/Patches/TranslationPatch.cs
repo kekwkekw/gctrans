@@ -16,10 +16,18 @@ public static class TranslationPatch
         public string Display;
         public Line(string jp, string display) { Source = jp; Display = display; }
     }
+    private sealed class TrackedLine<T>
+    {
+        public T Owner;
+        public Line Line;
+        public TrackedLine(T owner, Line line) { Owner = owner; Line = line; }
+    }
     private sealed record LogPair(string Name, string Body, string Raw);
-    private static readonly Dictionary<EventMessageWindow, Line> Bodies = new();
-    private static readonly Dictionary<EventMessage, Line> Speakers = new();
-    private static readonly Dictionary<EventTitle, Line> Titles = new();
+    // Key by Unity InstanceID rather than IL2CPP wrapper references so freshly marshaled
+    // wrappers on subsequent Harmony calls or getters always resolve the same entry.
+    private static readonly Dictionary<int, TrackedLine<EventMessageWindow>> Bodies = new();
+    private static readonly Dictionary<int, TrackedLine<EventMessage>> Speakers = new();
+    private static readonly Dictionary<int, TrackedLine<EventTitle>> Titles = new();
     private static readonly Dictionary<long, LogPair> LogPairs = new();
     private static EventMessageWindow _active;
     private static EventMessage _speaker;
@@ -63,12 +71,13 @@ public static class TranslationPatch
     public static void SetMessageTitle(EventTitle __instance)
     {
         if (__instance == null || __instance._TitleMain == null) return;
+        int id = __instance.GetInstanceID();
         var label = (TMP_Text)__instance._TitleMain;
         string jp = label.text;
-        if (string.IsNullOrEmpty(jp)) { Titles.Remove(__instance); return; }
-        if (Titles.TryGetValue(__instance, out var old) && jp == old.Display) jp = old.Source;
+        if (string.IsNullOrEmpty(jp)) { Titles.Remove(id); return; }
+        if (Titles.TryGetValue(id, out var old) && jp == old.Line.Display) jp = old.Line.Source;
         var line = new Line(jp, Display(jp, TranslationState.IsEnabled));
-        Titles[__instance] = line;
+        Titles[id] = new TrackedLine<EventTitle>(__instance, line);
         if (label.text != line.Display) label.text = line.Display;
     }
 
@@ -76,10 +85,11 @@ public static class TranslationPatch
     public static void SetMessageName(EventMessage __instance, ref string text)
     {
         if (_replaying || __instance == null) return;
+        int id = __instance.GetInstanceID();
         _speaker = __instance;
-        if (string.IsNullOrEmpty(text)) { Speakers.Remove(__instance); return; }
+        if (string.IsNullOrEmpty(text)) { Speakers.Remove(id); return; }
         var line = new Line(text, Display(text, TranslationState.IsEnabled, true));
-        Speakers[__instance] = line;
+        Speakers[id] = new TrackedLine<EventMessage>(__instance, line);
         text = line.Display;
     }
 
@@ -97,16 +107,17 @@ public static class TranslationPatch
                 // frame. Only the parser owned by the body may advance its source.
                 if (win != null && (win.eventText == null || win.eventText == __instance))
                 {
-                    if (string.IsNullOrEmpty(message)) Bodies.Remove(win);
+                    int winId = win.GetInstanceID();
+                    if (string.IsNullOrEmpty(message)) Bodies.Remove(winId);
                     else
                     {
                         // Keep the exact source on a native redraw of our own display.
                         // Never infer the original by searching translated values.
-                        if (Bodies.TryGetValue(win, out var prior) && message == prior.Display &&
-                            prior.Source != prior.Display && win.messageCache == prior.Source)
-                            message = prior.Source;
+                        if (Bodies.TryGetValue(winId, out var prior) && message == prior.Line.Display &&
+                            prior.Line.Source != prior.Line.Display && win.messageCache == prior.Line.Source)
+                            message = prior.Line.Source;
                         var line = new Line(message, Display(message, TranslationState.IsEnabled));
-                        Bodies[win] = line;
+                        Bodies[winId] = new TrackedLine<EventMessageWindow>(win, line);
                         if (win.isActiveAndEnabled) _active = win;
                         message = line.Display;
                     }
@@ -159,10 +170,10 @@ public static class TranslationPatch
             line != null && !string.IsNullOrEmpty(value) && line.Display == value ? line.Source : value;
         var window = CurrentWindow();
         Line body = null;
-        if (window != null) Bodies.TryGetValue(window, out body);
+        if (window != null && Bodies.TryGetValue(window.GetInstanceID(), out var bodyEntry)) body = bodyEntry.Line;
         var speaker = CurrentSpeaker();
         Line name = null;
-        if (speaker != null) Speakers.TryGetValue(speaker, out name);
+        if (speaker != null && Speakers.TryGetValue(speaker.GetInstanceID(), out var speakerEntry)) name = speakerEntry.Line;
         return new LogPair(Source(log.CharacterName, name), Source(log.MessageText, body), Source(log.RawText, body));
     }
 
@@ -228,12 +239,12 @@ public static class TranslationPatch
     public static void RefreshActiveNovel(bool korean)
     {
         // Re-render current active dialogue window immediately without replaying typewriter.
-        foreach (var pair in new List<KeyValuePair<EventMessageWindow, Line>>(Bodies))
+        foreach (var pair in new List<KeyValuePair<int, TrackedLine<EventMessageWindow>>>(Bodies))
         {
             try
             {
-                var window = pair.Key;
-                var line = pair.Value;
+                var window = pair.Value.Owner;
+                var line = pair.Value.Line;
                 if (window == null || string.IsNullOrEmpty(line.Source)) continue;
                 if (!window.isActiveAndEnabled && (window != CurrentWindow() ||
                     window.gameObject == null || !window.gameObject.activeInHierarchy)) continue;
@@ -256,24 +267,26 @@ public static class TranslationPatch
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Body refresh skipped: " + ex.Message); }
         }
-        foreach (var pair in new List<KeyValuePair<EventMessage, Line>>(Speakers))
+        foreach (var pair in new List<KeyValuePair<int, TrackedLine<EventMessage>>>(Speakers))
         {
             try
             {
-                if (pair.Key == null || pair.Key.MessageName == null) continue;
-                var line = pair.Value;
+                var owner = pair.Value.Owner;
+                if (owner == null || owner.MessageName == null) continue;
+                var line = pair.Value.Line;
                 line.Display = Display(line.Source, korean, true);
-                pair.Key.MessageName.text = line.Display;
+                owner.MessageName.text = line.Display;
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Speaker refresh skipped: " + ex.Message); }
         }
-        foreach (var pair in new List<KeyValuePair<EventTitle, Line>>(Titles))
+        foreach (var pair in new List<KeyValuePair<int, TrackedLine<EventTitle>>>(Titles))
         {
             try
             {
-                if (pair.Key == null || pair.Key._TitleMain == null || !pair.Key.isActiveAndEnabled) continue;
-                pair.Value.Display = Display(pair.Value.Source, korean);
-                ((TMP_Text)pair.Key._TitleMain).text = pair.Value.Display;
+                var owner = pair.Value.Owner;
+                if (owner == null || owner._TitleMain == null || !owner.isActiveAndEnabled) continue;
+                pair.Value.Line.Display = Display(pair.Value.Line.Source, korean);
+                ((TMP_Text)owner._TitleMain).text = pair.Value.Line.Display;
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Title refresh skipped: " + ex.Message); }
         }

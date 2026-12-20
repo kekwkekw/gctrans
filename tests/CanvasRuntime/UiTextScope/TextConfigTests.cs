@@ -714,6 +714,41 @@ internal static class TextConfigTests
         Check(Plugin.Trans.TryField("mPassiveSkills", "ml_description", "エネミーのビリジアン(青)の防御+[[effects_power]%]", out var psBlue) &&
             psBlue == "적 세룰리안(파랑)의 방어+[[effects_power]%]", "[1.0.8 P1-08 PassiveBlue] " + psBlue);
 
+        // 1.0.9: Event ranking reward (caught live on Present Box row 3 — both {0}報酬 TextConfig & direct fallback).
+        var evRankCell = new TMP_Text();
+        TextConfigPatch.Observe("{0}報酬", "Fixture");
+        evRankCell.Set("イベント[奇跡の出会いは聖なる日に]の全体順位Tier4報酬");
+        Check(evRankCell.Visible == "이벤트 [기적의 만남은 성스러운 날에] 전체 순위 Tier4 보상",
+            "[1.0.9 EventRank TextConfig] " + evRankCell.Visible);
+        TextConfigPatch.Clear();
+        TextConfigPatch.Initialize();
+        evRankCell.Set("イベント[奇跡の出会いは聖なる日に]の全体順位Tier4報酬");
+        Check(evRankCell.Visible == "이벤트 [기적의 만남은 성스러운 날에] 전체 순위 Tier4 보상",
+            "[1.0.9 EventRank Fallback] " + evRankCell.Visible);
+        evRankCell.Set("イベント[奇跡の出会いは聖なる日に]の個人順位1,000位報酬");
+        Check(evRankCell.Visible == "이벤트 [기적의 만남은 성스러운 날에] 개인 순위 1,000위 보상",
+            "[1.0.9 EventRank Personal] " + evRankCell.Visible);
+        Check(!TextConfigSlots.TryTranslateEventRank("イベント[未登録のイベント]の全体順位Tier4報酬", Plugin.Trans.TryField, out _),
+            "[1.0.9 EventRank Unknown] Must reject unknown event title");
+        foreach (string badRank in new[] {
+            "イベント[奇跡の出会いは聖なる日に]の全体順位1,,2位報酬",
+            "イベント[奇跡の出会いは聖なる日に]の全体順位Tier0報酬",
+            "イベント[奇跡の出会いは聖なる日に]の全体順位Tier04報酬",
+            "イベント[奇跡の出会いは聖なる日に]の全体順位0位報酬",
+            "イベント[奇跡の出会いは聖なる日に]の全体順位01位報酬",
+            "イベント[奇跡の出会いは聖なる日に]の全体順位Tier4報酬報酬" })
+            Check(!TextConfigSlots.TryTranslateEventRank(badRank, Plugin.Trans.TryField, out _),
+                "[1.0.9 EventRank Bad] Must reject: " + badRank);
+        TextConfigPatch.Observe("{0}報酬", "Fixture");
+        evRankCell.Set("イベント[奇跡の出会いは聖なる日に]の全体順位Tier4報酬報酬");
+        Check(!evRankCell.Visible.Contains("보상 보상", StringComparison.Ordinal),
+            "[1.0.9 EventRank DoubleReward] Must not duplicate 보상: " + evRankCell.Visible);
+        TextConfigPatch.Clear();
+        TextConfigPatch.Initialize();
+        evRankCell.Set("イベント[未登録のイベント]の全体順位Tier4報酬");
+        Check(evRankCell.Visible.StartsWith("イベント[未登録のイベント]の全体順位Tier4", StringComparison.Ordinal),
+            "[1.0.9 EventRank Unknown Prefix] " + evRankCell.Visible);
+
         // P1-06: Protected legacy Text reuse, nested legacy callback reassignment during Refresh/Clear,
         // and TMP display restore on Clear() without prior F2.
         var recycledLegacy = new UnityEngine.UI.Text();

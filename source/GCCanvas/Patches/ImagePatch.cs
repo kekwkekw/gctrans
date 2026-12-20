@@ -50,29 +50,44 @@ public static class ImagePatch
     private static long _textureBytes, _clock;
     private static int _frame = -1, _decodes;
     private static bool _wasEnabled, _finalClearing;
+    [ThreadStatic] private static bool _suppressRawActive;
     [ThreadStatic] private static int _suppressRawId;
-    [ThreadStatic] private static Texture _suppressRawValue;
+    [ThreadStatic] private static int _suppressRawValueId;
+    [ThreadStatic] private static bool _suppressImageActive;
     [ThreadStatic] private static int _suppressImageId;
-    [ThreadStatic] private static Sprite _suppressImageValue;
+    [ThreadStatic] private static int _suppressImageValueId;
     [ThreadStatic] private static bool _suppressImageOver;
+
+    // Compare Unity objects across IL2CPP Harmony trampolines by native InstanceID rather than
+    // CLR ReferenceEquals: IL2CPP marshals native pointers into fresh managed wrappers per call.
+    private static int ObjectId(Object obj) => obj == null ? 0 : obj.GetInstanceID();
 
     private static void WriteRawTexture(RawImage raw, Texture value)
     {
+        bool prevActive = _suppressRawActive;
         int prevId = _suppressRawId;
-        var prevVal = _suppressRawValue;
+        int prevValId = _suppressRawValueId;
+        _suppressRawActive = true;
         _suppressRawId = raw.GetInstanceID();
-        _suppressRawValue = value;
+        _suppressRawValueId = ObjectId(value);
         try { raw.texture = value; }
-        finally { _suppressRawId = prevId; _suppressRawValue = prevVal; }
+        finally
+        {
+            _suppressRawActive = prevActive;
+            _suppressRawId = prevId;
+            _suppressRawValueId = prevValId;
+        }
     }
 
     private static void WriteImageSprite(Image image, Sprite value, bool over)
     {
+        bool prevActive = _suppressImageActive;
         int prevId = _suppressImageId;
-        var prevVal = _suppressImageValue;
+        int prevValId = _suppressImageValueId;
         bool prevOver = _suppressImageOver;
+        _suppressImageActive = true;
         _suppressImageId = image.GetInstanceID();
-        _suppressImageValue = value;
+        _suppressImageValueId = ObjectId(value);
         _suppressImageOver = over;
         try
         {
@@ -81,8 +96,9 @@ public static class ImagePatch
         }
         finally
         {
+            _suppressImageActive = prevActive;
             _suppressImageId = prevId;
-            _suppressImageValue = prevVal;
+            _suppressImageValueId = prevValId;
             _suppressImageOver = prevOver;
         }
     }
@@ -249,10 +265,11 @@ public static class ImagePatch
     {
         if (image == null) return;
         int id = image.GetInstanceID();
-        if (id == _suppressImageId && over == _suppressImageOver && ReferenceEquals(value, _suppressImageValue))
+        if (_suppressImageActive && id == _suppressImageId && over == _suppressImageOver && ObjectId(value) == _suppressImageValueId)
         {
+            _suppressImageActive = false;
             _suppressImageId = 0;
-            _suppressImageValue = null;
+            _suppressImageValueId = 0;
             return;
         }
         try
@@ -277,7 +294,7 @@ public static class ImagePatch
     [HarmonyPostfix]
     public static void EnableImage(Image __instance)
     {
-        if (!Enabled || __instance == null || __instance.GetInstanceID() == _suppressImageId) return;
+        if (!Enabled || __instance == null || (_suppressImageActive && __instance.GetInstanceID() == _suppressImageId)) return;
         try
         {
             if (!Mapped(Source(__instance.sprite)) && !Mapped(Source(__instance.m_OverrideSprite))) return;
@@ -335,10 +352,11 @@ public static class ImagePatch
     {
         if (__instance == null) return;
         int id = __instance.GetInstanceID();
-        if (id == _suppressRawId && ReferenceEquals(value, _suppressRawValue))
+        if (_suppressRawActive && id == _suppressRawId && ObjectId(value) == _suppressRawValueId)
         {
+            _suppressRawActive = false;
             _suppressRawId = 0;
-            _suppressRawValue = null;
+            _suppressRawValueId = 0;
             return;
         }
         try
@@ -465,7 +483,7 @@ public static class ImagePatch
     [HarmonyPostfix]
     public static void EnableTexture(MaskableGraphic __instance)
     {
-        if (__instance == null || !Enabled || __instance.GetInstanceID() == _suppressRawId) return;
+        if (__instance == null || !Enabled || (_suppressRawActive && __instance.GetInstanceID() == _suppressRawId)) return;
         try
         {
             var raw = __instance.TryCast<RawImage>(); if (raw == null) return;
@@ -486,12 +504,25 @@ public static class ImagePatch
             Texture expected = b.TextureView != null ? b.TextureView.Texture : b.SourceTexture;
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
             if (b.TextureView?.Texture != null || !Mapped(b.SourceTexture)) return;
-            var next = Load(Key(b.SourceTexture)); if (next == null) return;
-            WriteRawTexture(raw, next.Texture);
-            if (raw.texture == next.Texture)
+            string sourceKey = Key(b.SourceTexture);
+            var next = Load(sourceKey); if (next == null) return;
+            // Establish recoverable ownership before invoking the native setter so any reentrant
+            // callback (self-reassignment, sibling copy, or EnableTexture) can resolve the donor.
+            Lease(ref b.TextureView, next);
+            try
             {
-                Lease(ref b.TextureView, next);
-                Mark(Key(b.SourceTexture), ref b.TextureKey);
+                WriteRawTexture(raw, next.Texture);
+            }
+            catch
+            {
+                if (ReferenceEquals(b.TextureView, next) && (raw == null || raw.texture != next.Texture))
+                    Lease(ref b.TextureView, null);
+                throw;
+            }
+            if (ReferenceEquals(b.TextureView, next))
+            {
+                if (raw != null && raw.texture == next.Texture) Mark(sourceKey, ref b.TextureKey);
+                else Lease(ref b.TextureView, null);
             }
             return;
         }
@@ -510,11 +541,22 @@ public static class ImagePatch
             var main = Translate(b.SourceBase);
             if (main != null)
             {
-                WriteImageSprite(image, main.Sprite, over: false);
-                if (image != null && image.sprite == main.Sprite)
+                string baseKey = Key(b.SourceBase);
+                Lease(ref b.BaseView, main);
+                try
                 {
-                    Lease(ref b.BaseView, main);
-                    Mark(Key(b.SourceBase), ref b.BaseKey);
+                    WriteImageSprite(image, main.Sprite, over: false);
+                }
+                catch
+                {
+                    if (ReferenceEquals(b.BaseView, main) && (image == null || image.sprite != main.Sprite))
+                        Lease(ref b.BaseView, null);
+                    throw;
+                }
+                if (ReferenceEquals(b.BaseView, main))
+                {
+                    if (image != null && image.sprite == main.Sprite) Mark(baseKey, ref b.BaseKey);
+                    else Lease(ref b.BaseView, null);
                 }
             }
         }
@@ -523,11 +565,22 @@ public static class ImagePatch
             var over = Translate(b.SourceOverride);
             if (over != null)
             {
-                WriteImageSprite(image, over.Sprite, over: true);
-                if (image != null && image.m_OverrideSprite == over.Sprite)
+                string overKey = Key(b.SourceOverride);
+                Lease(ref b.OverrideView, over);
+                try
                 {
-                    Lease(ref b.OverrideView, over);
-                    Mark(Key(b.SourceOverride), ref b.OverrideKey);
+                    WriteImageSprite(image, over.Sprite, over: true);
+                }
+                catch
+                {
+                    if (ReferenceEquals(b.OverrideView, over) && (image == null || image.m_OverrideSprite != over.Sprite))
+                        Lease(ref b.OverrideView, null);
+                    throw;
+                }
+                if (ReferenceEquals(b.OverrideView, over))
+                {
+                    if (image != null && image.m_OverrideSprite == over.Sprite) Mark(overKey, ref b.OverrideKey);
+                    else Lease(ref b.OverrideView, null);
                 }
             }
         }
