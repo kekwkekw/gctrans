@@ -1,1 +1,1 @@
-"""NG03 offline source, review and data supply tools."""
+"""Offline translation input validation, review and package operations."""

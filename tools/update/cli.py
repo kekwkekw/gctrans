@@ -1,4 +1,4 @@
-"""Source updates, Novel draft/review/apply, and existing UI/Master operations."""
+"""Review translation inputs and manage Novel, UI, and Master authoring."""
 from __future__ import annotations
 import argparse
 import json
@@ -15,10 +15,6 @@ def main():
         from novel_workflow import main as novel_main
         extra=sys.argv[2:];extra=extra[1:] if extra[:1]==['--'] else extra
         return novel_main(extra)
-    if sys.argv[1:2]==['scan']:
-        from update.source_scan import main as scan_main
-        extra=sys.argv[2:];extra=extra[1:] if extra[:1]==['--'] else extra
-        return scan_main(extra)
     parser=argparse.ArgumentParser(description=__doc__)
     actions=parser.add_subparsers(dest='command',required=True)
     novel=actions.add_parser('novel',help='Prepare drafts, hand off PRO review, and apply reviewed Novel batches')
@@ -39,8 +35,6 @@ def main():
     for field in ('table','runtime-field','jp','new-ko'):master.add_argument('--'+field,required=True)
     master.add_argument('--report',type=Path,required=True)
     master.add_argument('--draft',type=Path)
-    scan=actions.add_parser('scan',help='Known WebGL source or explicit local PC profile; no URL guessing')
-    scan.add_argument('arguments',nargs=argparse.REMAINDER)
     status=actions.add_parser('status');status.add_argument('--state-root',type=Path,required=True)
     capture=actions.add_parser('import');capture.add_argument('--package',type=Path,required=True);capture.add_argument('--state-root',type=Path,required=True)
     doctor=actions.add_parser('preflight');doctor.add_argument('--candidate-root',type=Path,required=True);doctor.add_argument('--dependency-root',type=Path);doctor.add_argument('--medium',type=Path);doctor.add_argument('--plugins',type=Path);doctor.add_argument('--report',type=Path,required=True)
@@ -69,10 +63,6 @@ def main():
         result=preflight(arguments.candidate_root,arguments.dependency_root,arguments.medium,arguments.plugins)
     elif arguments.command=='import':
         owned,metrics=freeze_input(arguments.package,arguments.state_root);result={'verified_package':str(owned),'metrics':metrics}
-    elif arguments.command=='scan':
-        from update.source_scan import main as scan_main
-        extra=arguments.arguments[1:] if arguments.arguments[:1]==['--'] else arguments.arguments
-        return scan_main(extra)
     else:
         root=arguments.state_root.resolve()
         files=sorted(root.rglob('*.json')) if root.exists() else []

@@ -4,23 +4,14 @@
 
 Novel의 기존 운영 절차는 [OPERATOR_KO.md](OPERATOR_KO.md)를 유지한다. 아래 명령은 저장소 루트에서 실행한다. `work/translation-update`는 Git 제외 작업 폴더이며 크롤러 raw, state, 복호화 helper, 게임 참조 DLL은 공개 저장소에 넣지 않는다.
 
-## 1. 수집
+## 1. 인계 파일 확인
 
-Python 3.12 이상, `httpx==0.27.2`, `UnityPy==1.10.18`과 기존 private helper가 필요하다. Master는 기존 복호화 경계를 사용한다. UI prefab 해석 자체에는 복호화 helper가 필요 없으며 HTTP 취득 인증에 기존 helper를 사용한다.
+Python 3.12 이상을 사용한다. Master와 UI의 저장된 관측 결과를 각자 `work/translation-update/master-scan.json`과 `work/translation-update/ui-scan.json`에 준비한다. 아래 `--scan`은 파일을 읽는 옵션이며 여러 번 지정할 수 있다. 원문과 관측 자료를 공개 저장소에 올리지 않는다.
 
-```powershell
-python scripts/crawl_only.py --lane Master --acquire --master-coverage-baseline <master-baseline.json> --master-baseline-ref <upstream-commit> --output work/translation-update/master-scan.json
-python scripts/crawl_only.py --lane UI --acquire --output work/translation-update/ui-scan.json
-```
-
-- Master 범위는 기존 field selector, 현재 한국어 Master, 지정한 Master 기준본의 `(table, field)` 합집합이다. 기준본에서는 원문 키만 사용한다.
-- UI는 `contracts/ui-source-scope-v1.json`에 따라 scene·popup·공통 prefab·개별 prefab·동적 콘텐츠 prefab을 선택한다. 로그인 보너스·시리얼 입력 같은 별도 팝업도 포함한다. 선택 수량은 현재 inventory에 따라 달라지며, 선택되었다고 해석·번역이 완료된 것은 아니다.
-- `--asset-key scene/scene_sub_unit.dmm`로 좁혀 재현하거나 `--ui-scope <json>`으로 범위를 조정할 수 있다. PC는 기존처럼 `--platform PC --local-asset <file> --asset-key <known-key>`를 지정한다. WebGL 캐시를 PC 관측으로 재표기하지 않는다.
-- UI `--max-candidates 200`은 배치 크기다. 남은 항목을 pending으로 저장하며 같은 state/raw root와 명령으로 계속 수집한다. `0`은 명시적 무제한이다. Novel/Master의 기존 candidate 제한 동작은 유지한다.
-- UI 객체 제한 기본값은 asset당 250,000개다. 일부 component 해석 실패는 성공한 텍스트를 버리지 않고 `ui_diagnostics.failed_components`에 남긴다. 객체 제한 초과·손상 asset·충돌은 해당 asset만 미수집으로 기록한다.
-- `m_text`/`m_Text`는 비활성 객체도 수집한다. 이미지 픽셀은 별도 범위로 기록하며 OCR이나 번역 완료를 주장하지 않는다. 사용자 입력·동적 완성 문구는 Native 관측으로 보완한다.
-- 메타데이터만 먼저 본 뒤 `--acquire`를 실행해도 최초 본문 취득을 수행한다. 동일 bytes/decoder의 재실행은 저장된 결과를 재사용한다. byte 재확인은 `--integrity`로 요청한다.
-- 일부 asset 실패 시 크롤러는 종료 코드 2와 결과 JSON을 남긴다. 아래 plan은 그 JSON의 정상·현재 materialization만 사용할 수 있다. 상태가 불명확한 원문을 조용히 성공으로 세지 않는다.
+- 원문 기준본과 그 리비전은 외부 기준을 그대로 지정한다. 현재 패키지를 기준으로 계획한 결과와 누락 건수가 다를 수 있다.
+- 각 파일의 프로필, 스냅샷 ID, 관측 범위와 제외된 자산을 확인한다. WebGL과 PC의 관측을 구분하고 일부 성공을 전체 확인으로 기록하지 않는다.
+- Master는 `(table, field, exact JP)`와 필드 계약을 검토한다. UI는 직렬화된 표시 문구, 실행 중 구성되는 문구, 이미지의 표시 근거를 구분한다.
+- 계획의 `sources`에서 `NO_USABLE_ROWS`, 실패·진단 정보와 관측 해시를 확인한다. 후보가 없어도 범위가 불완전할 수 있다.
 
 ## 2. 후보·검수·적용
 
@@ -55,21 +46,9 @@ Native 관측은 `--observations <json>`으로 추가할 수 있다. 형식은 `
 
 ### PC 코드 상수와 상세 메뉴 보완
 
-prefab 범위에 포함되어도 코드가 나중에 넣는 필터 선택지·팝업 문구는 별도 후보가 필요하다. 다음 도구는 설치된 PC v39 메타데이터의 지정한 문자열 계열만 읽고, 원본 hash와 literal index를 남긴다. 전체 캐시 재색인이나 자동 번역은 하지 않는다.
+로컬에서 받은 PC 문자열 자료는 `gc-native-ui-observations-v1` 형식으로 제공한다. 위 plan에 `--observations work/translation-update/detail-literals.json`을 추가한다. `source_kind=pc_metadata_literals`는 코드에 있는 원문이다. 원본 해시와 인덱스, 해당 메뉴의 표시 여부, 실행 중 조합되는 문맥을 확인한다.
 
-```powershell
-python tools/collect_ui_literals.py --metadata <game>/GC_Data/il2cpp_data/Metadata/global-metadata.dat --contains メモリー --contains スター --output work/translation-update/detail-literals.json
-```
-
-결과를 앞의 plan에 `--observations work/translation-update/detail-literals.json`으로 전달한다. `source_kind=pc_metadata_literals`는 실제 화면 관측과 구분하며 표시 여부·문맥을 검수한다. 입력창 편집 문자는 번역하지 않는다. 집무실처럼 Master와 같은 JP를 코드에서 직접 공급하는 경우는 해당 문구만 accepted Master 번역과 맞춰 UI에 추가한다.
-
-전체 누락 점검에서는 키워드를 미리 아는 문구만 찾지 않도록 명시적인 전체 일본어 문자열 수집을 사용한다.
-
-```powershell
-python tools/collect_ui_literals.py --metadata <game>/GC_Data/il2cpp_data/Metadata/global-metadata.dat --all-japanese --output work/translation-update/pc-literal-inventory.json
-```
-
-이 옵션은 현재 v39의 문자열 상수 테이블에서 일본어로 보이는 문자(가나·한자)가 있는 모든 값을 수집한다. 개발 로그·문장 조각·Unicode/locale 문자열도 수집 단계에서 버리지 않는다. 원본 hash와 literal index를 보존한 뒤 기존 UI 조회, Master/Names/현재 Novel의 번역 재사용, 코드 소비 경로를 대조해 분류한다. `--contains`와 함께 쓸 수 없으며 선택 옵션 없는 암묵적 전체 수집은 허용하지 않는다. 전체 결과를 번역 승인본이나 실제 표시 확인으로 취급하지 않는다.
+일본어 전체 목록에는 진단 로그·문장 조각도 포함될 수 있다. 기존 UI 조회 결과와 Master·Names·Novel의 승인된 번역을 대조한다. 입력창 편집 문자는 번역하지 않는다. 같은 JP를 Master와 코드에서 각각 공급하는 경우에는 소비 경로와 표시 의미를 확인하고 일관된 표현을 적용한다.
 
 coverage는 **asset의 Master/직렬화 UI**, **PC 코드 문자열**, **실행 중 조합된 최종 문구**, **이미지·외부/서버 공급 문자열**의 범위를 구분해 보고한다. 전체 asset 취득 완료나 수집 후보 누락 0은 실행 코드와 최종 화면 문구의 완전성을 뜻하지 않는다. 코드의 완성된 표시 문구는 사진이 없다는 이유만으로 제외하지 않고, 소비 경로를 근거로 검수 후보에 포함할 수 있다. 고정 문구는 기존 apply/export, 서식·조각은 최종값 지원 점검을 이어간다. [992개 분류 및 PRO 승인본 반영 사례](PC_UI_LITERAL_REVIEW_20261102_KO.md)를 참조한다.
 

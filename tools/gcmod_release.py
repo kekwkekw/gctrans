@@ -16,7 +16,7 @@ from export_ui import export, read
 from image_data import validate_images, collect_image_files
 from build_manifests import previous_inventory
 from update.process_lock import ProcessFileLock
-from update.source_scan import atomic_json
+from update.atomic_io import atomic_json, json_bytes
 from source_text_policy import validate_master_originals
 
 PLUGIN='BepInEx/plugins/GCMod/'
@@ -27,7 +27,6 @@ PACKAGE_SCHEMA='gcmod-update-package-v1'
 INSTALL_SCHEMA='gcmod-update-install-v1'
 UPSTREAM_NOTICE='GCMod-upstream-LICENSE'
 def digest(raw):return hashlib.sha256(raw).hexdigest()
-def json_bytes(value):return (json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
 def cfg_read(raw):
     cfg=configparser.ConfigParser(interpolation=None);cfg.optionxform=str;cfg.read_string(raw.decode('utf-8-sig'));return cfg
 def required_cfg(cfg):
@@ -221,12 +220,12 @@ def _install(archive,game,backup,apply_korean_profile=False):
             if (target.read_bytes() if target.exists() else None)!=old:raise ValueError('INSTALL_PREIMAGE_CHANGED')
             target.parent.mkdir(parents=True,exist_ok=True);written.append((target,old));target.write_bytes(raw)
             if digest(target.read_bytes())!=digest(raw):raise ValueError('INSTALL_VERIFY_FAILED')
+        journal['status']='installed';atomic_json(backup/'install.json', journal)
     except Exception:
         for target,old in reversed(written):
             if old is None:target.unlink(missing_ok=True)
             else:target.write_bytes(old)
         journal['status']='rolled_back';atomic_json(backup/'install.json', journal);raise
-    journal['status']='installed';atomic_json(backup/'install.json', journal)
     return {'status':'INSTALLED','changed_files':len(changes),'config_policy':config_policy,'backup':str(backup),'native':'RESTART_AND_SMOKE_REQUIRED'}
 
 
@@ -250,10 +249,11 @@ def _rollback(game,backup):
             restored.append((target,installed))
             if row['before']:target.write_bytes(safe_target(backup,row['path']).read_bytes())
             else:target.unlink()
+        j['status']='rolled_back';atomic_json(backup/'install.json', j)
     except OSError:
         for target,installed in reversed(restored):target.write_bytes(installed)
         raise
-    j['status']='rolled_back';atomic_json(backup/'install.json', j);return {'status':'ROLLED_BACK','files':len(j['files'])}
+    return {'status':'ROLLED_BACK','files':len(j['files'])}
 
 
 def main():

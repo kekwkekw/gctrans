@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -407,7 +406,7 @@ class NovelWorkflowTests(unittest.TestCase):
         failed = False
         def once(source, destination):
             nonlocal failed
-            if str(Path(destination)) == str(self.package / "release-manifest.json") and not failed:
+            if Path(destination) == self.package / "release-manifest.json" and not failed:
                 failed = True
                 raise OSError("SYNTHETIC_WRITE_FAILURE")
             return actual_replace(source, destination)
@@ -481,37 +480,125 @@ class NovelWorkflowTests(unittest.TestCase):
         self.assertEqual(verify(self.package)["status"], "PASS")
         self.assertEqual(workflow.apply_review(self.repo, self.batch, self.batch / "review.json")["changed_files"], [])
 
-    def test_scanner_adapter_requires_exact_selected_current_textasset(self):
-        from update.source_scan import SourceProfile, scan_inventory
-        from update.novel_intake import create_intake_references
-        from update.source_work import reconcile
-        class Extractor:
-            version = "SYNTHETIC_EXTRACTOR"
-            def __call__(inner, raw, asset):
-                return {"textassets": [{"name": "script", "path_id": 1, "container": "synthetic", "bytes": self.raw}], "selected": 0}
-        raw_root = self.area / "raw"
-        result = scan_inventory(SourceProfile("PC", "R18", "Novel", "pc-explicit-local-cache-v1"),
-                                {"d": [{"n": f"notinit/novel_script/sts_{self.identity}.dmm", "h": "one", "s": 1}]},
-                                state_root=self.area / "source-state", raw_root=raw_root,
-                                fetch_asset=lambda _: b"fixture", extractor=Extractor())
-        snapshot_path = self.area / "snapshot.json"
-        workflow.write_json(snapshot_path, result)
-        catalog = create_intake_references(result["sourceSnapshot"], self.area / "catalog.json")
-        work = reconcile(result["sourceSnapshot"], catalog, self.area / "source-state")
-        prepared = workflow.prepare_batch(self.repo, self.batch, source_snapshot=snapshot_path,
-                                          raw_root=raw_root, source_ids=[self.identity], state_root=self.area / "source-state")
+    def snapshot_fixture(self):
+        root = self.area / "input"
+        self.snapshot_path = self.area / "Novel.json"
+
+        def blob(kind, raw):
+            sha = workflow.digest(raw)
+            key = f"{kind}/{sha[:2]}/{sha}.bytes"
+            path = root / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            return {"path": key, "sha256": sha, "size": len(raw)}
+
+        selected = blob("textassets", self.raw)
+        selected.update(name="script", path_id=2, container="fixture")
+        item = {"source_id": self.identity, "asset_key": "fixture/selected.dmm",
+                "status": "MATERIALIZED", "current_eligible": True,
+                "materialized_token": "fixture-v1", "vendor_token": "fixture-v1",
+                "extractor": "synthetic", "raw": blob("bundles", b"example"),
+                "selected_textasset": selected}
+        snapshot = {"schema": "gc-ng03-source-snapshot-v1",
+                    "profile": {"platform": "PC", "channel": "R18", "partition": "Novel",
+                                "inventory_contract": "pc-explicit-local-cache-v1"},
+                    "metadata": {"status": "COMPLETE"}, "novel": [item], "master": [], "ui": []}
+        workflow.write_json(self.snapshot_path, snapshot)
+        self.source_args = dict(source_snapshot=self.snapshot_path, raw_root=root, source_ids=[self.identity])
+        return snapshot
+
+    def test_saved_snapshot_reads_selected_textasset_and_applies_without_queue(self):
+        snapshot = self.snapshot_fixture()
+        prepared = workflow.prepare_batch(self.repo, self.batch, **self.source_args)
         self.assertEqual(prepared["rows"], 6)
+        self.assertEqual((self.batch / "source" / f"{self.identity}.txt").read_bytes(), self.raw)
         self.finish_fixture_review()
-        applied = workflow.apply_review(self.repo, self.batch, self.batch / "review.json")
-        self.assertEqual(applied["intake_completion"]["status"], "COMPLETED")
-        state = read_json(Path(work["state_path"]))
-        self.assertTrue(all(item["status"] == "completed" for item in state["work"].values()))
-        retry = workflow.apply_review(self.repo, self.batch, self.batch / "review.json")
-        self.assertEqual(retry["intake_completion"]["status"], "ALREADY_COMPLETED")
-        result["sourceSnapshot"]["novel"][0]["source_collision"] = True
-        workflow.write_json(snapshot_path, result)
+        review = self.batch / "review.json"
+        applied = workflow.apply_review(self.repo, self.batch, review)
+        self.assertEqual(applied["status"], "APPLIED_LOCAL")
+        self.assertNotIn("intake_completion", applied)
+        self.assertEqual(workflow.apply_review(self.repo, self.batch, review)["changed_files"], [])
+        snapshot["novel"][0]["source_collision"] = True
+        workflow.write_json(self.snapshot_path, snapshot)
         with self.assertRaisesRegex(ValueError, "not current"):
-            workflow.check_review(self.repo, self.batch, self.batch / "review.json")
+            workflow.check_review(self.repo, self.batch, review)
+
+    def test_snapshot_rejects_unavailable_ambiguous_or_ineligible_input(self):
+        original = self.snapshot_fixture()
+        cases = [
+            ({"metadata": {"status": "UNKNOWN"}}, "unavailable"),
+            ({"novel": original["novel"] * 2}, "ambiguous"),
+        ]
+        for changes in ({"materialized_token": "older"}, {"current_eligible": False},
+                        {"source_collision": True}, {"selected_textasset": None}):
+            cases.append(({"novel": [original["novel"][0] | changes]}, "not current"))
+        for changed, message in cases:
+            with self.subTest(changed=changed):
+                workflow.write_json(self.snapshot_path, original | changed)
+                with self.assertRaisesRegex(ValueError, message):
+                    workflow.prepare_batch(self.repo, self.batch, **self.source_args)
+                self.assertFalse(self.batch.exists())
+
+    def test_snapshot_rechecks_bundle_and_selected_bytes_during_review(self):
+        snapshot = self.snapshot_fixture()
+        workflow.write_json(self.snapshot_path, {"state": {"profile": snapshot["profile"]},
+                                                 "metrics": {}, "sourceSnapshot": snapshot})
+        workflow.prepare_batch(self.repo, self.batch, **self.source_args)
+        self.finish_fixture_review()
+        for field in ("raw", "selected_textasset"):
+            path = self.source_args["raw_root"] / snapshot["novel"][0][field]["path"]
+            body = path.read_bytes()
+            for changed in (body[:-1], body[:-1] + b"!"):
+                with self.subTest(field=field, size=len(changed)):
+                    path.write_bytes(changed)
+                    with self.assertRaisesRegex(ValueError, "SOURCE_RAW_IDENTITY"):
+                        workflow.check_review(self.repo, self.batch, self.batch / "review.json")
+            path.write_bytes(body)
+        workflow.check_review(self.repo, self.batch, self.batch / "review.json")
+
+    def test_snapshot_rechecks_original_before_publishing(self):
+        snapshot = self.snapshot_fixture()
+        workflow.prepare_batch(self.repo, self.batch, **self.source_args)
+        self.finish_fixture_review()
+        before = {p: p.read_bytes() for p in self.package.rglob("*") if p.is_file()}
+        path = self.source_args["raw_root"] / snapshot["novel"][0]["raw"]["path"]
+
+        def concurrent(*args, **kwargs):
+            result = build(*args, **kwargs)
+            path.write_bytes(b"changed")
+            return result
+
+        with patch.object(workflow, "build", side_effect=concurrent):
+            with self.assertRaisesRegex(ValueError, "SOURCE_RAW_IDENTITY"):
+                workflow.apply_review(self.repo, self.batch, self.batch / "review.json")
+        self.assertEqual(before, {p: p.read_bytes() for p in self.package.rglob("*") if p.is_file()})
+        self.assertFalse((self.batch / "result.json").exists())
+
+    def test_legacy_state_binding_is_rejected_before_any_write(self):
+        self.snapshot_fixture()
+        old_root = self.area / "old-state"
+        with self.assertRaisesRegex(ValueError, "LEGACY_NOVEL_STATE_ROOT"):
+            workflow.prepare_batch(self.repo, self.batch, state_root=old_root, **self.source_args)
+        self.assertFalse(self.batch.exists())
+        workflow.prepare_batch(self.repo, self.batch, **self.source_args)
+        review = self.finish_fixture_review()
+        document = read_json(self.batch / "batch.json")
+        document["source_input"]["state_root"] = str(old_root)
+        workflow.write_json(self.batch / "batch.json", document)
+        review["batch_sha256"] = workflow.file_hash(self.batch / "batch.json")
+        workflow.write_json(self.batch / "review.json", review)
+
+        def inventory():
+            return {p: workflow.file_hash(p) for p in self.area.rglob("*") if p.is_file()}
+
+        before = inventory()
+        for action in (workflow.prepare_review, workflow.check_review, workflow.apply_review):
+            args = () if action is workflow.prepare_review else (self.batch / "review.json",)
+            with self.subTest(action=action.__name__):
+                with self.assertRaisesRegex(ValueError, "LEGACY_NOVEL_STATE_ROOT"):
+                    action(self.repo, self.batch, *args)
+                self.assertEqual(inventory(), before)
+                self.assertFalse(old_root.exists())
 
 
 if __name__ == "__main__":

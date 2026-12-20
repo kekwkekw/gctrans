@@ -7,16 +7,12 @@
 /tests/** -text
 /contracts/** -text
 /staging/** -text
-/scripts/crawl_only.py -text
-/scripts/crypto.py -text
 /.gitignore -text
 /candidate/** -text
 /THIRD_PARTY_LICENSES/** -text
 /LICENSE -text
 /*.md -text
-/.github/workflows/crawl_only.yml -text
 /NuGet.Config -text
-/scripts/__init__.py -text
 /docs/** -text
 /translation/** -text
 /knowledge-layer/provenance/corpus-changes/** -text

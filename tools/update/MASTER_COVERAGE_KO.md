@@ -1,16 +1,16 @@
 # Master coverage 회복 경로
 
-Master 원문은 `scripts/crawl_only.py --lane Master`로 취득한다. `--lane UI`는 지정 prefab/TextAsset을 읽는 별도 경로이며 Master corpus 갱신을 대신하지 않는다.
+로컬에서 인계받은 Master 스냅샷과 별도의 원문 기준본을 준비한다. UI 스냅샷만으로 Master의 범위를 판단할 수 없다.
 
 현재 검수에서는 입력 기준본의 `(table, field, exact JP)`를 비교하고 기존 한국어 전용 키를 보존한다. 2026-10-27 초기 회복 작업에서는 고정된 기준 Master 목록에서 원문 키 32,592개를 비교 입력으로 사용했다.
 
 ```powershell
-python scripts/crawl_only.py --lane Master --platform WebGL --acquire --master-coverage-baseline <master-baseline.json> --master-baseline-ref <source-ref> --output <work/scan.json>
+python tools/update/master_coverage.py plan --baseline <master-baseline.json> --baseline-ref <source-ref> --package translations/ko --source-snapshot <work/scan.json> --output <work/master-coverage.json>
 python tools/update/master_coverage.py apply-draft --plan <work/master-coverage.json> --draft <work/recovery-draft.json> --package translations/ko --output <work/applied.json>
 python tools/update/master_coverage.py plan --baseline <master-baseline.json> --baseline-ref <source-ref> --package translations/ko --source-snapshot <work/scan.json> --output <work/coverage-after.json>
 ```
 
-원문 취득에는 기존 private crypto helper 환경 설정을 사용한다. helper와 raw cache는 배포하지 않는다. PC는 기존의 명시적 local asset/asset key 경로를 유지한다. WebGL 취득을 PC 최신 취득으로 표시하지 않는다.
+인계 파일의 출처와 관측 범위를 확인한다. WebGL 취득을 PC 최신 취득으로 표시하지 않는다.
 
 초벌 파일은 plan의 `missing`과 정확히 같은 키를 갖는 JSON 배열이다. 각 행에 `table`, `field`, `jp`, `ko`를 넣는다. 숫자/태그/변수/줄바꿈 보존 검사 후 빠진 키만 추가한다. 기존 Master가 plan 이후 바뀌었으면 중단한다. `manifest.json`은 기존 빌더로 갱신한다. 중립적 AP·숫자 포맷·내부 식별자만 `disposition: keep_source`로 명시해 원문을 보존할 수 있다. 일본어를 그대로 넣어 coverage를 채우는 것은 허용하지 않는다.
 

@@ -26,7 +26,7 @@ git archive --format=zip --output=<new-history.zip> e6730d5ce82165c54183c2f50f7d
 ```
 
 현재 corpus 적용 영수증과 볼칸 정책 해소 목록은 [knowledge-layer](../knowledge-layer/README.md)에 남긴다.
-미해결 Master·UI·전투 Novel과 crawler의 공개 근거는 [staging 안내](../staging/README.md)에서 확인한다.
+미해결 Master·UI·전투 Novel과 과거 원문 조사의 근거는 [staging 안내](../staging/README.md)에서 확인한다. [인계 범위](CRAWLER_ALL_ASSETS_KO.md)에서 당시 운영 문서를 찾을 수 있다.
 과거 검수본의 승인·정적 검사·Git 적용·Native 검증은 서로 다른 상태이며 현재 runtime의 전체 PASS로 승계하지 않는다.
 
 현재 Knowledge에 남은 과거 출처 경로는 위 commit에서 해석한다. 삭제된 원장을 현재 입력으로 되살리거나

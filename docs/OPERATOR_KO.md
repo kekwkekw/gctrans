@@ -2,7 +2,7 @@
 
 이 문서 하나만 읽고 정상 Novel 번역·검수·반영 경로를 시작할 수 있어야 한다. 명령은 저장소 루트에서 실행한다.
 
-Master/UI와 GCMod 한국어 패치의 현행 수집·검수·배포 준비는 [TRANSLATION_PIPELINE_KO.md](TRANSLATION_PIPELINE_KO.md)를 따른다. 아래 Novel 운영 절차는 그대로 유지한다.
+Master/UI와 GCMod 한국어 패치의 현행 입력·검수·배포 준비는 [TRANSLATION_PIPELINE_KO.md](TRANSLATION_PIPELINE_KO.md)를 따른다. 아래 Novel 운영 절차는 그대로 유지한다.
 
 현재 소스·번역의 기준은 작업을 시작할 때 확인한 public `main`이다. 실제 PC의 설치 상태, selected current, DLL, 설정과 font는 저장소 상태와 별도로 확인한다.
 
@@ -32,7 +32,7 @@ Master/UI와 GCMod 한국어 패치의 현행 수집·검수·배포 준비는 [
 ### Codex
 
 - 현재 public main 확인과 작업 checkout 유지
-- source scan·원문 취득·원문 정리
+- 로컬 원문 인계와 출처 확인
 - `novel prepare`와 Codex 초벌
 - 구조·태그·변수·정확한 JP identity 검사
 - PRO 검수 결과의 exact import
@@ -97,27 +97,19 @@ python -X utf8 tools/update/cli.py novel --help
 
 > 업데이트 확인 또는 재번역 대상 선정 → JP 원문 정리 → Codex 초벌 → `novel review` 구조 검사 → ChatGPT PRO 의미검수 → `novel check` → `novel apply` → package·diff 검증 → 승인된 Git 반영
 
-### 4.1 업데이트 확인과 raw 취득
+### 4.1 입력 확인
 
-기존 source state와 private raw cache를 계속 사용한다.
+로컬에서 전달받은 원문 묶음의 대상 ID, 프로필, 관측 범위와 파일 해시를 확인한다. 관측 실패는 기술적인 오류로 기록한다. 후보에서 빠진 항목의 번역은 유지한다.
 
-```powershell
-python -X utf8 tools/update/cli.py scan -- --platform WebGL --lane Novel --acquire --state-root source-state --raw-root private-source-cache --output source-out/scan.json
-```
-
-- `--acquire`는 실제 raw 취득을 시도한다.
-- metadata만 비교할 때는 저장 inventory를 사용하고 `--acquire`를 생략한다.
-- PC asset은 명시적 local asset 경로를 사용한다.
-- 관측·추출 실패는 해당 source의 기술적 오류이며 콘텐츠 HOLD가 아니다.
-- source 삭제 후보가 번역 파일을 자동 삭제하지 않는다.
-
-외부 HTTP·Unity decoder·local helper는 `docs/EXTERNAL_DEPENDENCIES_KO.md`를 따른다.
+스냅샷 입력에는 `Novel.json`과 그 안의 상대 경로를 보존한 `raw` 사본이 필요하다. 작업이 끝날 때까지 경로를 유지한다. 검수·적용 과정에서 선택한 원본과 TextAsset을 다시 읽는다.
 
 ### 4.2 TextAsset 또는 저장 원문으로 prepare
 
 ```powershell
-python -X utf8 tools/update/cli.py novel prepare --repo . --batch work/novels/<batch> --source-snapshot source-out/scan.json --raw-root private-source-cache --state-root source-state --source-id <source-id>
+python -X utf8 tools/update/cli.py novel prepare --repo . --batch work/novels/<batch> --source-snapshot <inputs>/Novel.json --raw-root <inputs>/raw --source-id <source-id>
 ```
+
+로컬 인계 절차로 시작한 작업은 같은 환경에서 검수·적용·결과 전달까지 마친다. 이 CLI는 원본 대기열을 변경하지 않는다. 구형 상태 경로가 저장된 배치는 원래 엔진에서 마무리한다. `LEGACY_NOVEL_STATE_ROOT`가 발생하면 기존 배치의 해시나 경로를 편집하지 않는다.
 
 이미 확보한 원문 파일은 `--source-manifest`로 사용한다. 여러 편은 `--source-id`를 반복한다.
 
@@ -146,7 +138,7 @@ raw 취득이 후순위인 기존 재번역은 특정 checkout의 Novel 사전�
 python -X utf8 tools/update/cli.py novel prepare --repo . --batch work/novels/<batch> --source-current-jp-keys --source-id <source-id> --reason legacy_retranslation
 ```
 
-이 경로는 fresh crawl이나 TextAsset 확인을 주장하지 않는다.
+이 입력으로 현재 게임의 원본이나 TextAsset을 확인했다고 판단하지 않는다.
 
 - JP key 순서와 bytes를 그대로 보존한다.
 - 기존 KO는 snapshot·context·초벌 입력에 넣지 않는다.
@@ -203,8 +195,11 @@ python -X utf8 tools/update/cli.py novel apply --repo . --batch work/novels/<bat
 
 ### 4.7 package와 Git 경계
 
+단일 DLL 검사는 고정 커밋에서 내보낸 7.x 전용 폴더를 대상으로 한다. 두 제품이 함께 있는 저장소 루트를 넘기면 혼합 DLL 검사에 실패한다. 작업 중인 미커밋 변경은 HEAD 내보내기에 포함되지 않는다.
+
 ```powershell
-python -X utf8 tools/update/cli.py preflight --candidate-root . --report <local-preflight.json>
+python tools/export_git_rc.py --repo . --ref HEAD --output <new-7x-export>
+python -X utf8 tools/update/cli.py preflight --candidate-root <new-7x-export> --report <local-preflight.json>
 python tools/gcmod_release.py verify
 python tools/gcmod_release.py pack --output work/translation-update/update.zip
 python tools/gcmod_release.py verify-archive --archive work/translation-update/update.zip
@@ -241,6 +236,4 @@ Novel·Names·Master 변경은 완전 package와 재시작 경계를 사용한�
 - 퇴역한 자동 번역 writer
 - historical receipt를 현재 번역 authority로 사용하는 경로
 
-역사 확인은 Git history와 필요한 최소 provenance로 수행한다. 현재 작업자는 이 문서와 실제 main의 CLI를 기준으로 판단한다. `.github/workflows/crawl_only.yml`은 선택적인 one-shot metadata 확인용이며 raw 취득이나 자동 번역 writer가 아니다.
-
-전 자산 취득·추출은 명시적 `--lane All`을 사용한다. 기본 Novel 경로와 별도 상태를 유지하며, raw/실패 보존과 Master/UI coverage 측정만 수행한다. 실행·중단·재개 방법은 [CRAWLER_ALL_ASSETS_KO.md](CRAWLER_ALL_ASSETS_KO.md)를 따른다.
+과거 원문 조사 결과와 당시의 절차는 [인계 및 보존 범위](CRAWLER_ALL_ASSETS_KO.md)에서 확인한다.

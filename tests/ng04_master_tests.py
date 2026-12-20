@@ -19,15 +19,28 @@ class MasterReconciliationTests(unittest.TestCase):
     def test_actual_candidate_exact_restoration_and_refs(self):
         root = ROOT/'translations/ko'
         raw = (root/'master.json').read_bytes()
-        # One-time accepted restoration assertion, not a DLL/data-updater gate.
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), '4fde0c27447fd15f58415c983670fc374012117e9543141afb31837ff5152ede')
+        # Compare current bytes and semantic content with independent package records.
+        from legacy_semantic import compute
+        manifest = read_json(root/'release-manifest.json')
+        record, = (r for r in manifest['files'] if r['path'] == 'master.json')
+        digest = hashlib.sha256(raw).hexdigest()
+        self.assertEqual((digest, len(raw)), (record['sha256'], record['size']))
         master = read_json(root/'master.json')
+        self.assertEqual(compute(master), read_json(root/'manifest.json')['master'])
         resources, bindings = read_json(root/'ui/resources.json'), read_json(root/'ui/bindings.json')
         refs = active_master_refs(resources, bindings)
         self.assertEqual(len(refs), 5)  # current candidate observation
         leaves = flatten_master(master)
         self.assertTrue(all(leaves.get(key) for key in refs))
-        self.assertEqual(observed_scope(master), {'tables': 62, 'fields': 101, 'entries': 31566})
+        # Counts describe the known fixtures only. Future approved updates may add keys.
+        fixtures = {
+            '4fde0c27447fd15f58415c983670fc374012117e9543141afb31837ff5152ede': (62, 101, 31566),
+            '9af4c61177ac3dc8656e3e93bd7aac64383cb8570d900fbda4b76bdd3a3035f0': (68, 114, 35524),
+        }
+        measured = (len(master), sum(map(len, master.values())), sum(len(v) for t in master.values() for v in t.values()))
+        self.assertEqual(observed_scope(master), dict(zip(('tables', 'fields', 'entries'), measured)))
+        if digest in fixtures:
+            self.assertEqual(measured, fixtures[digest])
         self.assertFalse(verify_master_delta(master, master, resources=resources, bindings=bindings)['permanent_cardinality_gate'])
 
     def test_current_master_descriptor_matches_actual_payload(self):
@@ -180,13 +193,18 @@ class MasterReconciliationTests(unittest.TestCase):
 
     def test_translation_off_native_bridge_is_narrow_source_guard(self):
         # Config has Unity dependency; this is SOURCE coverage, not active native execution.
-        source = (ROOT/'source/GCMod.Candidate/Legacy/LegacyTranslationRuntime.cs').read_text(encoding='utf-8')
-        self.assertIn('!Config.Translation.Value', source)
-        self.assertIn('Config.Translation.Value && snapshot.Origin', source)
-        self.assertIn('Config.MasterDataTables.Value', source)
-        manager = (ROOT/'source/GCMod.Candidate/Legacy/TranslationManager.cs').read_text(encoding='utf-8')
-        self.assertIn('|| !Config.Translation.Value', manager)
-        self.assertIn('|| !MasterDataTranslator.IsEnabled(tableName, enabled)',manager)
+        project = ROOT/'source/GCMod.Candidate'
+        plugin = (project/'GCMod/Plugin.cs').read_text(encoding='utf-8')
+        manager = (project/'GCMod.Services/TranslationManager.cs').read_text(encoding='utf-8')
+        self.assertIn('if (GCMod.Config.Translation.Value)', plugin)
+        self.assertIn('return Trans.TranslateMasterData(attribute.Object, json);', plugin)
+        self.assertIn('if (translationSession == null || !Config.Translation.Value)', manager)
+        self.assertIn('if (translationSession != null && Config.Translation.Value)', manager)
+        guard = manager.split('public string TranslateMasterData(', 1)[1].split('GetMasterForUseAsync()', 1)
+        self.assertEqual(len(guard), 2)
+        self.assertIn('string[] value = Config.MasterDataTables.Value;', guard[0])
+        self.assertRegex(guard[0], r'if \(translationSession == null \|\| !Config\.Translation\.Value '
+                                   r'\|\| !MasterDataTranslator\.IsEnabled\(tableName, value\)\)\s*\{\s*return json;\s*\}')
 
 
 if __name__ == '__main__':
@@ -198,7 +216,7 @@ if __name__ == '__main__':
                                 'Translation_OFF_native_bridge':'SOURCE_INSPECTION_ONLY; managed ownership CPU is separate',
                                 'native_hook':'NOT_RUN','game':'NOT_RUN'},
               'finite_merge_policy':'known common baseline or exact leaf authority; conflict keys held, independent Master and Novel work preserved',
-              'tests':['A01 exact accepted Master bytes','A02 current non-target metadata/inventory preservation',
+              'tests':['A01 manifest-bound Master bytes and references','A02 current non-target metadata/inventory preservation',
                        'A05 finite leaf and first-integration product fixture','targeted Master delta/ref gate'],
               'permanent_cardinality_gate':False}
     (ROOT/'audit/NG04_MASTER_PRODUCT_TESTS.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

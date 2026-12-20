@@ -3,14 +3,14 @@
 No network/native call, no private helper, no semantic edit in candidate bytes.
 Output is an explicit disposable directory, distinct from the authoring/runtime stores.
 """
-import argparse, copy, hashlib, json, os, subprocess, sys
+import argparse, copy, json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'tests')]
 from build_manifests import encode
 from contract_validation import read_json
-from ng04_apply_tests import small_package, ui_inputs, correction
+from ng04_apply_tests import small_package, ui_inputs, correction, source
 from update.apply_review import freeze_input
 
 def run(destination):
@@ -20,31 +20,29 @@ def run(destination):
         env.pop(key, None)
     records = []
     def execute(name, arguments, expected=0, cli=True):
-        command = [sys.executable,'-I','-S','-X','utf8'] + ([str(ROOT/'tools/update/cli.py')] if cli else []) + arguments
-        result = subprocess.run(command, cwd=area, env=env, capture_output=True, text=True, timeout=120)
+        command = [sys.executable,'-B','-I','-S','-X','utf8'] + ([str(ROOT/'tools/update/cli.py')] if cli else []) + arguments
+        result = subprocess.run(command, cwd=area, env=env, capture_output=True, encoding='utf-8', timeout=120)
         records.append({'name':name,'command':command,'exit':result.returncode,
                         'expected_exit':expected,'status':'PASS' if result.returncode==expected else 'FAIL',
                         'stderr':result.stderr[-2000:]})
         assert result.returncode == expected, (name,result.stdout,result.stderr)
         return json.loads(result.stdout) if result.stdout.strip().startswith('{') else result.stdout
-    execute('help',['--help']); execute('scan help',['scan','--help'])
-    execute('safe imports',['-c',"import sys;sys.path.insert(0,"+repr(str(ROOT))+");import scripts.crawl_only, scripts.crypto, tools.update.source_scan;print('safe imports PASS')"],cli=False)
-    unknown = execute('PC no locator',['scan','--platform','PC','--state-root',str(area/'unknown-state'),'--raw-root',str(area/'unknown-raw'),'--output',str(area/'unknown.json')],2)
-    assert unknown['operation_status']=='OBSERVATION_UNAVAILABLE' and unknown['reason']=='PC_SOURCE_LOCATOR_REQUIRED'
-    assert (area/'unknown.json').is_file()
-    asset = area/'explicit-synthetic-asset'; asset.write_bytes(b'NG06 metadata fixture')
-    base = ['scan','--platform','PC','--state-root',str(area/'source-state'),'--raw-root',str(area/'source-raw'),
-            '--local-asset',str(asset),'--asset-key','notinit/novel_script/sts_'+next((ROOT/'translations/ko/novels').glob('*.json')).stem+'.dmm']
-    for label in ('first','second'):
-        observed = execute('metadata '+label,base+['--output',str(area/(label+'.json'))])
-        assert observed['operation_status']=='METADATA_ONLY_PLAN' and observed['raw_acquisition_status']=='NOT_ACQUIRED'
-    difference = execute('scan envelopes to diff',['diff','--previous',str(area/'first.json'),'--current',str(area/'second.json'),'--report',str(area/'diff.json')])
-    assert difference['changes']==[]
+    execute('help',['--help'])
+    execute('no acquisition command',['scan','--help'],2)
+    execute('safe imports',['-c',"import sys;sys.path.insert(0,"+repr(str(ROOT/'tools'))+");"
+                            "import gcmod_release, novel_workflow, update.translation_update, update.source_input"],cli=False)
+    # Replay hand-off data from disk. Neither side of the comparison can acquire data.
+    before = source()
+    after = source({'locator':{'resource':'fixture'},'jp':'合成'})
+    (area/'first.json').write_bytes(encode(before))
+    envelope = {'state':{'profile':after['profile']},'metrics':{},'sourceSnapshot':after}
+    (area/'second.json').write_bytes(encode(envelope))
+    difference = execute('hand-off diff',['diff','--previous',str(area/'first.json'),'--current',str(area/'second.json'),'--report',str(area/'diff.json')])
+    change, = difference['changes']
+    assert change['classification']=='REVIEW_SOURCE_CONTEXT' and change['automatic_semantic_approval'] is False
     malformed = area/'malformed.json'; malformed.write_text('{}',encoding='utf-8')
     bad = execute('malformed source typed reject',['diff','--previous',str(area/'first.json'),'--current',str(malformed),'--report',str(area/'bad-diff.json')],2)
     assert bad['status']=='REJECTED_SOURCE_INPUT'
-    unavailable = execute('optional raw decoder absent only acquisition lane',base+['--acquire','--output',str(area/'acquire.json')],2)
-    assert unavailable['code']=='SOURCE_UNITY_DECODER_REQUIRED'
     # Small real-contract package: fixture-only KO, no old archive or runtime dependency.
     package = small_package(area/'fixture-package'); state = area/'authoring'
     owned, cold = freeze_input(package,state); resource,row = ui_inputs(owned)
@@ -70,7 +68,7 @@ def run(destination):
     report={'schema':'gc-ng06-extracted-command-replay-v1','status':'PASS','root':str(ROOT),'commands':records,
             'environment':{'PYTHONPATH':'REMOVED','site_packages':'DISABLED_WITH_S','isolated_interpreter':True,
                            'private_helper':'NOT_SUPPLIED','original_workspace_source':'NOT_USED'},
-            'python':sys.version,'source_observation':'SYNTHETIC_METADATA_ONLY; no real source acquisition',
+            'python':sys.version,'source_observation':'SYNTHETIC_HANDOFF_ONLY',
             'next_package':str(current),'request_outcomes':applied['request_outcomes'],'apply_metrics':applied['apply_metrics'],
             'cold_import_metrics':cold,'semantic_changes':'DISPOSABLE_FIXTURES_ONLY','native':'NOT_RUN','game':'NOT_RUN','network_requests':0}
     (area/'REPLAY_RESULTS.json').write_bytes(encode(report)); print(json.dumps({'status':'PASS','commands':len(records),'report':str(area/'REPLAY_RESULTS.json')}))

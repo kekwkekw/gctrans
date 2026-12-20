@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'tests')]
-from ng05_operator_tests import OperatorTests
+import ng05_operator_tests
+from repository_layout_tests import export_fixture
 from ng04_apply_tests import correction, layout_review, ui_inputs
 from update.apply_review import apply_review
 from update.operator_review import plan_ui_edit
@@ -13,7 +14,7 @@ from update.preflight import preflight
 from contract_validation import read_json
 from build_manifests import encode
 
-class CloseoutTests(OperatorTests):
+class CloseoutTests(ng05_operator_tests.OperatorTests):
     # Reuse fixture setup, not the inherited test catalog (run separately).
     def test_G02_every_source_obligation_is_held_while_UI_commits(self):
         resources = read_json(self.owned/'ui/resources.json')['resources']
@@ -67,7 +68,11 @@ class CloseoutTests(OperatorTests):
         self.assertEqual(read_json(self.state/'authoring-current.json')['next_package'], str(current))
 
     def test_G03_axes_and_duplicate_risk_are_metadata_only(self):
-        result = preflight(ROOT)
+        export = ROOT
+        if (ROOT/'.git').exists():
+            export = self.area/'export'
+            export_fixture(export)
+        result = preflight(export)
         self.assertEqual(result['status'], 'OFFLINE_ARTIFACT_PASS')
         self.assertEqual(result['artifact']['status'], 'PASS')
         self.assertEqual(result['schema'], 'gcmod-update-preflight-v1')
@@ -80,12 +85,23 @@ class CloseoutTests(OperatorTests):
         (plugins/'GCMod.dll').write_bytes(b'MZ'+b'\x01\x00\x05GCMod')
         (plugins/'GCUI12Residuals.dll').write_bytes(b'fixture')
         medium = self.area/'medium-fixture'; medium.write_bytes(b'fixture-not-font-proof')
-        result = preflight(ROOT, self.area/'missing-dependencies', medium, plugins)
+        result = preflight(export, self.area/'missing-dependencies', medium, plugins)
         self.assertTrue(all(d['status'] == 'MISSING' for d in result['dependencies']))
         self.assertEqual(result['font']['status'], 'FOUND')
         self.assertEqual(result['plugins']['status'], 'RISKS_FOUND')
         self.assertEqual(len(result['plugins']['risks']), 2)
         self.assertEqual(result['native_trial']['glyph'], 'NOT_RUN')
+        if export != ROOT:
+            # Only the disposable 7.x export is mutated, never the shared checkout.
+            (export/'candidate/GCCanvas.dll').write_bytes(b'MZfixture')
+            mixed = preflight(export)
+            self.assertEqual(mixed['status'], 'ARTIFACT_FAIL')
+            self.assertFalse(mixed['checks']['single_candidate_no_addon_mixture'])
+
+def load_tests(loader, tests, pattern):
+    # The operator suite is independently discovered. Only its fixture is shared.
+    return unittest.TestSuite(CloseoutTests(name) for name in loader.getTestCaseNames(CloseoutTests)
+                              if name in CloseoutTests.__dict__)
 
 if __name__ == '__main__':
     names = [name for name in CloseoutTests.__dict__ if name.startswith('test_G')]
