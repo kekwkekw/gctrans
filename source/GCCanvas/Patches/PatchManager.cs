@@ -57,6 +57,12 @@ public static class PatchManager
 
     public static bool Uninstall()
     {
+        // Always restore transient UI/zoom/image state before unpatching so even a partial
+        // rollback never leaves dialogue hidden, zoom stuck, or reentrant callbacks bypassing
+        // ImagePatch's final-clear interception.
+        try { CleanScreenshotController.ForceRestore(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Screenshot restore: {ex.Message}"); }
+        try { CgZoomController.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Zoom clear: {ex.Message}"); }
+        try { ImagePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Image clear: {ex.Message}"); }
         ZoomReady = false;
         foreach (var owner in Installed.ToArray())
         {
@@ -65,10 +71,11 @@ public static class PatchManager
         }
         if (Installed.Count > 0) return false;
         foreach (Action cleanup in new Action[] {
-            CgZoomController.Reset, SettingsUiPatch.Cleanup, FrameRateSettings.RestoreNative,
+            CleanScreenshotController.ForceRestore, CgZoomController.Clear, SettingsUiPatch.Cleanup, FrameRateSettings.RestoreNative,
             TextStylePatch.Clear, VisualPatch.ClearBackgrounds, CgMessageLayoutPatch.Clear,
             () => GlossaryPatch.Refresh(false), () => ChoicePatch.Refresh(false),
-            TextConfigPatch.Clear, MessageRevealerPatch.Clear, UiPatch.Clear, TranslationPatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
+            TextConfigPatch.Clear, MessageRevealerPatch.Clear, UiPatch.Clear, TranslationPatch.RestoreAndClear,
+            ImagePatch.Clear, DisplayForms.Clear, GlossaryPatch.Clear
         })
         {
             try { cleanup(); }

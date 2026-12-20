@@ -17,14 +17,79 @@ namespace GCCanvas.Patches;
 [HarmonyPatch]
 public static class UiPatch
 {
+    public readonly struct RestoreState
+    {
+        public readonly string Source;
+        public readonly string Written;
+        public readonly long Generation;
+        public readonly int TargetId;
+        public RestoreState(string source, string written, long generation, int targetId)
+        {
+            Source = source;
+            Written = written;
+            Generation = generation;
+            TargetId = targetId;
+        }
+    }
+
+    private sealed record LegacyEntry(Text Component, string Original, string Applied, long Generation);
+
     private static Dictionary<string, string> _translations = new(StringComparer.Ordinal);
     private static readonly Dictionary<int, TMP_Text> _trackedTmp = new();
     private static readonly Dictionary<int, float> MissionOriginalX = new();
-    private static readonly Dictionary<int, (Text Component, string Original)> _legacyOriginals = new();
-
+    private static readonly Dictionary<int, LegacyEntry> _legacyOriginals = new();
+    private static readonly Dictionary<int, long> _legacyGenerations = new();
+    private static readonly Dictionary<int, long> _generations = new();
+    private static readonly Dictionary<int, int> _activeSnapshots = new();
+    private static long _nextGeneration;
+    private static long _nextLegacyGeneration;
 
     [ThreadStatic]
-    private static bool _isTranslating;
+    private static int _translatingTmpId;
+
+    [ThreadStatic]
+    private static int _suppressLegacyId;
+
+    [ThreadStatic]
+    private static string _suppressLegacyValue;
+
+    private static bool _clearing;
+
+    private static void WriteLegacyText(Text component, int id, string value)
+    {
+        int prevId = _suppressLegacyId;
+        string prevVal = _suppressLegacyValue;
+        _suppressLegacyId = id;
+        _suppressLegacyValue = value;
+        try { component.text = value; }
+        finally { _suppressLegacyId = prevId; _suppressLegacyValue = prevVal; }
+    }
+
+    private static void EnterSnapshot(int id)
+    {
+        _activeSnapshots[id] = _activeSnapshots.TryGetValue(id, out var depth) ? depth + 1 : 1;
+    }
+
+    private static void ExitSnapshot(int id)
+    {
+        if (!_activeSnapshots.TryGetValue(id, out var depth)) return;
+        if (depth <= 1) _activeSnapshots.Remove(id);
+        else _activeSnapshots[id] = depth - 1;
+    }
+
+    internal static void NotifyExternalWrite(TMP_Text text)
+    {
+        if (text == null) return;
+        int id = text.GetInstanceID();
+        if (_generations.Count >= 8192 && !_generations.ContainsKey(id))
+        {
+            foreach (int key in _generations.Keys.ToArray())
+                if (!_activeSnapshots.ContainsKey(key)) _generations.Remove(key);
+        }
+        _generations[id] = ++_nextGeneration;
+    }
+
+    private static long CurrentGeneration(int id) => _generations.TryGetValue(id, out var g) ? g : 0L;
 
     internal static void Publish(Dictionary<string, string> entries)
     {
@@ -155,12 +220,44 @@ public static class UiPatch
         return TryLabel(source, out target);
     }
 
-    internal static string ReadBuffer(TMP_Text text)
+    private static bool BufferEquals(TMP_Text text, string expected)
+    {
+        if (expected == null) return false;
+        var backing = text.m_TextBackingArray;
+        int count = backing.m_Index;
+        if (count == 0) return expected.Length == 0;
+        var array = backing.m_Array;
+        if (count < 0 || array == null || count > array.Length) return false;
+        int pos = 0;
+        for (int i = 0; i < count; i++)
+        {
+            uint cp = array[i];
+            if (cp > 0x10FFFF) return false;
+            if (cp > 0xFFFF)
+            {
+                if (pos + 1 >= expected.Length || !char.IsSurrogatePair(expected[pos], expected[pos + 1]) ||
+                    (uint)char.ConvertToUtf32(expected[pos], expected[pos + 1]) != cp)
+                    return false;
+                pos += 2;
+            }
+            else
+            {
+                if (pos >= expected.Length || expected[pos] != (char)cp) return false;
+                pos++;
+            }
+        }
+        return pos == expected.Length;
+    }
+
+    internal static string ReadBuffer(TMP_Text text) => ReadBuffer(text, 6000);
+
+    private static string ReadBuffer(TMP_Text text, int maxLength)
     {
         var backing = text.m_TextBackingArray;
         int count = backing.m_Index;
+        if (count == 0) return string.Empty;
         var array = backing.m_Array;
-        if (count <= 0 || count > 6000 || array == null || count > array.Length) return null;
+        if (count < 0 || count > maxLength || array == null || count > array.Length) return null;
         var value = new System.Text.StringBuilder(count);
         for (int i = 0; i < count; i++)
         {
@@ -187,6 +284,7 @@ public static class UiPatch
     {
         RestoreMission(id);
         _trackedTmp.Remove(id);
+        _generations.Remove(id);
         TextConfigPatch.Forget(id);
         TypedItemPatch.Forget(id);
     }
@@ -235,17 +333,19 @@ public static class UiPatch
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.PopulateTextProcessingArray))]
     [HarmonyPrefix]
-    public static void PopulatePrefix(TMP_Text __instance, out string __state)
+    public static void PopulatePrefix(TMP_Text __instance, out RestoreState __state)
     {
-        __state = null;
-        if (_isTranslating || __instance == null || UiTextScope.IsProtected(__instance)) return;
+        __state = default;
+        if (_clearing || __instance == null || UiTextScope.IsProtected(__instance)) return;
+        int instId = __instance.GetInstanceID();
+        if (instId == _translatingTmpId) return;
 
         try
         {
             string source = ReadBuffer(__instance);
             if (string.IsNullOrEmpty(source) || (!ContainsLabelCharacters(source) && !_translations.ContainsKey(source)))
             {
-                if (MissionOriginalX.Count != 0) RestoreMission(__instance.GetInstanceID());
+                if (MissionOriginalX.Count != 0) RestoreMission(instId);
                 return;
             }
 
@@ -261,8 +361,11 @@ public static class UiPatch
                 if (TranslationDiagnostics.Enabled) ReportUntranslated(__instance, id, source);
                 return;
             }
-            __state = source;
-            _isTranslating = true;
+            long gen = CurrentGeneration(id);
+            EnterSnapshot(id);
+            __state = new RestoreState(source, target, gen, id);
+            int prevTarget = _translatingTmpId;
+            _translatingTmpId = id;
             try
             {
                 __instance.PopulateTextBackingArray(target);
@@ -270,19 +373,26 @@ public static class UiPatch
             }
             finally
             {
-                _isTranslating = false;
+                _translatingTmpId = prevTarget;
             }
         }
         catch (Exception ex)
         {
             WarnOnce("Populate", ex);
-            if (__state != null && __instance != null)
+            if (__state.Source != null)
             {
-                _isTranslating = true;
-                try { __instance.PopulateTextBackingArray(__state); }
-                catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
-                finally { _isTranslating = false; }
-                __state = null;
+                int id = __state.TargetId;
+                ExitSnapshot(id);
+                if (__instance != null && CurrentGeneration(id) == __state.Generation &&
+                    BufferEquals(__instance, __state.Written))
+                {
+                    int prevTarget = _translatingTmpId;
+                    _translatingTmpId = id;
+                    try { __instance.PopulateTextBackingArray(__state.Source); }
+                    catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
+                    finally { _translatingTmpId = prevTarget; }
+                }
+                __state = default;
             }
         }
     }
@@ -304,67 +414,114 @@ public static class UiPatch
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.PopulateTextProcessingArray))]
     [HarmonyFinalizer]
-    public static Exception PopulateFinalizer(TMP_Text __instance, string __state, Exception __exception)
+    public static Exception PopulateFinalizer(TMP_Text __instance, RestoreState __state, Exception __exception)
     {
-        if (__state != null && __instance != null)
+        if (__state.Source != null)
         {
-            _isTranslating = true;
-            try { __instance.PopulateTextBackingArray(__state); }
-            catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
-            finally { _isTranslating = false; }
+            int id = __state.TargetId;
+            try
+            {
+                if (__instance != null && CurrentGeneration(id) == __state.Generation &&
+                    BufferEquals(__instance, __state.Written))
+                {
+                    int prevTarget = _translatingTmpId;
+                    _translatingTmpId = id;
+                    try { __instance.PopulateTextBackingArray(__state.Source); }
+                    catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
+                    finally { _translatingTmpId = prevTarget; }
+                }
+            }
+            finally
+            {
+                ExitSnapshot(id);
+            }
         }
         return __exception;
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.GetPreferredValues), new[] { typeof(string) })]
     [HarmonyPrefix]
-    public static void MeasureSinglePrefix(TMP_Text __instance, out string __state)
+    public static void MeasureSinglePrefix(TMP_Text __instance, string __0, out RestoreState __state)
     {
-        __state = __instance != null ? ReadBuffer(__instance) : null;
+        __state = BeginMeasure(__instance, __0);
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.GetPreferredValues), new[] { typeof(string) })]
     [HarmonyFinalizer]
-    public static void MeasureSingleFinalizer(TMP_Text __instance, string __state) => RestoreMeasureBuffer(__instance, __state);
+    public static void MeasureSingleFinalizer(TMP_Text __instance, RestoreState __state) => RestoreMeasureBuffer(__instance, __state);
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.GetPreferredValues), new[] { typeof(string), typeof(float), typeof(float) })]
     [HarmonyPrefix]
-    public static void MeasureSizedPrefix(TMP_Text __instance, out string __state)
+    public static void MeasureSizedPrefix(TMP_Text __instance, string __0, out RestoreState __state)
     {
-        __state = __instance != null ? ReadBuffer(__instance) : null;
+        __state = BeginMeasure(__instance, __0);
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.GetPreferredValues), new[] { typeof(string), typeof(float), typeof(float) })]
     [HarmonyFinalizer]
-    public static void MeasureSizedFinalizer(TMP_Text __instance, string __state) => RestoreMeasureBuffer(__instance, __state);
+    public static void MeasureSizedFinalizer(TMP_Text __instance, RestoreState __state) => RestoreMeasureBuffer(__instance, __state);
 
-    private static void RestoreMeasureBuffer(TMP_Text instance, string state)
+    private static RestoreState BeginMeasure(TMP_Text instance, string trial)
     {
-        if (state == null || instance == null) return;
-        _isTranslating = true;
-        try { instance.PopulateTextBackingArray(state); }
-        catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
-        finally { _isTranslating = false; }
+        if (instance == null) return default;
+        string source = ReadBuffer(instance, int.MaxValue);
+        if (source == null) return default;
+        int id = instance.GetInstanceID();
+        EnterSnapshot(id);
+        return new RestoreState(source, trial ?? string.Empty, CurrentGeneration(id), id);
+    }
+
+    private static void RestoreMeasureBuffer(TMP_Text instance, RestoreState state)
+    {
+        if (state.Source == null) return;
+        int id = state.TargetId;
+        try
+        {
+            if (instance == null || CurrentGeneration(id) != state.Generation) return;
+            if (BufferEquals(instance, state.Source)) return;
+            if (!BufferEquals(instance, state.Written)) return;
+            int prevTarget = _translatingTmpId;
+            _translatingTmpId = id;
+            try { instance.PopulateTextBackingArray(state.Source); }
+            catch (Exception restoreError) { WarnOnce("Restore buffer", restoreError); }
+            finally { _translatingTmpId = prevTarget; }
+        }
+        finally
+        {
+            ExitSnapshot(id);
+        }
     }
 
     [HarmonyPatch(typeof(Text), "text", MethodType.Setter)]
     [HarmonyPrefix]
     public static void SetLegacyTextPrefix(Text __instance, ref string value)
     {
-        if (_isTranslating) return;
-        TextConfigPatch.Bind(__instance, value);
-        if (__instance == null || UiTextScope.IsProtected(__instance)) return;
-
+        if (__instance == null) return;
         int id = __instance.GetInstanceID();
-        if (string.IsNullOrEmpty(value))
+        if (id == _suppressLegacyId && string.Equals(value, _suppressLegacyValue, StringComparison.Ordinal))
+        {
+            _suppressLegacyId = 0;
+            _suppressLegacyValue = null;
+            return;
+        }
+        long gen = ++_nextLegacyGeneration;
+        _legacyGenerations[id] = gen;
+        if (_clearing)
+        {
+            _legacyOriginals.Remove(id);
+            return;
+        }
+        TextConfigPatch.Bind(__instance, value);
+        if (UiTextScope.IsProtected(__instance) || string.IsNullOrEmpty(value))
         {
             _legacyOriginals.Remove(id);
             return;
         }
 
-        _legacyOriginals[id] = (__instance, value);
-        if (TranslationState.IsEnabled && (TextConfigPatch.TryGet(__instance, value, out var translated) ||
-            TryLabel(value, out translated))) value = translated;
+        string original = value;
+        if (TranslationState.IsEnabled && (TextConfigPatch.TryGet(__instance, original, out var translated) ||
+            TryLabel(original, out translated))) value = translated;
+        _legacyOriginals[id] = new LegacyEntry(__instance, original, value, gen);
     }
 
     public static void RefreshActiveTexts()
@@ -390,35 +547,139 @@ public static class UiPatch
         }
         foreach (int id in deadTmp) ForgetTmp(id);
 
-        var deadLegacy = new List<int>();
+        var deadLegacy = new List<(int Id, long Generation)>();
         bool enabled = TranslationState.IsEnabled;
-        foreach (var pair in _legacyOriginals.ToArray())
+        var legacySnapshots = new List<(int Id, LegacyEntry Entry, string BeforeText)>(_legacyOriginals.Count);
+        foreach (var pair in _legacyOriginals)
         {
-            var (component, original) = pair.Value;
-            if (component == null) { deadLegacy.Add(pair.Key); continue; }
-            if (UiTextScope.IsProtected(component)) continue;
+            string before = null;
+            if (pair.Value.Component != null)
+            {
+                try { before = pair.Value.Component.text; } catch { /* destroyed component */ }
+            }
+            legacySnapshots.Add((pair.Key, pair.Value, before));
+        }
+        foreach (var (id, snapshot, beforeText) in legacySnapshots)
+        {
+            var component = snapshot.Component;
+            if (component == null) { deadLegacy.Add((id, snapshot.Generation)); continue; }
+            if (UiTextScope.IsProtected(component)) { deadLegacy.Add((id, snapshot.Generation)); continue; }
+            // Revalidate ownership and live text in case an earlier callback or unhooked write reassigned this component.
+            if (!_legacyOriginals.TryGetValue(id, out var live) || live.Generation != snapshot.Generation || live.Component != component)
+                continue;
             try
             {
-                string next = original;
-                if (enabled && (TextConfigPatch.TryGet(component, original, out var translated) ||
-                    TryLabel(original, out translated))) next = translated;
-                _isTranslating = true;
-                try { component.text = next; }
-                finally { _isTranslating = false; }
+                string current = component.text;
+                if (!string.Equals(current, beforeText, StringComparison.Ordinal) ||
+                    !string.Equals(current, live.Applied, StringComparison.Ordinal))
+                {
+                    // An unhooked write modified this component externally; drop stale ownership.
+                    deadLegacy.Add((id, live.Generation));
+                    continue;
+                }
+                string next = live.Original;
+                if (enabled && (TextConfigPatch.TryGet(component, live.Original, out var translated) ||
+                    TryLabel(live.Original, out translated))) next = translated;
+                WriteLegacyText(component, id, next);
+                if (_legacyOriginals.TryGetValue(id, out var after) && after.Generation == live.Generation)
+                {
+                    if (string.Equals(component.text, next, StringComparison.Ordinal))
+                        _legacyOriginals[id] = after with { Applied = next };
+                    else
+                        deadLegacy.Add((id, live.Generation));
+                }
             }
             catch (Exception ex) { WarnOnce("Legacy refresh", ex); }
         }
-        foreach (int id in deadLegacy) { _legacyOriginals.Remove(id); TextConfigPatch.Forget(id); }
+        // Post-loop check across all live legacy entries (including newly registered generations):
+        // drop stale ownership if any unhooked mutation left component.text != Applied.
+        foreach (var pair in _legacyOriginals.ToArray())
+        {
+            int id = pair.Key;
+            var cur = pair.Value;
+            var component = cur.Component;
+            if (component == null || UiTextScope.IsProtected(component))
+            {
+                deadLegacy.Add((id, cur.Generation));
+                continue;
+            }
+            try
+            {
+                if (!string.Equals(component.text, cur.Applied, StringComparison.Ordinal))
+                    deadLegacy.Add((id, cur.Generation));
+            }
+            catch { deadLegacy.Add((id, cur.Generation)); }
+        }
+        foreach (var (id, gen) in deadLegacy)
+        {
+            if (_legacyOriginals.TryGetValue(id, out var cur) && cur.Generation == gen) _legacyOriginals.Remove(id);
+            if (_legacyGenerations.TryGetValue(id, out var curGen) && curGen == gen) _legacyGenerations.Remove(id);
+            if (!_legacyOriginals.ContainsKey(id)) TextConfigPatch.Forget(id);
+        }
     }
 
     public static void Clear()
     {
         RestoreMissions();
+        var tracked = _trackedTmp.Values.ToArray();
+        var legacies = new List<(int Id, LegacyEntry Entry, string BeforeText)>(_legacyOriginals.Count);
+        foreach (var pair in _legacyOriginals)
+        {
+            string before = null;
+            if (pair.Value.Component != null)
+            {
+                try { before = pair.Value.Component.text; } catch { /* destroyed component */ }
+            }
+            legacies.Add((pair.Key, pair.Value, before));
+        }
         Reported.Clear();
         TranslationDiagnostics.Clear();
         _trackedTmp.Clear();
+        _generations.Clear();
+        _activeSnapshots.Clear();
         TypedItemPatch.Clear();
         _legacyOriginals.Clear();
         _translations.Clear();
+
+        _clearing = true;
+        try
+        {
+            // Rebuild tracked TMP displays so visible screens revert to original JP immediately.
+            foreach (var text in tracked)
+            {
+                if (text == null || UiTextScope.IsProtected(text)) continue;
+                try
+                {
+                    if (text.m_inputSource is TMP_Text.TextInputSources.TextString or TMP_Text.TextInputSources.TextInputBox)
+                        text.ParseInputText();
+                    else
+                        text.PopulateTextProcessingArray();
+                    text.havePropertiesChanged = true;
+                    text.SetVerticesDirty();
+                    text.SetLayoutDirty();
+                }
+                catch (Exception ex) { WarnOnce("TMP restore", ex); }
+            }
+            foreach (var (id, snapshot, beforeText) in legacies)
+            {
+                var component = snapshot.Component;
+                if (component == null || UiTextScope.IsProtected(component)) continue;
+                if (_legacyGenerations.TryGetValue(id, out var curGen) && curGen != snapshot.Generation) continue;
+                try
+                {
+                    string current = component.text;
+                    if (!string.Equals(current, beforeText, StringComparison.Ordinal)) continue;
+                    if (!string.Equals(current, snapshot.Applied, StringComparison.Ordinal)) continue;
+                    if (string.Equals(current, snapshot.Original, StringComparison.Ordinal)) continue;
+                    WriteLegacyText(component, id, snapshot.Original);
+                }
+                catch (Exception ex) { WarnOnce("Legacy restore", ex); }
+            }
+        }
+        finally
+        {
+            _legacyGenerations.Clear();
+            _clearing = false;
+        }
     }
 }

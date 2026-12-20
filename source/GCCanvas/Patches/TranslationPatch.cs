@@ -36,6 +36,12 @@ public static class TranslationPatch
         ChoicePatch.Clear();
     }
 
+    public static void RestoreAndClear()
+    {
+        RefreshActiveNovel(false);
+        Clear();
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(ScriptObjectManager), "Create")]
     public static void SetupTranslation(string prefix, string id)
     {
@@ -221,10 +227,10 @@ public static class TranslationPatch
 
     public static void RefreshActiveNovel(bool korean)
     {
-        try
+        // Re-render current active dialogue window immediately without replaying typewriter.
+        foreach (var pair in new List<KeyValuePair<EventMessageWindow, Line>>(Bodies))
         {
-            // Re-render current active dialogue window immediately without replaying typewriter.
-            foreach (var pair in Bodies)
+            try
             {
                 var window = pair.Key;
                 var line = pair.Value;
@@ -248,29 +254,39 @@ public static class TranslationPatch
                 }
                 finally { _replaying = false; }
             }
-            foreach (var pair in Speakers)
+            catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Body refresh skipped: " + ex.Message); }
+        }
+        foreach (var pair in new List<KeyValuePair<EventMessage, Line>>(Speakers))
+        {
+            try
             {
                 if (pair.Key == null || pair.Key.MessageName == null) continue;
                 var line = pair.Value;
                 line.Display = Display(line.Source, korean, true);
                 pair.Key.MessageName.text = line.Display;
             }
-            foreach (var pair in Titles)
+            catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Speaker refresh skipped: " + ex.Message); }
+        }
+        foreach (var pair in new List<KeyValuePair<EventTitle, Line>>(Titles))
+        {
+            try
             {
                 if (pair.Key == null || pair.Key._TitleMain == null || !pair.Key.isActiveAndEnabled) continue;
                 pair.Value.Display = Display(pair.Value.Source, korean);
                 ((TMP_Text)pair.Key._TitleMain).text = pair.Value.Display;
             }
+            catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Title refresh skipped: " + ex.Message); }
+        }
 
-            ChoicePatch.Refresh(korean);
+        try { ChoicePatch.Refresh(korean); }
+        catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Choice refresh skipped: " + ex.Message); }
 
-            // Sync backlog history entries.
+        // Sync backlog history entries.
+        try
+        {
             SyncBacklog(AdvLogController.Instance, korean);
             RefreshBacklogPopup(AdvLogController.Instance, korean);
         }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning("[Novel] Live refresh skipped: " + ex.Message);
-        }
+        catch (Exception ex) { Plugin.Log.LogWarning("[Novel] Backlog refresh skipped: " + ex.Message); }
     }
 }

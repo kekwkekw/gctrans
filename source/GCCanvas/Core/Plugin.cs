@@ -128,7 +128,6 @@ public class Plugin : BasePlugin
             return false;
         }
         WindowTitleService.Shutdown();
-        ImagePatch.Clear();
         Trans?.Dispose();
         Trans = null;
         if (GCCanvas.Config.MasterDataTables != null) GCCanvas.Config.MasterDataTables.SettingChanged -= OnDataChanged;

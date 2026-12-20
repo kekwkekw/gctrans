@@ -6,7 +6,7 @@ using GCCanvas.Services;
 
 namespace GCCanvas.Patches;
 
-internal enum ItemLabelMode { Exact, ReceiptRarity, QuantitySuffix }
+internal enum ItemLabelMode { Exact, ReceiptRarity, QuantitySuffix, SubUnitRoots }
 
 // Exact lookup remains first. These complete labels were observed in Native UI;
 // no substring translation, hierarchy selectors, or general template parser.
@@ -199,9 +199,14 @@ internal static class UiTextLookup
             // Present always concatenates a space, even when the count is absent.
             if (suffix is not ("" or " ") && (suffix.Length > 32 || !TypedQuantity.IsMatch(suffix))) return false;
         }
+        else if (mode == ItemLabelMode.SubUnitRoots)
+        {
+            if (itemType != 301 || suffix.Length != 0) return false;
+        }
         else if (suffix.Length != 0) return false;
 
-        string field = table == "mTextConfig" ? "ml_value" : "ml_name";
+        string field = mode == ItemLabelMode.SubUnitRoots ? "ml_roots"
+            : table == "mTextConfig" ? "ml_value" : "ml_name";
         if (!lookup(table, field, expectedName, out var ko) || string.IsNullOrEmpty(ko) || ko == expectedName)
             return false;
         translated = ko + suffix;
@@ -535,7 +540,7 @@ internal static class UiTextLookup
     private static readonly Regex PercentPerTurn = new(@"\A(?<sign>[+\-−]?)(?<val>[0-9]{1,4}(?:\.[0-9]+)?)[%％]/ターン\z");
     private static readonly Regex StyledPointCount = new(@"\A(?<n>" + Amount + @")<size=(?<sz>[0-9]{1,3})>点</size>\z");
     private static readonly Regex NextRewardPoints = new(@"\A次の報酬まで[：:]\s*(?<n>" + Amount + @")点\z");
-    private static readonly Regex RankingThresholdPoints = new(@"\A(?<n>" + Amount + @")点以上にてランキング対象\z");
+    private static readonly Regex RankingThresholdPoints = new(@"\A(?<n>" + Amount + @")点以上(?:にて|で)ランキング対象\z");
     private static readonly Regex RemainingToAffinityUp = new(@"\Aあと(?<n>" + Amount + @")で信愛LvUP\z");
     private static readonly Regex ReductionValue = new(@"\A軽減値[：:]\s*(?<n>" + Amount + @")\z");
     private static readonly Regex ExpireAtTime = new(@"\A(?<hm>(?:[01]?[0-9]|2[0-3]):[0-5][0-9])で(?<n>" + Amount + @")失効\z");
@@ -668,7 +673,9 @@ internal static class UiTextLookup
 
         bool episode = original.EndsWith(" の閲覧が必要", StringComparison.Ordinal);
         bool unlockSlot = episode || original.EndsWith("個で解放", StringComparison.Ordinal);
-        if (original.Length <= 200 && TryRules(dictionary, original, out translated, depth, unlockName, episode, unlockSlot))
+        if (original.Length <= 200 && TryRules(dictionary, original, out translated, depth, unlockName, episode, unlockSlot, labels))
+            return true;
+        if (original.Length <= 400 && TryExtendedFormatRules(dictionary, original, labels, depth, out translated))
             return true;
         // Unknown unlock slots must not resolve against unrelated master fields.
         if (unlockSlot)
@@ -712,7 +719,7 @@ internal static class UiTextLookup
     }
 
     private static bool TryRules(Dictionary<string, string> dictionary, string original, out string translated,
-        int depth, Func<string, bool, string> unlockName, bool episode, bool unlockSlot)
+        int depth, Func<string, bool, string> unlockName, bool episode, bool unlockSlot, LabelSources labels = null)
     {
         translated = null;
         // Only the complete server condition qualifies, before trimming or unwrapping.
@@ -844,7 +851,7 @@ internal static class UiTextLookup
             translated = $"다음 보상까지: {nrp.Groups["n"].Value}점";
             return true;
         }
-        if (original.EndsWith("点以上にてランキング対象", StringComparison.Ordinal) &&
+        if (original.EndsWith("ランキング対象", StringComparison.Ordinal) &&
             RankingThresholdPoints.Match(original) is { Success: true } rtp)
         {
             translated = $"{rtp.Groups["n"].Value}점 이상이면 랭킹 대상";
@@ -1004,5 +1011,689 @@ internal static class UiTextLookup
             return true;
         }
         return TryTranslateShopPattern(original, out translated);
+    }
+
+    // Anchored full-string format rules for verified assembly format templates,
+    // multi-fragment native popups, and server-generated Present Box / marquee notices.
+    private const string ShortNum = @"(?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})";
+    private const string DecimalNum = @"[0-9]{1,6}(?:\.[0-9]{1,3})?";
+    private static readonly Regex ErrorCodeParen = new(@"\A\(エラーコード:(?<c>[A-Za-z0-9_\-]{1,32})\)\z");
+    private static readonly Regex ErrorCodeBracketMsg = new(@"\A(?<msg>[^\0]{1,220}?)(?<nl>\r?\n)\k<nl>\[エラーコード:(?<c>[A-Za-z0-9_\-]{1,32})\]\z");
+    private static readonly Regex ErrorCodeJpParenMsg = new(@"\A(?<msg>[^<>\r\n]{1,200}?)\(コード[：:](?<c>[A-Za-z0-9_\-]{1,32})\)\z");
+    private static readonly Regex ErrorCodeDash = new(@"\Aエラーコード\s*-\s*(?<c>[A-Za-z0-9_\-]{1,32})\z");
+    private static readonly Regex LoginExpiredNotice = new(@"\Aログインの有効期限が切れました。\((?<c>[A-Za-z0-9_\-]{1,32})\)(?<nl>\r?\n)ゲームを終了しDMM GAMES PLAYERを再起動してください。\z");
+    private static readonly Regex PerApBpBoth = new(@"\A1APあたり(?<a>" + DecimalNum + @"(?:pt|Pt|%|％)?)[、,]1BPあたり(?<b>" + DecimalNum + @"(?:pt|Pt|%|％)?)\z");
+    private static readonly Regex PerApOnly = new(@"\A1APあたり(?<a>" + DecimalNum + @"(?:pt|Pt|%|％)?)\z");
+    private static readonly Regex PerBpOnly = new(@"\A1BPあたり(?<b>" + DecimalNum + @"(?:pt|Pt|%|％)?)\z");
+    private static readonly Regex BulkSynthMax = new(@"\A1回の一括合成で選択可能な素材は最大(?<n>" + ShortNum + @")体までです。\z");
+    private static readonly Regex SeasonNoticeGeneric = new(@"\A<color=#F64873>(?<name>[^<>\r\n]{1,40})</color>を開始しました！(?<nl>\r?\n)フロアの最奥へ挑戦しよう\z", RegexOptions.IgnoreCase);
+    private static readonly Regex ChallengeEquiv = new(@"\ACHALLENGE(?<n>[0-9]{1,4})相当[！!]\z");
+    private static readonly Regex RankGradeRange = new(@"\ARank(?<g>[0-9A-Za-z+]{1,6})級:Rank(?<a>" + ShortNum + @")-(?<b>" + ShortNum + @")\z");
+    private static readonly Regex RankGradeTop = new(@"\ARank(?<g>[0-9A-Za-z+]{1,6})級/上位(?<top>[0-9.,%％]{1,12})\z");
+    private static readonly Regex RankGradeOnly = new(@"\ARank(?<g>[0-9A-Za-z+]{1,6})級\z");
+    private static readonly Regex PercentIncrease = new(@"\A(?<n>" + DecimalNum + @")[%％]増加\z");
+    private static readonly Regex GenericOpened = new(@"\A(?<name>[^<>\r\n]{1,120})が開放されました\z");
+    private static readonly Regex GenericOpenShort = new(@"\A(?<name>[^<>\r\n]{1,80})開放\z");
+    private static readonly Regex SchoolStyleAcquire = new(@"\A(?<school>[^<>\r\n]{1,80})に属する藝術家のスタイルを(?<n>" + ShortNum + @")種獲得\z");
+    private static readonly Regex GaugeBonusGrant = new(@"\A(?<name>[^<>\r\n]{1,80})のゲージがボーナス(?<grant>として付与)?\z");
+    private static readonly Regex LimitBreakCond = new(@"\A(?<name>[^<>\r\n]{1,120})の限界突破が(?<n>[0-9]{1,3})以上\z");
+    private static readonly Regex ConfirmTarget = new(@"\A(?<name>[^<>\r\n]{1,120})を確認しますか[?？]\z");
+    private static readonly Regex OpenBoxTarget = new(@"\A(?<name>[^<>\r\n]{1,120})を開封\z");
+    private static readonly Regex ShieldElemReduce = new(@"\A(?<sh>[^<>\r\n ]{1,24})シールド (?<el>[^<>\r\n ]{1,24})エレメント<color=(?<c>#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,16})>(?<pct>" + DecimalNum + @")%</color>軽減\z");
+    private static readonly Regex AgoTime = new(@"\A(?<n>[0-9]{1,4})(?<u>年|ヶ月|か月|日|時間|分)前\z");
+    private static readonly Regex SpeedMult = new(@"\A(?<n>[0-9]{1,2}(?:\.[0-9]{1,2})?)倍速\z");
+    private static readonly Regex BareDays = new(@"\A(?<n>" + ShortNum + @")日\z");
+    private static readonly Regex BareSeconds = new(@"\A(?<n>" + ShortNum + @")秒\z");
+    private static readonly Regex BarePoints = new(@"\A(?<n>" + ShortNum + @")点\z");
+    private static readonly Regex GetAfterDays = new(@"\A(?<n>[0-9]{1,4})日後にGET\z");
+    private static readonly Regex EnhanceStageUnlock = new(@"\A(?<n>[0-9]{1,3})段階強化で解放\z");
+    private static readonly Regex ParenDayCount = new(@"\A(?<name>[^<>\r\n]{1,100})[（(](?<n>[0-9]{1,4})日目[）)]\z");
+    private static readonly Regex ParenMaxDays = new(@"\A(?<name>[^<>\r\n]{1,100})[（(]最大(?<n>[0-9]{1,4})日分[）)]\z");
+    private static readonly Regex GenericLvNote = new(@"\A※(?<kind>[^<>\r\n]{1,24})レベル(?<lv>[0-9]{1,3})の値\z");
+    private static readonly Regex RateTableDisclaimer = new(@"\A※(?<kind>[^<>\r\n]{1,40})毎に表示されている提供割合は、表示上小数点第4位にて切り捨てているため全てを合算しても100%にならない場合がございます。\z");
+    private static readonly Regex BoxOpenedCount = new(@"\Aアイテムを消費してボックス内を(?<n>" + ShortNum + @")回開封しました\z");
+    private static readonly Regex ImajuSpeciesCount = new(@"\Aイマージュ[(（](?<n>" + ShortNum + @")種[)）]\z");
+    private static readonly Regex ImajuPartingSilver = new(@"\Aイマージュ(?<n>" + ShortNum + @")体と別離し、銀貨(?<silver>" + ShortNum + @")を獲得しました\z");
+    private static readonly Regex SeekersBootsAuto = new(@"\Aシーカーズブーツを<color=#F64873>【(?<n>" + ShortNum + @")】</color>消費して(?<nl>\r?\n)自動で探索を行います\z", RegexOptions.IgnoreCase);
+    private static readonly Regex SeekersBootsLack = new(@"\Aシーカーズブーツが不足しています(?<nl>\r?\n)一括探索には<color=#F64873>【(?<n>" + ShortNum + @")】</color>必要です\z", RegexOptions.IgnoreCase);
+    private static readonly Regex StepNumber = new(@"\Aステップ(?<n>[0-9]{1,4})\z");
+    private static readonly Regex TutorialComplete = new(@"\Aチュートリアル(?<n>[0-9]{1,3})[：:]完了\z");
+    private static readonly Regex TeamNumber = new(@"\Aチーム(?<n>[0-9]{1,3})(?<in>(?<nl>\r?\n)に編成中)?\z");
+    private static readonly Regex PatternNumber = new(@"\Aパターン(?<n>[0-9]{1,3})\z");
+    private static readonly Regex PassiveIndexed = new(@"\Aパッシブ(?<n>[0-9]{1,3})(?<rest>に効果が追加されました|の効果ランクのみ抽選します|の効果内容と効果ランクを抽選します|の新たに抽選された効果を破棄します|を新たに抽選された効果で上書きしますか？|を新たに抽選された効果で上書きします)?\z");
+    private static readonly Regex PassiveExtraMaterial = new(@"\A追加素材を使用して一定ランク以上が確定した状態で(?<nl>\r?\n)パッシブ(?<n>[0-9]{1,3})の効果内容と効果ランクを抽選します\z");
+    private static readonly Regex FloorColon = new(@"\Aフロア[：:](?<n>[0-9]{1,4})\z");
+    private static readonly Regex MuseumLevelOpen = new(@"\Aミュージアムレベル(?<n>[0-9]{1,3})で開放\z");
+    private static readonly Regex AffinityDegreeUnlock = new(@"\A信愛度Lv(?<n>[0-9]{1,3})以上で解放\z");
+    private static readonly Regex TotalItemsCount = new(@"\A全(?<n>" + ShortNum + @")件\z");
+    private static readonly Regex NoneProvided = new(@"\A提供される(?<kind>[^<>\r\n]{1,60})はありません。\z");
+    private static readonly Regex ConsumeApBp = new(@"\A消費(?<kind>AP|BP) (?<a>[0-9,]{1,6})/(?<b>[0-9,]{1,6})\z");
+    private static readonly Regex ClearRankRange = new(@"\A獲得数は(?<a>[A-Za-z0-9+]{1,4})[〜～~](?<b>[A-Za-z0-9+]{1,4})のクリアランクが対象です\z");
+    private static readonly Regex ManifestRate = new(@"\A発現率[：:](?<pct>" + DecimalNum + @")%\z");
+    private static readonly Regex AchievementPct = new(@"\A達成度 (?<pct>" + DecimalNum + @")%\z");
+    // Assembled composition-fragment patterns & Track 8 live server strings.
+    private static readonly Regex RaidSupportUnassign = new(@"\A(?<deploy>出撃時の)?チーム(?<n>[0-9]{1,3})(?<nl>\r?\n)から編成をはずし、\k<nl>応援イマージュに編成しますか？\z");
+    private static readonly Regex EquipDisassembleConfirm = new(@"\A(?<item>[^<>\r\n]{1,120})を分解して(?<nl>\r?\n)以下のアイテムを入手しますか？\z");
+    private static readonly Regex EquipDisassembleWarn = new(@"\A(?<kind>高レアリティの|スター付きの)(?<item>[^<>\r\n]{1,120})が選択されています\z");
+    private static readonly Regex DeckDissolveMsg = new(@"\A【(?<team>[^】\r\n]{1,80})】の編成を解散します\z");
+    private static readonly Regex MuseumExhibitMsg = new(@"\A【(?<art>[^】\r\n]{1,120})】を展示しました\z");
+    private static readonly Regex AffinityStoryUnlock = new(@"\A(?<unit>[^<>\r\n]{1,100})の(?<nl>\r?\n)新たな信愛ストーリーが解放されました。\z");
+    private static readonly Regex StyleAlreadyOwnedConvert = new(@"\A(?<head>スタイル所持済のため|スタイル初獲得後の交換分は自動的に変換され)(?<nl>\r?\n)(?<item>[^<>\r\n]{1,140})を獲得しました\z");
+    private static readonly Regex ItemAcquireUnlock = new(@"\A(?<item>[^<>\r\n]{1,120}) を入手で解放\z");
+    private static readonly Regex LastUpdatedDate = new(@"\A最終更新日[：:]\s*(?<date>[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}(?:[ 　]+[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)?)\z");
+    private static readonly Regex ScoreBonusCategory = new(@"\A(?<kind>弱点エレメント攻撃|すれ違いバフ数)\((?<v>[^)\r\n]{1,40})\)\z");
+    private static readonly Regex MonthlyResetDay = new(@"\A毎月(?<d>[0-9]{1,2})日にリセット\z");
+    private static readonly Regex EquipLimitBreakMsg = new(@"\A同一アクセサリか(?<item>[^<>\r\n]{1,100})を消費してアクセサリの限界突破を行います\z");
+    // Track 8: server-generated Present Box titles & maintenance marquee.
+    private static readonly Regex PopularityRankingGift = new(@"\A(?<date>(?:[0-9]{4}/)?[0-9]{1,2}/[0-9]{1,2}|[0-9]{1,2}月[0-9]{1,2}日)\s*人気ランキング上位記念\z");
+    private static readonly Regex MonthlyScheduleGift = new(@"\A(?:(?<y>[0-9]{4})年)?(?<m>[0-9]{1,2})月(?:の)?予定公開記念プレゼント\z");
+    private static readonly Regex MonthlyScheduleApology = new(@"\A(?:(?<y>[0-9]{4})年)?(?<m>[0-9]{1,2})月の予定のお知らせお休みのお詫び\z");
+    private static readonly Regex ExpiredItemConverted = new(@"\A期限切れの(?<item>[^<>\r\n]{1,120})が(?<cur>[^<>\r\n]{1,80})に変換されました\z");
+    private static readonly Regex MaintenanceApologyDated = new(@"\A(?<date>(?:[0-9]{4}/)?[0-9]{1,2}/[0-9]{1,2}|[0-9]{1,2}月[0-9]{1,2}日)\s*メンテナンスご協力のお礼(?<bug>と不具合のお詫び)?\z");
+    private static readonly Regex MaintenanceMarquee = new(@"\A(?<time>(?:[0-9]{1,2}/[0-9]{1,2}\s*)?[0-9]{1,2}(?::[0-9]{2})?)時よりメンテナンスを実施いたします。詳細はお知らせよりご確認ください。\z");
+
+    private static string ResolveSlot(Dictionary<string, string> dictionary, LabelSources labels, string raw, int depth)
+    {
+        if (string.IsNullOrEmpty(raw)) return raw;
+        if (dictionary != null && dictionary.TryGetValue(raw, out var d) && !string.IsNullOrEmpty(d)) return d;
+        string builtin = raw switch
+        {
+            "物理" => "물리",
+            "魔法" => "마법",
+            "火" or "炎" => "불",
+            "水" => "물",
+            "風" => "바람",
+            "雷" => "번개",
+            "光" => "빛",
+            "闇" => "어둠",
+            "特技" => "특기",
+            "絶技" => "절기",
+            "パッシブ" => "패시브",
+            "スキル" => "스킬",
+            "ポテンシャル" => "포텐셜",
+            "イベント" => "이벤트",
+            "デイリー" => "데일리",
+            "ログインボーナス" => "로그인 보너스",
+            "レアリティ" => "레어리티",
+            "スタイル" => "스타일",
+            "イマージュ" => "이마쥬",
+            "アイテム" => "아이템",
+            "通信エラー" => "통신 오류",
+            "通信エラーが発生しました。" => "통신 오류가 발생했습니다.",
+            "すでに購入済みの商品です。" => "이미 구매한 상품입니다.",
+            "システムエラーが発生しました。" => "시스템 오류가 발생했습니다.",
+            _ => null
+        };
+        if (builtin != null) return builtin;
+        if (labels != null)
+        {
+            if (labels.Field("mUnits", "ml_name", raw, out var u) && !string.IsNullOrEmpty(u)) return u;
+            if (labels.Field("mLayers", "ml_name", raw, out var l) && !string.IsNullOrEmpty(l)) return l;
+            if (labels.Field("mSubunits", "ml_name", raw, out var su) && !string.IsNullOrEmpty(su)) return su;
+            if (labels.Field("mItems", "ml_name", raw, out var it) && !string.IsNullOrEmpty(it)) return it;
+            if (labels.Field("mCurrencies", "ml_name", raw, out var cur) && !string.IsNullOrEmpty(cur)) return cur;
+            if (labels.Field("mArtPieces", "ml_name", raw, out var art) && !string.IsNullOrEmpty(art)) return art;
+            if (labels.Field("mEquipments", "ml_name", raw, out var eq) && !string.IsNullOrEmpty(eq)) return eq;
+            if (labels.Field("mSchools", "ml_name", raw, out var sc) && !string.IsNullOrEmpty(sc)) return sc;
+            if (labels.Field("mTextConfig", "ml_value", raw, out var tc) && !string.IsNullOrEmpty(tc)) return tc;
+            if (labels.Master(raw, out var ms) && !string.IsNullOrEmpty(ms)) return ms;
+        }
+        if (depth < 3 && dictionary != null && TryTranslate(dictionary, raw, out var rec, depth + 1, labels: labels) && !string.IsNullOrEmpty(rec))
+            return rec;
+        return raw;
+    }
+
+    private static bool TryExtendedFormatRules(Dictionary<string, string> dictionary, string original, LabelSources labels, int depth, out string translated)
+    {
+        translated = null;
+        if (string.IsNullOrEmpty(original)) return false;
+        Match m;
+
+        // Error codes & auth notices
+        if (original.Contains("エラーコード", StringComparison.Ordinal))
+        {
+            if ((m = ErrorCodeParen.Match(original)).Success)
+            {
+                translated = $"(오류 코드:{m.Groups["c"].Value})";
+                return true;
+            }
+            if ((m = ErrorCodeBracketMsg.Match(original)).Success)
+            {
+                string msg = ResolveSlot(dictionary, labels, m.Groups["msg"].Value, depth);
+                string nl = m.Groups["nl"].Value;
+                translated = $"{msg}{nl}{nl}[오류 코드:{m.Groups["c"].Value}]";
+                return true;
+            }
+            if ((m = ErrorCodeDash.Match(original)).Success)
+            {
+                translated = $"오류 코드 - {m.Groups["c"].Value}";
+                return true;
+            }
+        }
+        if (original.Contains("(コード", StringComparison.Ordinal) &&
+            (m = ErrorCodeJpParenMsg.Match(original)).Success)
+        {
+            string msg = ResolveSlot(dictionary, labels, m.Groups["msg"].Value, depth);
+            translated = $"{msg}(코드: {m.Groups["c"].Value})";
+            return true;
+        }
+        if (original.StartsWith("ログインの有効期限が切れました。", StringComparison.Ordinal) &&
+            (m = LoginExpiredNotice.Match(original)).Success)
+        {
+            string nl = m.Groups["nl"].Value;
+            translated = $"로그인 유효 기간이 지났습니다.({m.Groups["c"].Value}){nl}게임을 종료하고 DMM GAMES PLAYER를 재시작해 주세요.";
+            return true;
+        }
+
+        // AP/BP ratios & consumption
+        if (original.StartsWith("1APあたり", StringComparison.Ordinal))
+        {
+            if ((m = PerApBpBoth.Match(original)).Success)
+            {
+                translated = $"AP 1당 {m.Groups["a"].Value}, BP 1당 {m.Groups["b"].Value}";
+                return true;
+            }
+            if ((m = PerApOnly.Match(original)).Success)
+            {
+                translated = $"AP 1당 {m.Groups["a"].Value}";
+                return true;
+            }
+        }
+        if (original.StartsWith("1BPあたり", StringComparison.Ordinal) &&
+            (m = PerBpOnly.Match(original)).Success)
+        {
+            translated = $"BP 1당 {m.Groups["b"].Value}";
+            return true;
+        }
+        if (original.StartsWith("消費", StringComparison.Ordinal) &&
+            (m = ConsumeApBp.Match(original)).Success)
+        {
+            translated = $"소모 {m.Groups["kind"].Value} {m.Groups["a"].Value}/{m.Groups["b"].Value}";
+            return true;
+        }
+
+        // Synthesis, Dungeon boots, Season, Challenge, Rank, Passive, Team, Step, Pattern, Floor
+        if (original.StartsWith("1回の一括合成で", StringComparison.Ordinal) &&
+            (m = BulkSynthMax.Match(original)).Success)
+        {
+            translated = $"1회 일괄 합성으로 선택할 수 있는 재료는 최대 {m.Groups["n"].Value}체입니다.";
+            return true;
+        }
+        if (original.StartsWith("<color=#F64873>", StringComparison.OrdinalIgnoreCase) &&
+            original.Contains("を開始しました！", StringComparison.Ordinal) &&
+            (m = SeasonNoticeGeneric.Match(original)).Success)
+        {
+            string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+            translated = $"<color=#F64873>{name}</color> 시작!{m.Groups["nl"].Value}층의 가장 깊은 곳에 도전하세요";
+            return true;
+        }
+        if (original.StartsWith("CHALLENGE", StringComparison.Ordinal) &&
+            (m = ChallengeEquiv.Match(original)).Success)
+        {
+            translated = $"CHALLENGE{m.Groups["n"].Value}급!";
+            return true;
+        }
+        if (original.StartsWith("Rank", StringComparison.Ordinal) && original.Contains('級'))
+        {
+            if ((m = RankGradeRange.Match(original)).Success)
+            {
+                translated = $"Rank{m.Groups["g"].Value}급: Rank{m.Groups["a"].Value}-{m.Groups["b"].Value}";
+                return true;
+            }
+            if ((m = RankGradeTop.Match(original)).Success)
+            {
+                translated = $"Rank{m.Groups["g"].Value}급/상위 {m.Groups["top"].Value}";
+                return true;
+            }
+            if ((m = RankGradeOnly.Match(original)).Success)
+            {
+                translated = $"Rank{m.Groups["g"].Value}급";
+                return true;
+            }
+        }
+        if (original.EndsWith("増加", StringComparison.Ordinal) &&
+            (m = PercentIncrease.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}% 증가";
+            return true;
+        }
+        if (original.EndsWith("前", StringComparison.Ordinal) &&
+            (m = AgoTime.Match(original)).Success)
+        {
+            string unit = m.Groups["u"].Value switch
+            {
+                "年" => "년", "ヶ月" or "か月" => "개월", "日" => "일", "時間" => "시간", "分" => "분", _ => m.Groups["u"].Value
+            };
+            translated = $"{m.Groups["n"].Value}{unit} 전";
+            return true;
+        }
+        if (original.EndsWith("倍速", StringComparison.Ordinal) &&
+            (m = SpeedMult.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}배속";
+            return true;
+        }
+        if (original.EndsWith("日", StringComparison.Ordinal) &&
+            (m = BareDays.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}일";
+            return true;
+        }
+        if (original.EndsWith("秒", StringComparison.Ordinal) &&
+            (m = BareSeconds.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}초";
+            return true;
+        }
+        if (original.EndsWith("点", StringComparison.Ordinal) &&
+            (m = BarePoints.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}점";
+            return true;
+        }
+        if (original.EndsWith("日後にGET", StringComparison.Ordinal) &&
+            (m = GetAfterDays.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}일 후 획득";
+            return true;
+        }
+        if (original.EndsWith("段階強化で解放", StringComparison.Ordinal) &&
+            (m = EnhanceStageUnlock.Match(original)).Success)
+        {
+            translated = $"{m.Groups["n"].Value}단계 강화 시 해금";
+            return true;
+        }
+        if (original.StartsWith("ステップ", StringComparison.Ordinal) &&
+            (m = StepNumber.Match(original)).Success)
+        {
+            translated = $"스텝 {m.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("チュートリアル", StringComparison.Ordinal) &&
+            (m = TutorialComplete.Match(original)).Success)
+        {
+            translated = $"튜토리얼 {m.Groups["n"].Value}: 완료";
+            return true;
+        }
+        if (original.StartsWith("チーム", StringComparison.Ordinal) &&
+            (m = TeamNumber.Match(original)).Success)
+        {
+            translated = m.Groups["in"].Success
+                ? $"팀 {m.Groups["n"].Value}{m.Groups["nl"].Value}에 편성 중"
+                : $"팀 {m.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("パターン", StringComparison.Ordinal) &&
+            (m = PatternNumber.Match(original)).Success)
+        {
+            translated = $"패턴 {m.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("パッシブ", StringComparison.Ordinal) &&
+            (m = PassiveIndexed.Match(original)).Success)
+        {
+            string n = m.Groups["n"].Value;
+            translated = m.Groups["rest"].Value switch
+            {
+                "" => $"패시브 {n}",
+                "に効果が追加されました" => $"패시브 {n}에 효과가 추가되었습니다",
+                "の効果ランクのみ抽選します" => $"패시브 {n}의 효과 랭크만 추첨합니다",
+                "の効果内容と効果ランクを抽選します" => $"패시브 {n}의 효과 내용과 효과 랭크를 추첨합니다",
+                "の新たに抽選された効果を破棄します" => $"패시브 {n}의 새로 추첨된 효과를 폐기합니다",
+                "を新たに抽選された効果で上書きします" => $"패시브 {n}에 새로 추첨된 효과를 덮어씁니다",
+                "を新たに抽選された効果で上書きしますか？" => $"패시브 {n}에 새로 추첨된 효과를 덮어쓰시겠습니까?",
+                _ => null
+            };
+            if (translated != null) return true;
+        }
+        if (original.StartsWith("追加素材を使用して一定ランク以上が確定した状態で", StringComparison.Ordinal) &&
+            (m = PassiveExtraMaterial.Match(original)).Success)
+        {
+            translated = $"추가 재료를 사용하여 일정 랭크 이상을 확정한 상태로{m.Groups["nl"].Value}패시브 {m.Groups["n"].Value}의 효과 내용과 효과 랭크를 추첨합니다";
+            return true;
+        }
+        if (original.StartsWith("フロア", StringComparison.Ordinal) &&
+            (m = FloorColon.Match(original)).Success)
+        {
+            translated = $"층: {m.Groups["n"].Value}";
+            return true;
+        }
+        if (original.StartsWith("ミュージアムレベル", StringComparison.Ordinal) &&
+            (m = MuseumLevelOpen.Match(original)).Success)
+        {
+            translated = $"미술관 레벨 {m.Groups["n"].Value} 달성 시 개방";
+            return true;
+        }
+        if (original.StartsWith("信愛度Lv", StringComparison.Ordinal) &&
+            (m = AffinityDegreeUnlock.Match(original)).Success)
+        {
+            translated = $"신애도 Lv{m.Groups["n"].Value} 이상 달성 시 해금";
+            return true;
+        }
+        if (original.StartsWith("全", StringComparison.Ordinal) && original.EndsWith("件", StringComparison.Ordinal) &&
+            (m = TotalItemsCount.Match(original)).Success)
+        {
+            translated = $"전체 {m.Groups["n"].Value}건";
+            return true;
+        }
+        if (original.StartsWith("提供される", StringComparison.Ordinal) &&
+            (m = NoneProvided.Match(original)).Success)
+        {
+            string kind = ResolveSlot(dictionary, labels, m.Groups["kind"].Value, depth);
+            translated = $"{kind} 제공 없음";
+            return true;
+        }
+        if (original.StartsWith("獲得数は", StringComparison.Ordinal) &&
+            (m = ClearRankRange.Match(original)).Success)
+        {
+            translated = $"획득 수량은 클리어 랭크 {m.Groups["a"].Value}~{m.Groups["b"].Value}에 적용됩니다";
+            return true;
+        }
+        if (original.StartsWith("発現率", StringComparison.Ordinal) &&
+            (m = ManifestRate.Match(original)).Success)
+        {
+            translated = $"발현 확률: {m.Groups["pct"].Value}%";
+            return true;
+        }
+        if (original.StartsWith("達成度 ", StringComparison.Ordinal) &&
+            (m = AchievementPct.Match(original)).Success)
+        {
+            translated = $"달성도 {m.Groups["pct"].Value}%";
+            return true;
+        }
+        if (original.StartsWith("シーカーズブーツ", StringComparison.Ordinal))
+        {
+            if ((m = SeekersBootsAuto.Match(original)).Success)
+            {
+                translated = $"시커즈 부츠를 <color=#F64873>【{m.Groups["n"].Value}】</color>개 소비하여{m.Groups["nl"].Value}자동으로 탐색합니다";
+                return true;
+            }
+            if ((m = SeekersBootsLack.Match(original)).Success)
+            {
+                translated = $"시커즈 부츠가 부족합니다{m.Groups["nl"].Value}일괄 탐색에는 <color=#F64873>【{m.Groups["n"].Value}】</color>개가 필요합니다";
+                return true;
+            }
+        }
+        if (original.StartsWith("アイテムを消費してボックス内を", StringComparison.Ordinal) &&
+            (m = BoxOpenedCount.Match(original)).Success)
+        {
+            translated = $"아이템을 소비하여 박스를 {m.Groups["n"].Value}회 개봉했습니다";
+            return true;
+        }
+        if (original.StartsWith("イマージュ", StringComparison.Ordinal))
+        {
+            if ((m = ImajuSpeciesCount.Match(original)).Success)
+            {
+                translated = $"이마쥬({m.Groups["n"].Value}종)";
+                return true;
+            }
+            if ((m = ImajuPartingSilver.Match(original)).Success)
+            {
+                translated = $"이마쥬 {m.Groups["n"].Value}체와 이별하고 은화 {m.Groups["silver"].Value}을(를) 획득했습니다";
+                return true;
+            }
+        }
+        if (original.StartsWith("※", StringComparison.Ordinal))
+        {
+            if ((m = GenericLvNote.Match(original)).Success)
+            {
+                string kind = ResolveSlot(dictionary, labels, m.Groups["kind"].Value, depth);
+                translated = $"※{kind} 레벨 {m.Groups["lv"].Value} 기준";
+                return true;
+            }
+            if ((m = RateTableDisclaimer.Match(original)).Success)
+            {
+                string kind = ResolveSlot(dictionary, labels, m.Groups["kind"].Value, depth);
+                translated = $"※{kind}별로 표시되는 제공 확률은 표시상 소수점 제4자리에서 버림 처리되므로, 모두 합산해도 100%가 되지 않을 수 있습니다.";
+                return true;
+            }
+        }
+        if (original.Contains("シールド ", StringComparison.Ordinal) && original.Contains("エレメント<color=", StringComparison.Ordinal) &&
+            (m = ShieldElemReduce.Match(original)).Success)
+        {
+            static string ElemName(string raw, Dictionary<string, string> dict, LabelSources lbs, int d) => raw switch
+            {
+                "物理" => "물리", "魔法" => "마법", "火" or "炎" => "불", "水" => "물",
+                "風" => "바람", "雷" => "번개", "光" => "빛", "闇" => "어둠",
+                _ => ResolveSlot(dict, lbs, raw, d)
+            };
+            string sh = ElemName(m.Groups["sh"].Value, dictionary, labels, depth);
+            string el = ElemName(m.Groups["el"].Value, dictionary, labels, depth);
+            translated = $"{sh} 실드 {el} 엘리먼트 <color={m.Groups["c"].Value}>{m.Groups["pct"].Value}%</color> 경감";
+            return true;
+        }
+        if (original.Contains("に属する藝術家のスタイルを", StringComparison.Ordinal) &&
+            (m = SchoolStyleAcquire.Match(original)).Success)
+        {
+            string school = ResolveSlot(dictionary, labels, m.Groups["school"].Value, depth);
+            translated = $"{school} 소속 예술가의 스타일 {m.Groups["n"].Value}종 획득";
+            return true;
+        }
+        if (original.Contains("のゲージがボーナス", StringComparison.Ordinal) &&
+            (m = GaugeBonusGrant.Match(original)).Success)
+        {
+            string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+            translated = m.Groups["grant"].Success
+                ? $"{name}의 게이지가 보너스로 부여"
+                : $"{name}의 게이지가 보너스";
+            return true;
+        }
+        if (original.Contains("の限界突破が", StringComparison.Ordinal) &&
+            (m = LimitBreakCond.Match(original)).Success)
+        {
+            string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+            translated = $"{name}의 한계 돌파가 {m.Groups["n"].Value} 이상";
+            return true;
+        }
+        if (original.EndsWith("が開放されました", StringComparison.Ordinal) &&
+            (m = GenericOpened.Match(original)).Success)
+        {
+            string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+            translated = $"{name} 개방 완료";
+            return true;
+        }
+        if (original.EndsWith("を確認しますか?", StringComparison.Ordinal) || original.EndsWith("を確認しますか？", StringComparison.Ordinal))
+        {
+            if ((m = ConfirmTarget.Match(original)).Success)
+            {
+                string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+                translated = $"{name}{ParticleEulReul(name)} 확인하시겠습니까?";
+                return true;
+            }
+        }
+        if (original.EndsWith("を開封", StringComparison.Ordinal) &&
+            (m = OpenBoxTarget.Match(original)).Success)
+        {
+            string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+            translated = $"{name} 개봉";
+            return true;
+        }
+        if (original.EndsWith("日目）", StringComparison.Ordinal) || original.EndsWith("日目)", StringComparison.Ordinal))
+        {
+            if ((m = ParenDayCount.Match(original)).Success)
+            {
+                string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+                translated = $"{name}({m.Groups["n"].Value}일차)";
+                return true;
+            }
+        }
+        if (original.EndsWith("日分）", StringComparison.Ordinal) || original.EndsWith("日分)", StringComparison.Ordinal))
+        {
+            if ((m = ParenMaxDays.Match(original)).Success)
+            {
+                string name = ResolveSlot(dictionary, labels, m.Groups["name"].Value, depth);
+                translated = $"{name}(최대 {m.Groups["n"].Value}일치)";
+                return true;
+            }
+        }
+        if (original.EndsWith("開放", StringComparison.Ordinal) &&
+            (m = GenericOpenShort.Match(original)).Success)
+        {
+            string rawName = m.Groups["name"].Value;
+            string name = ResolveSlot(dictionary, labels, rawName, depth);
+            if (name != rawName)
+            {
+                translated = $"{name} 개방";
+                return true;
+            }
+        }
+
+        // Composition-fragment full sentences
+        if (original.Contains("応援イマージュに編成しますか？", StringComparison.Ordinal) &&
+            (m = RaidSupportUnassign.Match(original)).Success)
+        {
+            string pre = m.Groups["deploy"].Success ? "출격 시 " : "";
+            string nl = m.Groups["nl"].Value;
+            translated = $"{pre}팀 {m.Groups["n"].Value}{nl}에서 편성을 해제하고{nl}응원 이마쥬로 편성하시겠습니까?";
+            return true;
+        }
+        if (original.Contains("を分解して", StringComparison.Ordinal) &&
+            (m = EquipDisassembleConfirm.Match(original)).Success)
+        {
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            translated = $"{item}{ParticleEulReul(item)} 분해하여{m.Groups["nl"].Value}다음 아이템을 획득하시겠습니까?";
+            return true;
+        }
+        if (original.EndsWith("が選択されています", StringComparison.Ordinal) &&
+            (m = EquipDisassembleWarn.Match(original)).Success)
+        {
+            string kind = m.Groups["kind"].Value == "スター付きの" ? "스타가 붙은 " : "고레어리티 ";
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            translated = $"{kind}{item}이(가) 선택되어 있습니다";
+            return true;
+        }
+        if (original.EndsWith("】の編成を解散します", StringComparison.Ordinal) &&
+            (m = DeckDissolveMsg.Match(original)).Success)
+        {
+            string team = m.Groups["team"].Value;
+            if (team.StartsWith("チーム", StringComparison.Ordinal) && team.Length > 3)
+            {
+                bool allDigits = true;
+                for (int i = 3; i < team.Length; i++)
+                    if (team[i] is < '0' or > '9') { allDigits = false; break; }
+                if (allDigits) team = "팀 " + team.Substring(3);
+            }
+            translated = $"【{team}】의 편성을 해산합니다";
+            return true;
+        }
+        if (original.EndsWith("】を展示しました", StringComparison.Ordinal) &&
+            (m = MuseumExhibitMsg.Match(original)).Success)
+        {
+            string rawArt = m.Groups["art"].Value;
+            string art = labels != null && labels.Field("mArtPieces", "ml_name", rawArt, out var a) && !string.IsNullOrEmpty(a)
+                ? a : ResolveSlot(dictionary, labels, rawArt, depth);
+            translated = $"【{art}】{ParticleEulReul(art)} 전시했습니다";
+            return true;
+        }
+        if (original.EndsWith("新たな信愛ストーリーが解放されました。", StringComparison.Ordinal) &&
+            (m = AffinityStoryUnlock.Match(original)).Success)
+        {
+            string unit = ResolveSlot(dictionary, labels, m.Groups["unit"].Value, depth);
+            translated = $"{unit}의{m.Groups["nl"].Value}새로운 신애 스토리가 해금되었습니다.";
+            return true;
+        }
+        if (original.EndsWith("を獲得しました", StringComparison.Ordinal) &&
+            (m = StyleAlreadyOwnedConvert.Match(original)).Success)
+        {
+            string head = m.Groups["head"].Value == "スタイル所持済のため"
+                ? "스타일을 이미 보유 중이므로"
+                : "스타일 첫 획득 후 교환분은 자동으로 변환되어";
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            translated = $"{head}{m.Groups["nl"].Value}{item}{ParticleEulReul(item)} 획득했습니다";
+            return true;
+        }
+        if (original.EndsWith(" を入手で解放", StringComparison.Ordinal) &&
+            (m = ItemAcquireUnlock.Match(original)).Success)
+        {
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            translated = $"{item} 획득 시 해금";
+            return true;
+        }
+        if (original.StartsWith("最終更新日", StringComparison.Ordinal) &&
+            (m = LastUpdatedDate.Match(original)).Success)
+        {
+            translated = $"최종 갱신일: {m.Groups["date"].Value}";
+            return true;
+        }
+        if ((original.StartsWith("弱点エレメント攻撃(", StringComparison.Ordinal) ||
+             original.StartsWith("すれ違いバフ数(", StringComparison.Ordinal)) &&
+            (m = ScoreBonusCategory.Match(original)).Success)
+        {
+            string kind = m.Groups["kind"].Value == "弱点エレメント攻撃" ? "약점 엘리먼트 공격" : "스쳐지나감 버프 수";
+            string val = ResolveSlot(dictionary, labels, m.Groups["v"].Value, depth);
+            translated = $"{kind}({val})";
+            return true;
+        }
+        if (original.StartsWith("毎月", StringComparison.Ordinal) &&
+            (m = MonthlyResetDay.Match(original)).Success)
+        {
+            translated = $"매월 {m.Groups["d"].Value}일에 초기화";
+            return true;
+        }
+        if (original.StartsWith("同一アクセサリか", StringComparison.Ordinal) &&
+            (m = EquipLimitBreakMsg.Match(original)).Success)
+        {
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            translated = $"동일 액세서리 또는 {item}{ParticleEulReul(item)} 소비하여 액세서리 한계 돌파를 진행합니다";
+            return true;
+        }
+
+        // Track 8: Live server-generated Present Box & maintenance marquee patterns
+        if (original.EndsWith("人気ランキング上位記念", StringComparison.Ordinal) &&
+            (m = PopularityRankingGift.Match(original)).Success)
+        {
+            string d = m.Groups["date"].Value.Replace("月", "월 ").Replace("日", "일");
+            translated = $"{d} 인기 랭킹 상위 기념";
+            return true;
+        }
+        if (original.EndsWith("予定公開記念プレゼント", StringComparison.Ordinal) &&
+            (m = MonthlyScheduleGift.Match(original)).Success)
+        {
+            string yr = m.Groups["y"].Success ? $"{m.Groups["y"].Value}년 " : "";
+            translated = $"{yr}{m.Groups["m"].Value}월 일정 공개 기념 선물";
+            return true;
+        }
+        if (original.EndsWith("お休みのお詫び", StringComparison.Ordinal) &&
+            (m = MonthlyScheduleApology.Match(original)).Success)
+        {
+            string yr = m.Groups["y"].Success ? $"{m.Groups["y"].Value}년 " : "";
+            translated = $"{yr}{m.Groups["m"].Value}월 일정 공지 휴재 사과 보상";
+            return true;
+        }
+        if (original.StartsWith("期限切れの", StringComparison.Ordinal) && original.EndsWith("に変換されました", StringComparison.Ordinal) &&
+            (m = ExpiredItemConverted.Match(original)).Success)
+        {
+            string item = ResolveSlot(dictionary, labels, m.Groups["item"].Value, depth);
+            string cur = ResolveSlot(dictionary, labels, m.Groups["cur"].Value, depth);
+            translated = $"기한 만료된 {item}이(가) {cur}{ParticleEuroRo(cur)} 변환되었습니다";
+            return true;
+        }
+        if (original.Contains("メンテナンスご協力のお礼", StringComparison.Ordinal) &&
+            (m = MaintenanceApologyDated.Match(original)).Success)
+        {
+            string d = m.Groups["date"].Value.Replace("月", "월 ").Replace("日", "일");
+            translated = m.Groups["bug"].Success
+                ? $"{d} 점검 협조 감사 및 오류 보상"
+                : $"{d} 점검 협조 감사 보상";
+            return true;
+        }
+        if (original.Contains("時よりメンテナンスを実施いたします。", StringComparison.Ordinal))
+        {
+            // Maintenance marquee may repeat the same notice separated by fullwidth spaces.
+            var parts = Regex.Split(original, @"[ 　]{4,}");
+            if (parts.Length >= 1 && parts.All(p => MaintenanceMarquee.IsMatch(p)))
+            {
+                var rendered = parts.Select(p =>
+                {
+                    var mm = MaintenanceMarquee.Match(p);
+                    string t = mm.Groups["time"].Value;
+                    string suffix = t.Contains(':') ? "부터" : "시부터";
+                    return $"{t}{suffix} 점검을 진행합니다. 자세한 내용은 공지사항에서 확인해 주세요.";
+                });
+                translated = string.Join("　　　　　　", rendered);
+                return true;
+            }
+        }
+        return false;
     }
 }

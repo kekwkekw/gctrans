@@ -152,6 +152,12 @@ public static class MessageRevealerPatch
             if (entry.View == null) { SampleViews.Remove(pair.Key); continue; }
             try
             {
+                string current = entry.View.sampleTextSrc;
+                if (current != entry.Source && current != entry.LastTranslated)
+                {
+                    SampleViews.Remove(pair.Key);
+                    continue;
+                }
                 string fresh = enabled && UiPatch.TryTranslateRevealerMessage(entry.Source, out var ko) && !string.IsNullOrEmpty(ko)
                     ? ko : entry.Source;
                 if (enabled && fresh != entry.Source) entry.LastTranslated = fresh;
@@ -161,7 +167,12 @@ public static class MessageRevealerPatch
         }
     }
 
-    public static void Clear() { Active.Clear(); SampleViews.Clear(); }
+    public static void Clear()
+    {
+        Refresh(false);
+        Active.Clear();
+        SampleViews.Clear();
+    }
 
     private static void Forget(MessageRevealer instance)
     {

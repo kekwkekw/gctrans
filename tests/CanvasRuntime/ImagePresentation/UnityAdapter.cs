@@ -21,6 +21,7 @@ namespace UnityEngine
         private static readonly List<Object> Objects = new();
         public Object() { Objects.Add(this); }
         public static T[] FindObjectsOfType<T>() where T:Object => Objects.OfType<T>().Where(x=>!x.Destroyed).ToArray();
+        public static T[] FindObjectsOfType<T>(bool includeInactive) where T:Object => Objects.OfType<T>().Where(x=>!x.Destroyed&&(includeInactive||x is not UnityEngine.UI.Graphic g||g.isActiveAndEnabled)).ToArray();
         public static bool operator ==(Object a,Object b)
         {
             bool an=a is null||a.Destroyed,bn=b is null||b.Destroyed;
@@ -71,13 +72,26 @@ namespace UnityEngine.UI
     public class Image:MaskableGraphic
     {
         private UnityEngine.Sprite _sprite;public UnityEngine.Sprite m_OverrideSprite;
-        public UnityEngine.Sprite sprite{get=>_sprite;set{var v=value;GCCanvas.Patches.ImagePatch.SetSprite(this,ref v);_sprite=v;}}
-        public UnityEngine.Sprite overrideSprite{get=>m_OverrideSprite;set{var v=value;GCCanvas.Patches.ImagePatch.SetOverride(this,ref v);m_OverrideSprite=v;}}
+        public static bool HooksEnabled=true;
+        public UnityEngine.Sprite sprite{get=>_sprite;set{var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetSprite(this,ref v);_sprite=v;}}
+        public UnityEngine.Sprite overrideSprite{get=>m_OverrideSprite;set{var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetOverride(this,ref v);m_OverrideSprite=v;}}
     }
     public class RawImage:MaskableGraphic
     {
         private UnityEngine.Texture _texture;public UnityEngine.Rect uvRect=new(0,0,1,1);
-        public UnityEngine.Texture texture{get=>_texture;set{var v=value;GCCanvas.Patches.ImagePatch.SetTexture(this,ref v);_texture=v;}}
+        public System.Action<UnityEngine.Texture> OnTextureSet;
+        public bool ThrowOnTextureSet;
+        public static bool HooksEnabled=true;
+        public UnityEngine.Texture texture
+        {
+            get=>_texture;
+            set
+            {
+                if(ThrowOnTextureSet)throw new System.InvalidOperationException("injected restore failure");
+                var v=value;if(HooksEnabled)GCCanvas.Patches.ImagePatch.SetTexture(this,ref v);_texture=v;
+                OnTextureSet?.Invoke(v);
+            }
+        }
     }
 }
 namespace Gc

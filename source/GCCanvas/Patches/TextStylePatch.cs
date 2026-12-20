@@ -172,11 +172,42 @@ public static class TextStylePatch
     public static void ReleaseGlyph(GameObject __0)
     {
         if (__0 == null) return;
-        foreach (var text in __0.GetComponentsInChildren<TextMeshProUGUI>(true))
+        try
         {
-            int id = text.GetInstanceID();
-            if (Texts.TryGetValue(id, out var state)) { Restore(state); Texts.Remove(id); }
+            var texts = __0.GetComponentsInChildren<TextMeshProUGUI>(true);
+            if (texts == null) return;
+            foreach (var text in texts)
+            {
+                if (text == null) continue;
+                int id = text.GetInstanceID();
+                if (!Texts.TryGetValue(id, out var state)) continue;
+                Texts.Remove(id);
+                try { Restore(state); }
+                catch (System.Exception ex) { Plugin.Log.LogWarning("[TextStyle] Glyph restore skipped: " + ex.Message); }
+            }
         }
+        catch (System.Exception ex) { Plugin.Log.LogWarning("[TextStyle] ReleaseGlyph skipped: " + ex.Message); }
+    }
+
+    // EventText.UnUseLetters returns glyphs directly to EventPool.UnUse, bypassing UnUseTextObj.
+    [HarmonyPrefix, HarmonyPatch(typeof(EventText), "UnUseLetters")]
+    public static void ReleaseLetters(Il2CppSystem.Collections.Generic.List<EventText.Letter> __0)
+    {
+        if (__0 == null) return;
+        try
+        {
+            int count = __0.Count;
+            for (int i = 0; i < count; i++)
+            {
+                try
+                {
+                    var letter = __0[i];
+                    if (letter != null && letter.g != null) ReleaseGlyph(letter.g);
+                }
+                catch (System.Exception ex) { Plugin.Log.LogWarning("[TextStyle] ReleaseLetters item skipped: " + ex.Message); }
+            }
+        }
+        catch (System.Exception ex) { Plugin.Log.LogWarning("[TextStyle] ReleaseLetters skipped: " + ex.Message); }
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(EventMessage), "SetName")]

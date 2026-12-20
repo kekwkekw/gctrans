@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Gc;
 using Gc.Battle.Object;
 using Gc.Battle.UI.Detail;
+using Gc.Database;
 using Gc.Gacha;
 using Gc.Quest;
 using Gc.Shop;
@@ -56,9 +57,21 @@ internal static class MasterBindings
             NaviVoice)),
         new("mSubunits", "ml_cv_name", Slot<SubUnitDetailVoiceProfileView>(v => v._cvNameText)),
         new("mSubunits", "ml_flavor_text", Slot<SubUnitDetailBasicProfileView>(v => v._flavorText), Reflow: true),
-        new("mSubunits", "ml_roots", Slot<SubUnitDetailBasicProfileView>(v => v._rootsText)),
+        new("mSubunits", "ml_roots", Any(
+            Slot<SubUnitDetailBasicProfileView>(v => v._rootsText),
+            Slot<SubUnitChangeButtonView>(v => v._subNameText),
+            FavoriteSubUnitRoots)),
+        new("mFactors", "ml_name", AnimatedShopSubUnitFactor),
         new("mTextConfig", "ml_value", FilterOption),
         new("mShopCategories", "ml_name", Slot<ShopCategoryFrame>(v => v._cellText)),
+        new("mQuestAreas", "ml_name", Slot<QuestSymbol>(v => v.symbolNameText)),
+        new("mNovelKeyWords", "ml_keyword", Any(
+            Slot<NovelKeyWordDetailParts>(v => v.titleText),
+            Slot<NovelKeyWordCell>(v => v.keywordText))),
+        new("mNovelKeyWords", "ml_description", Slot<NovelKeyWordDetailParts>(v => v.detailText)),
+        new("slim_mGachaGroups", "ml_name", Any(
+            Slot<GachaTopController>(v => v._currentGachaTitle),
+            Slot<GachaHistoryScrollCellPartGachaSection>(v => v._gachaName))),
         new("mNovels", "ml_title", Any(
             Slot<Gc.Novel.ContentScrollCell>(v => v._title),
             Slot<NovelContentView>(v => v._title),
@@ -82,7 +95,12 @@ internal static class MasterBindings
             Slot<SubUnitPaletteView>(v => v._name),
             Slot<UnitUltimateSubUnitConfigurationView>(v => v._subUnitName),
             Slot<GachaFactorScrollCell>(v => v._top?._subunitName),
-            Slot<ShopTimeSaleChoiceProductView>(v => v._subUnitNameText))),
+            Slot<ShopTimeSaleChoiceProductView>(v => v._subUnitNameText),
+            Slot<SubUnitChangeButtonView>(v => v._nameText),
+            Slot<MuseumCuratorScrollCell>(v => v._curatorNameText),
+            FavoriteSubUnitName,
+            GachaSlideSubUnitName,
+            AnimatedSubUnitName)),
         // Only a complete partner name. Joined ultimate titles use MasterJoin.
         new("mActiveSkills", "ml_name2", Slot<UnitUltimatePerformanceView>(v => v._name)),
         // Only dedicated art titles. A generic item/reward label can denote a
@@ -92,6 +110,7 @@ internal static class MasterBindings
             Slot<MuseumCatalogIndexScrollCell>(v => v._nameText),
             Slot<MuseumArtPieceDetailPopup>(v => v._artPieceName),
             Slot<MuseumArtLevelUpArtPieceScrollCell>(v => v._artPieceNameText),
+            Slot<MuseumOpenConditionPopup>(v => v._itemNameText),
             Slot<AtelierCraftResultArtPiecePopup>(v => v.rewardItemName))),
         new("mEnemies", "name", Slot<SharedEnemyInfoView>(v => v._name)),
         new("mTribes", "ml_name", Slot<RaceTypeView>(v => v._type)),
@@ -167,6 +186,56 @@ internal static class MasterBindings
         }
         catch (Exception) { /* A recycled IL2CPP component can lose its transform. */ }
         return BioFlow.Fit(value, 0, 0, 0, 0, 0);
+    }
+
+    private static bool FavoriteSubUnitName(TMP_Text label, string source)
+    {
+        var view = label.GetComponentInParent<FavoriteCharacterContentView>(true);
+        return view != null && view._firstName == label && view.Data?.UserSubUnit != null;
+    }
+
+    private static bool FavoriteSubUnitRoots(TMP_Text label, string source)
+    {
+        var view = label.GetComponentInParent<FavoriteCharacterContentView>(true);
+        return view != null && view._secondName == label && view.Data?.UserSubUnit != null;
+    }
+
+    private static bool GachaSlideSubUnitName(TMP_Text label, string source)
+    {
+        var parts = label.GetComponentInParent<GachaSlidePartsUnitName>(true);
+        if (parts == null || parts._subUnitId <= 0 || parts._layerId > 0 || parts._mainNameTexts == null) return false;
+        foreach (var text in parts._mainNameTexts)
+            if (text == label) return true;
+        return false;
+    }
+
+    private static bool MatchesAnimatedText(string expected, string source) =>
+        !string.IsNullOrEmpty(expected) &&
+        (expected == source || expected.Replace("\n", "", StringComparison.Ordinal) == source.Replace("\n", "", StringComparison.Ordinal));
+
+    private static bool AnimatedSubUnitName(TMP_Text label, string source)
+    {
+        var anim = label.GetComponentInParent<ExchangeCharacterNameAnimation>(true);
+        if (anim == null || anim._text != label) return false;
+        var shopCell = anim.GetComponentInParent<ShopExchangeCharacterScrollCell>(true);
+        if (shopCell != null && shopCell._nameAnimation == anim && shopCell._data?.ProductData?.ItemType == 301)
+            return MatchesAnimatedText(shopCell._data.FirstProductName, source);
+        var selectCell = anim.GetComponentInParent<SelectUnitScrollCell>(true);
+        if (selectCell != null && selectCell._nameAnimation == anim && selectCell._data?.UnitData?.ItemType == 301)
+            return MatchesAnimatedText(selectCell._data.FirstUnitName, source);
+        return false;
+    }
+
+    // Native ShopExchangeCharacterScrollCellData resolves SecondProductName for SubUnits (301)
+    // via FactorMaster.get_Name, not SubUnitMaster.get_Roots.
+    private static bool AnimatedShopSubUnitFactor(TMP_Text label, string source)
+    {
+        var anim = label.GetComponentInParent<ExchangeCharacterNameAnimation>(true);
+        if (anim == null || anim._text != label) return false;
+        var shopCell = anim.GetComponentInParent<ShopExchangeCharacterScrollCell>(true);
+        return shopCell != null && shopCell._nameAnimation == anim &&
+            shopCell._data?.ProductData?.ItemType == 301 &&
+            MatchesAnimatedText(shopCell._data.SecondProductName, source);
     }
 
     private static bool RankPassive(TMP_Text label, string source)

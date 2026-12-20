@@ -721,6 +721,7 @@ Equal(protectedText.Visible, "あと4回");
 TextConfigPatch.Observe(key, "Fixture");
 string line = "あと7回";
 UiPatch.SetLegacyTextPrefix(legacy, ref line);
+legacy.text = line;
 Equal(line,"남은 횟수 7회");
 TranslationState.IsEnabled = false;
 UiPatch.RefreshActiveTexts();
@@ -797,7 +798,7 @@ namespace GCCanvas
 namespace GCCanvas.Services { public static class TranslationState { public static bool IsEnabled=true; } }
 namespace Gc
 {
-    public class NovelKeyWordDetailParts:Component { public TMPro.TMP_Text titleText, titleRubyText; }
+    public class NovelKeyWordDetailParts:Component { public TMPro.TMP_Text titleText, titleRubyText, detailText; }
     public class ElementTypeView:Component { public TMPro.TMP_Text _text; }
     public class RewardEquipmentParameterView:Component { public TMPro.TMP_Text _reduceType; }
     public class LoadingTipsPageParts:Component { public TMPro.TMP_Text title,desc; } public class LayerPassiveSkillCellView:Component { public TMPro.TMP_Text _skillNameText; }
@@ -814,17 +815,24 @@ namespace TMPro
         public TextInputSources m_inputSource;
         public bool havePropertiesChanged;
         public (int m_Index,uint[] m_Array) m_TextBackingArray;
-        public string text => UiPatch.ReadBuffer(this);
+        private string _nativeText;
+        public string text { get => _nativeText ?? UiPatch.ReadBuffer(this); set => _nativeText = value; }
         public string Visible;
         public void PopulateTextBackingArray(string source)
         {
             var cps=source.EnumerateRunes().Select(cp=>(uint)cp.Value).ToArray();
             m_TextBackingArray=(cps.Length,cps);
         }
-        public void SetText(string value) { TextConfigPatch.SetText(this,value); PopulateTextBackingArray(value); ParseInputText(); }
-        public void Set(string value) { TextConfigPatch.Assign(this,value); PopulateTextBackingArray(value); ParseInputText(); }
+        public void SetText(string value) { TextConfigPatch.SetText(this,value); _nativeText = value; PopulateTextBackingArray(value); ParseInputText(); }
+        public void Set(string value) { TextConfigPatch.Assign(this,value); _nativeText = value; PopulateTextBackingArray(value); ParseInputText(); }
+        public void SetDeferred(string value) { TextConfigPatch.Assign(this,value); _nativeText = value; }
+        public void SetNoOp(string value) { TextConfigPatch.Assign(this,value); if (string.Equals(_nativeText, value, StringComparison.Ordinal)) return; _nativeText = value; PopulateTextBackingArray(value); }
         public void GetPreferredValues(string s) { }
-        public void ParseInputText() => PopulateTextProcessingArray();
+        public void ParseInputText()
+        {
+            if (_nativeText != null) PopulateTextBackingArray(_nativeText);
+            PopulateTextProcessingArray();
+        }
         public void PopulateTextProcessingArray()
         {
             UiPatch.PopulatePrefix(this,out var source);
@@ -843,13 +851,22 @@ namespace HarmonyLib
     public class HarmonyPrefix:Attribute { }
     public class HarmonyFinalizer:Attribute { }
 }
-namespace UnityEngine.UI { public class Text:Component { public string text; } }
+namespace UnityEngine.UI
+{
+    public class Text:Component
+    {
+        private string _text;
+        public Action<string> OnSet;
+        public string text { get => _text; set { _text = value; OnSet?.Invoke(value); } }
+    }
+}
 
 namespace UnityEngine
 {
     // CPU scene-tree adapter. The production policy above is compiled unchanged;
     // Native smoke checks the game's actual component ancestry separately.
     public class Transform { public string name = ""; public Transform parent; }
+    public struct Color { public float r, g, b, a; }
     public class RectTransform { public (float width, float height) rect; public (float x, float y) anchoredPosition; }
     public class Component
     {
@@ -889,7 +906,7 @@ namespace Gc
 namespace UnityEngine.UI { public class InertToggle : Component { } }
 namespace Gc {
     public class TestFilterOption { public string Name; }
-    public class TestFilterSettings { public TestFilterOption[] NameAndValues; }
+    public class TestFilterSettings { public string Title; public TestFilterOption[] NameAndValues; }
     public class ToggleFilterGroup:Component { public TestFilterSettings _setting; }
     public class CheckBoxFilterGroup:Component { public TestFilterSettings _setting; }
 }

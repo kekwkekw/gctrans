@@ -112,6 +112,12 @@ public static class CgZoomController
         return true;
     }
 
+    // OnOutSide duplicates Close natively instead of calling Close(), bypassing UntrackMemoryViewer.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(MemoryViewerLightPopup), nameof(MemoryViewerLightPopup.OnOutSide))]
+    public static bool UntrackMemoryViewerOutside(MemoryViewerLightPopup __instance) =>
+        UntrackMemoryViewer(__instance);
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(MemoryViewerLightPopup), nameof(MemoryViewerLightPopup.ChangeImage))]
     public static void BeforeMemoryImageChange(MemoryViewerLightPopup __instance)
@@ -396,7 +402,8 @@ public static class CgZoomController
 
     private static void ResetTransformOnly()
     {
-        RestoreMemoryDismissal();
+        try { RestoreMemoryDismissal(); }
+        catch (Exception ex) { Plugin.Log.LogWarning("[CgZoom] Dismissal restore skipped: " + ex.Message); }
         _zoom = 1f;
         _pan = Vector2.zero;
         EndDrag();
@@ -404,8 +411,12 @@ public static class CgZoomController
         {
             var t = Targets[i];
             if (t.Rect == null) continue;
-            t.Rect.localScale = t.BaseScale;
-            t.Rect.anchoredPosition = t.BasePosition;
+            try
+            {
+                t.Rect.localScale = t.BaseScale;
+                t.Rect.anchoredPosition = t.BasePosition;
+            }
+            catch { /* Destroyed target during scene unload. */ }
         }
     }
 
@@ -452,21 +463,39 @@ public static class CgZoomController
             UnityEngine.Object.Destroy(_memoryInputShield);
             _memoryInputShield = null;
         }
-        if (_dismissalOwner != null)
+        try
         {
-            if (_dismissalOwner._closeButton != null) _dismissalOwner._closeButton.enabled = _closeButtonEnabled;
-            _dismissalOwner.SetEnableTapObjectRoots(_tapRoots?.Cast<Il2CppSystem.Collections.Generic.IEnumerable<GameObject>>());
+            if (_dismissalOwner != null)
+            {
+                if (_dismissalOwner._closeButton != null) _dismissalOwner._closeButton.enabled = _closeButtonEnabled;
+                _dismissalOwner.SetEnableTapObjectRoots(_tapRoots?.Cast<Il2CppSystem.Collections.Generic.IEnumerable<GameObject>>());
+            }
         }
-        _dismissalOwner = null;
-        _tapRoots = null;
+        finally
+        {
+            _dismissalOwner = null;
+            _tapRoots = null;
+        }
     }
 
     public static void Reset()
     {
         ResetTransformOnly();
         Targets.Clear();
+        // Retain _pressOwner with _cancelled=true across operational resets so an already-suppressed
+        // pointer-down still absorbs its matching pointer-up instead of leaking a stray click.
+        if (_pressOwner != null) _cancelled = true;
         Drag.Reset();
         _owner = null;
         Wheel.Reset();
+    }
+
+    public static void Clear()
+    {
+        Reset();
+        _pressOwner = null;
+        _cancelled = false;
+        _memoryViewer = null;
+        _reading = null;
     }
 }

@@ -15,6 +15,9 @@ internal static class FrameBudgetPolicy
     internal static bool IsJumpyHighFps(float realtimeSinceStartup, float unscaledTime) =>
         realtimeSinceStartup - unscaledTime > NativeJumpyThreshold;
 
+    internal static float EffectiveDefaultJumpyThreshold(int targetFrameRate) =>
+        EffectiveBudget(targetFrameRate);
+
     internal static bool ShouldOverrideWait(int targetFrameRate, float timeScale) =>
         targetFrameRate > NativeCapFps || timeScale == 0f;
 
