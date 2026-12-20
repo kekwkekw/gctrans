@@ -86,6 +86,41 @@ TranslationPatch.Clear();
 win.Rendered="unchanged";
 TranslationPatch.RefreshActiveNovel(false);
 if(win.Rendered!="unchanged")throw new Exception("Cleared scene was refreshed");
+
+// 1.0.9 IL2CPP fresh-wrapper regression for TranslationPatch (Bodies/Speakers/Titles keyed by InstanceID):
+{
+    var w1 = new EventMessageWindow();
+    var w2 = w1.CloneWrapper(); // distinct CLR wrapper, identical Unity InstanceID!
+    var s1 = new EventMessage { Message = w1 };
+    var s2 = s1.CloneWrapper();
+    s2.Message = w2;
+    var et = new EventText { Parent = w1 };
+    w1.eventText = et; w2.eventText = et;
+    BaseEventControl._Instance_k__BackingField = new BaseEventControl { basicObject = new BasicObject { eventMessage = s2 } };
+    TranslationState.IsEnabled = true;
+    Plugin.Trans.Dict["本文A"] = "본문 A";
+    Plugin.Trans.Names["キャラA"] = "캐릭터 A";
+    string spName = "キャラA";
+    TranslationPatch.SetMessageName(s1, ref spName);
+    s1.MessageName.text = spName;
+    string bodyMsg = "本文A";
+    TranslationPatch.SetMessageText(et, ref bodyMsg);
+    if (bodyMsg != "본문 A") throw new Exception("Fresh-wrapper body did not translate");
+    // Backlog commit reads CurrentWindow()/CurrentSpeaker() returning fresh wrappers w2/s2!
+    var lg = new LogText { Pointer = new IntPtr(99), CharacterName = "캐릭터 A", MessageText = "본문 A", RawText = "본문 A" };
+    controller.currentlog = lg;
+    controller.logtext = new List<LogText> { lg };
+    TranslationPatch.BeforeLogCommit(controller);
+    // Clear speaker via fresh wrapper s2, then toggle F2 OFF:
+    string cleared = "";
+    TranslationPatch.SetMessageName(s2, ref cleared);
+    s1.MessageName.text = "";
+    TranslationPatch.RefreshActiveNovel(false);
+    if (lg.MessageText != "本文A") throw new Exception("1.0.9 IL2CPP fresh wrapper leaked KO backlog on F2 OFF: " + lg.MessageText);
+    if (s1.MessageName.text != "") throw new Exception("1.0.9 IL2CPP fresh wrapper resurrected cleared speaker: " + s1.MessageName.text);
+    TranslationPatch.Clear();
+    BaseEventControl._Instance_k__BackingField = null;
+}
 using var review = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "battle-review.json")));
 int checkedRows = 0;
 foreach (int id in new[] { 11, 21, 22, 31, 41, 42, 43, 44, 45, 46 })
@@ -118,10 +153,10 @@ namespace HarmonyLib {
 namespace TMPro { public class TMP_Text { public string text; } }
 namespace Il2CppSystem { public struct Nullable<T> where T:struct {} }
 namespace DMM.OLG.Unity.Extensions.Novel {
- public class EventMessageWindow { public EventText eventText; public string messageCache; public EventMessageWindow gameObject=>this; public bool activeInHierarchy=true; public bool isActiveAndEnabled=true; public string Rendered; public void SetText(string t,Il2CppSystem.Nullable<int> size){if(messageCache==t)return; messageCache=t;Rendered=t;}public void Skip(){} }
+ public class EventMessageWindow { private static int _next; private readonly int _id; public EventMessageWindow(){_id=System.Threading.Interlocked.Increment(ref _next);} private EventMessageWindow(int id){_id=id;} public int GetInstanceID()=>_id; public EventMessageWindow CloneWrapper()=>new(_id){eventText=eventText,messageCache=messageCache,activeInHierarchy=activeInHierarchy,isActiveAndEnabled=isActiveAndEnabled,Rendered=Rendered}; public EventText eventText; public string messageCache; public EventMessageWindow gameObject=>this; public bool activeInHierarchy=true; public bool isActiveAndEnabled=true; public string Rendered; public void SetText(string t,Il2CppSystem.Nullable<int> size){if(messageCache==t)return; messageCache=t;Rendered=t;}public void Skip(){} }
  public class EventText { public EventMessageWindow Parent; public T GetComponentInParent<T>(bool inactive) where T:class=>Parent as T; }
- public class EventMessage {public TMPro.TMP_Text MessageName=new(); public EventMessageWindow Message;}
- public class EventTitle {public TMPro.TMP_Text _TitleMain=new();public bool isActiveAndEnabled=true;}
+ public class EventMessage { private static int _next; private readonly int _id; public EventMessage(){_id=System.Threading.Interlocked.Increment(ref _next);} private EventMessage(int id){_id=id;} public int GetInstanceID()=>_id; public EventMessage CloneWrapper()=>new(_id){MessageName=MessageName,Message=Message}; public TMPro.TMP_Text MessageName=new(); public EventMessageWindow Message;}
+ public class EventTitle { private static int _next; private readonly int _id; public EventTitle(){_id=System.Threading.Interlocked.Increment(ref _next);} private EventTitle(int id){_id=id;} public int GetInstanceID()=>_id; public TMPro.TMP_Text _TitleMain=new();public bool isActiveAndEnabled=true;}
  public class ScriptObjectManager{}
  public class LogText { public IntPtr Pointer;public string CharacterName,MessageText,RawText; }
  public class AdvLogController { public static AdvLogController Instance;public bool IsVisibleLog;public LogText currentlog;public List<LogText> logtext;

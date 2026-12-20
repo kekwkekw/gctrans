@@ -308,6 +308,125 @@ try
         dualImg.overrideSprite=null;
         Check(!ReferenceEquals(dualImg.sprite,null)&&!dualImg.sprite.Destroyed,"Clearing override exposed destroyed/null base sprite!");
         ImagePatch.Clear();
+
+        // 1.0.9 P0 IL2CPP regression: Harmony IL2CPP marshals native UnityEngine.Object pointers into
+        // fresh managed wrappers per call (different CLR ReferenceEquals, identical negative GetInstanceID()).
+        // Use independent payload hashes and run an initial Frame() first so both Apply() paths are genuinely deferred,
+        // and verify reentrant self-assignment, sibling copy, and EnableTexture() preserve the original donor through F2 OFF and Clear().
+        byte[] il2RawBytes=Png(211,64,64);
+        string il2RawHash=Convert.ToHexString(SHA256.HashData(il2RawBytes)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",il2RawHash+".png"),il2RawBytes);
+        byte[] il2SpBytes=Png(212,64,64);
+        string il2SpHash=Convert.ToHexString(SHA256.HashData(il2SpBytes)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",il2SpHash+".png"),il2SpBytes);
+        byte[] il2SelfBytes=Png(213,64,64);
+        string il2SelfHash=Convert.ToHexString(SHA256.HashData(il2SelfBytes)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",il2SelfHash+".png"),il2SelfBytes);
+        byte[] il2SibBytes=Png(214,64,64);
+        string il2SibHash=Convert.ToHexString(SHA256.HashData(il2SibBytes)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",il2SibHash+".png"),il2SibBytes);
+        byte[] il2EnBytes=Png(215,64,64);
+        string il2EnHash=Convert.ToHexString(SHA256.HashData(il2EnBytes)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(root,"images",il2EnHash+".png"),il2EnBytes);
+
+        ImageEntry il2Tex=new(){Kind="texture",Name="evb-il2cpp",Width=64,Height=64,Bytes=il2RawBytes.Length,Sha256=il2RawHash,File="images/"+il2RawHash+".png"};
+        ImageEntry il2Sp=new(){Kind="sprite",Name="sp-il2cpp",Width=64,Height=64,Bytes=il2SpBytes.Length,Sha256=il2SpHash,File="images/"+il2SpHash+".png"};
+        ImageEntry il2Self=new(){Kind="texture",Name="evb-il2cpp-self",Width=64,Height=64,Bytes=il2SelfBytes.Length,Sha256=il2SelfHash,File="images/"+il2SelfHash+".png"};
+        ImageEntry il2Sib=new(){Kind="texture",Name="evb-il2cpp-sib",Width=64,Height=64,Bytes=il2SibBytes.Length,Sha256=il2SibHash,File="images/"+il2SibHash+".png"};
+        ImageEntry il2En=new(){Kind="texture",Name="evb-il2cpp-en",Width=64,Height=64,Bytes=il2EnBytes.Length,Sha256=il2EnHash,File="images/"+il2EnHash+".png"};
+        using var storeIl2=Start(il2Tex,il2Sp,il2Self,il2Sib,il2En);
+        UnityEngine.Object.UseNegativeIds=true;
+        RawImage.SimulateIl2CppMarshaling=true;
+        Image.SimulateIl2CppMarshaling=true;
+        try
+        {
+            // Complete startup RebindActiveGraphics() tick BEFORE creating deferred test graphics!
+            Time.frameCount++;Frame();
+
+            // (a) Genuinely deferred RawImage Apply() with fresh IL2CPP wrappers + negative InstanceIDs.
+            var il2Raw=new RawImage();
+            var origIl2Tex=Original("evb-il2cpp",64,64);
+            Check(origIl2Tex.GetInstanceID()<0,"Expected negative runtime InstanceID");
+            il2Raw.texture=origIl2Tex;
+            Check(il2Raw.texture==origIl2Tex,"Expected deferred RawImage replacement before download completes");
+            await storeIl2.GetAsync(il2Tex.Key);
+            Time.frameCount++;Frame();
+            Check(il2Raw.texture!=null&&il2Raw.texture.name=="GCCanvas:"+il2RawHash,
+                "1.0.9 IL2CPP marshaling broke genuinely deferred RawImage Apply()!");
+            var koIl2Tex=il2Raw.texture;
+            GCCanvas.Config.Translation.Value=false;Frame();
+            Check(il2Raw.texture==origIl2Tex,"1.0.9 IL2CPP marshaling broke F2 OFF RawImage restore!");
+            GCCanvas.Config.Translation.Value=true;Frame();
+            Check(il2Raw.texture==koIl2Tex,"1.0.9 IL2CPP marshaling broke F2 ON RawImage re-apply!");
+
+            // (b) Genuinely deferred Image Apply() with independent payload hash.
+            var il2Img=new Image();
+            var origIl2Sp=Sprite.Create(Original("sp-il2cpp",64,64),new Rect(0,0,64,64),new Vector2(0.5f,0.5f),100,0,SpriteMeshType.FullRect,default);
+            origIl2Sp.name="sp-il2cpp";
+            il2Img.sprite=origIl2Sp;
+            Check(il2Img.sprite==origIl2Sp,"Expected deferred Image replacement before download completes");
+            await storeIl2.GetAsync(il2Sp.Key);
+            Time.frameCount++;Frame();
+            Check(il2Img.sprite!=null&&il2Img.sprite.name=="GCCanvas:sp-il2cpp",
+                "1.0.9 IL2CPP marshaling broke genuinely deferred Image Apply()!");
+            GCCanvas.Config.Translation.Value=false;Frame();
+            Check(il2Img.sprite==origIl2Sp,"1.0.9 IL2CPP marshaling broke F2 OFF Image restore!");
+            GCCanvas.Config.Translation.Value=true;Frame();
+            Check(il2Img.sprite!=null&&il2Img.sprite.name=="GCCanvas:sp-il2cpp","1.0.9 IL2CPP marshaling broke F2 ON Image re-apply!");
+
+            // (c) Reentrant self-assignment during deferred Apply(): raw.texture = raw.texture.
+            var rSelf=new RawImage();
+            var oSelf=Original("evb-il2cpp-self",64,64);
+            rSelf.texture=oSelf;
+            Check(rSelf.texture==oSelf,"Expected deferred self-reentrant replacement");
+            bool selfCb=false;
+            rSelf.OnTextureSet=_=>{ if(!selfCb){selfCb=true;rSelf.texture=rSelf.texture;} };
+            await storeIl2.GetAsync(il2Self.Key);
+            Time.frameCount++;Frame();
+            rSelf.OnTextureSet=null;
+            Check(rSelf.texture!=null&&rSelf.texture.name=="GCCanvas:"+il2SelfHash,"Self-reentrant Apply() failed");
+
+            // (d) Reentrant sibling copy during deferred Apply(): sibling.texture = raw.texture.
+            var rSibSrc=new RawImage();
+            var rSibDst=new RawImage();
+            var oSib=Original("evb-il2cpp-sib",64,64);
+            rSibSrc.texture=oSib;
+            bool sibCb=false;
+            rSibSrc.OnTextureSet=_=>{ if(!sibCb){sibCb=true;rSibDst.texture=rSibSrc.texture;} };
+            await storeIl2.GetAsync(il2Sib.Key);
+            Time.frameCount++;Frame();
+            rSibSrc.OnTextureSet=null;
+            Check(rSibDst.texture!=null&&rSibDst.texture.name=="GCCanvas:"+il2SibHash,"Sibling-copy Apply() failed");
+
+            // (e) Reentrant EnableTexture() during deferred Apply().
+            var rEn=new RawImage();
+            var oEn=Original("evb-il2cpp-en",64,64);
+            rEn.texture=oEn;
+            bool enCb=false;
+            rEn.OnTextureSet=_=>{ if(!enCb){enCb=true;ImagePatch.EnableTexture(rEn);} };
+            await storeIl2.GetAsync(il2En.Key);
+            Time.frameCount++;Frame();
+            rEn.OnTextureSet=null;
+            Check(rEn.texture!=null&&rEn.texture.name=="GCCanvas:"+il2EnHash,"EnableTexture-reentrant Apply() failed");
+
+            // F2 OFF and Clear() must restore EVERY reentrant target to its original texture (NEVER null!).
+            GCCanvas.Config.Translation.Value=false;Frame();
+            Check(rSelf.texture==oSelf,"Reentrant self-assignment lost original on F2 OFF!");
+            Check(rSibSrc.texture==oSib&&rSibDst.texture==oSib,"Reentrant sibling copy lost original on F2 OFF!");
+            Check(rEn.texture==oEn,"Reentrant EnableTexture lost original on F2 OFF!");
+            GCCanvas.Config.Translation.Value=true;Frame();
+            ImagePatch.Clear();
+            Check(il2Raw.texture==origIl2Tex&&il2Img.sprite==origIl2Sp,"1.0.9 IL2CPP marshaling broke Clear() restore!");
+            Check(rSelf.texture==oSelf,"Reentrant self-assignment became null on Clear()!");
+            Check(rSibSrc.texture==oSib&&rSibDst.texture==oSib,"Reentrant sibling copy became null on Clear()!");
+            Check(rEn.texture==oEn,"Reentrant EnableTexture became null on Clear()!");
+        }
+        finally
+        {
+            UnityEngine.Object.UseNegativeIds=false;
+            RawImage.SimulateIl2CppMarshaling=false;
+            Image.SimulateIl2CppMarshaling=false;
+        }
     }
     Check(ImageConversion.Calls.Values.All(n=>n<=1),"More than one PNG decoded per frame");
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");

@@ -48,6 +48,9 @@ public static class UiPatch
     private static int _translatingTmpId;
 
     [ThreadStatic]
+    private static bool _suppressLegacyActive;
+
+    [ThreadStatic]
     private static int _suppressLegacyId;
 
     [ThreadStatic]
@@ -57,12 +60,19 @@ public static class UiPatch
 
     private static void WriteLegacyText(Text component, int id, string value)
     {
+        bool prevActive = _suppressLegacyActive;
         int prevId = _suppressLegacyId;
         string prevVal = _suppressLegacyValue;
+        _suppressLegacyActive = true;
         _suppressLegacyId = id;
         _suppressLegacyValue = value;
         try { component.text = value; }
-        finally { _suppressLegacyId = prevId; _suppressLegacyValue = prevVal; }
+        finally
+        {
+            _suppressLegacyActive = prevActive;
+            _suppressLegacyId = prevId;
+            _suppressLegacyValue = prevVal;
+        }
     }
 
     private static void EnterSnapshot(int id)
@@ -498,8 +508,9 @@ public static class UiPatch
     {
         if (__instance == null) return;
         int id = __instance.GetInstanceID();
-        if (id == _suppressLegacyId && string.Equals(value, _suppressLegacyValue, StringComparison.Ordinal))
+        if (_suppressLegacyActive && id == _suppressLegacyId && string.Equals(value, _suppressLegacyValue, StringComparison.Ordinal))
         {
+            _suppressLegacyActive = false;
             _suppressLegacyId = 0;
             _suppressLegacyValue = null;
             return;

@@ -340,7 +340,7 @@ public static class CgZoomController
             {
                 if (raw == null || !raw.isActiveAndEnabled) continue;
                 var rt = raw.rectTransform;
-                if (rt != null && rt.rect.width >= 400f && rt.rect.height >= 250f)
+                if (rt != null && rt.rect.width >= 400f && rt.rect.height >= 250f && !ContainsRect(candidates, rt))
                 {
                     candidates.Add(rt);
                 }
@@ -360,12 +360,21 @@ public static class CgZoomController
         }
     }
 
+    private static bool ContainsRect(List<RectTransform> list, RectTransform rt)
+    {
+        if (rt == null) return false;
+        int id = rt.GetInstanceID();
+        for (int i = 0; i < list.Count; i++)
+            if (list[i] != null && list[i].GetInstanceID() == id) return true;
+        return false;
+    }
+
     private static void AddCandidate(List<RectTransform> list, RectTransform rt, Transform excludeA, Transform excludeB)
     {
         if (rt == null) return;
         if (excludeA != null && rt.transform.IsChildOf(excludeA)) return;
         if (excludeB != null && rt.transform.IsChildOf(excludeB)) return;
-        if (!list.Contains(rt)) list.Add(rt);
+        if (!ContainsRect(list, rt)) list.Add(rt);
     }
 
     private static bool IsDescendantOfAny(Transform target, List<RectTransform> candidates, int selfIndex)

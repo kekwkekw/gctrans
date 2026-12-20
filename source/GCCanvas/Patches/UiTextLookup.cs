@@ -631,6 +631,9 @@ internal static class UiTextLookup
             target = unit + " 탄생제 선물";
             return true;
         }
+        if (source.StartsWith("イベント[", StringComparison.Ordinal) &&
+            TextConfigSlots.TryTranslateEventRank(source, labels.Field, out target))
+            return true;
         if (!source.EndsWith(reward, StringComparison.Ordinal)) return false;
         bool gacha = source.StartsWith("ガチャ[", StringComparison.Ordinal);
         int offset = gacha ? "ガチャ[".Length : 1;

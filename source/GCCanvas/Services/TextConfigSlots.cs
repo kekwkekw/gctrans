@@ -349,9 +349,37 @@ internal static class TextConfigSlots
         return !string.IsNullOrEmpty(u) && u != value ? u : value;
     }
 
+    private static readonly Regex EventRankReward = new(
+        @"\Aイベント\[(?<title>[^\[\]\r\n]{1,120})\]の(?<scope>全体順位|個人順位|ギルド順位)(?:Tier(?<tier>[1-9][0-9]{0,2})|(?<rank>(?:[1-9][0-9]{0,2}(?:,[0-9]{3})*|[1-9][0-9]{0,8}))位)(?<reward>報酬)?\z");
+
+    internal static bool TryTranslateEventRank(string value, UiTextLookup.FieldLookup field, out string translated, bool allowRewardSuffix = true)
+    {
+        translated = null;
+        if (field == null || string.IsNullOrEmpty(value) || !value.StartsWith("イベント[", StringComparison.Ordinal))
+            return false;
+        var m = EventRankReward.Match(value);
+        if (!m.Success) return false;
+        if (!allowRewardSuffix && m.Groups["reward"].Success) return false;
+        if (!TryFieldNonIdentity(field, "mEvents", "ml_title", m.Groups["title"].Value, out var koTitle))
+            return false;
+        string scope = m.Groups["scope"].Value switch
+        {
+            "全体順位" => "전체 순위",
+            "個人順位" => "개인 순위",
+            "ギルド順位" => "길드 순위",
+            _ => null
+        };
+        if (scope == null) return false;
+        string tierOrRank = m.Groups["tier"].Success ? "Tier" + m.Groups["tier"].Value : m.Groups["rank"].Value + "위";
+        string suffix = m.Groups["reward"].Success ? " 보상" : "";
+        translated = $"이벤트 [{koTitle}] {scope} {tierOrRank}{suffix}";
+        return true;
+    }
+
     private static string TranslateQuestOrEvent(string value, UiTextLookup.FieldLookup field, Func<string, string> ui)
     {
         if (string.IsNullOrEmpty(value) || value.Length > 180) return value;
+        if (TryTranslateEventRank(value, field, out var eventRank, allowRewardSuffix: false)) return eventRank;
         foreach (string table in QuestTables)
         {
             string col = table is "mEvents" or "mNovels" or "mIntermissionNovels" ? "ml_title" : "ml_name";
