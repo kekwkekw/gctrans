@@ -1,0 +1,137 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)..\..\NuGet.Config</RestoreConfigFile>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>GCCanvas</AssemblyName>
+    <RootNamespace>GCCanvas</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/GCCanvas.Android,$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\GCCanvas'))=/_/GCCanvas.Shared</PathMap>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LemonNet6 Condition="'$(LemonNet6)' == ''">D:\A90_ROOT\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6</LemonNet6>
+    <InteropDir Condition="'$(InteropDir)' == ''">D:\A90_ROOT\girlscreation\assets\interop\1.6.3</InteropDir>
+    <FontBundlePath Condition="'$(FontBundlePath)' == ''">D:\A90_ROOT\girlscreation\assets\fonts\rhr-medium-android</FontBundlePath>
+    <LicensesDir Condition="'$(LicensesDir)' == ''">D:\A90_ROOT\_shared\licenses</LicensesDir>
+    <StarterSeedPath Condition="'$(StarterSeedPath)' == ''">$(MSBuildProjectDirectory)\Data\GCCanvas.starter.zip</StarterSeedPath>
+    <StarterSeedStampPath Condition="'$(StarterSeedStampPath)' == ''">$(MSBuildProjectDirectory)\Data\GCCanvas.starter.zip.stamp</StarterSeedStampPath>
+  </PropertyGroup>
+
+  <!-- Linked pure C# Services & Patch logic from PC GCCanvas 1.0.9 (zero mutation to PC originals) -->
+  <ItemGroup>
+    <Compile Include="..\GCCanvas\Services\BioFlow.cs" Link="Shared\Services\BioFlow.cs" />
+    <Compile Include="..\GCCanvas\Services\DialogueEditSession.cs" Link="Shared\Services\DialogueEditSession.cs" />
+    <Compile Include="..\GCCanvas\Services\DisplayForms.cs" Link="Shared\Services\DisplayForms.cs" />
+    <Compile Include="..\GCCanvas\Services\DisplayTemplates.cs" Link="Shared\Services\DisplayTemplates.cs" />
+    <Compile Include="..\GCCanvas\Services\EditionFormat.cs" Link="Shared\Services\EditionFormat.cs" />
+    <Compile Include="..\GCCanvas\Services\FrameBudgetPolicy.cs" Link="Shared\Services\FrameBudgetPolicy.cs" />
+    <Compile Include="..\GCCanvas\Services\ImageCache.cs" Link="Shared\Services\ImageCache.cs" />
+    <Compile Include="..\GCCanvas\Services\ImageCatalog.cs" Link="Shared\Services\ImageCatalog.cs" />
+    <Compile Include="..\GCCanvas\Services\ImagePayloadStore.cs" Link="Shared\Services\ImagePayloadStore.cs" />
+    <Compile Include="..\GCCanvas\Services\LanguageToastMotion.cs" Link="Shared\Services\LanguageToastMotion.cs" />
+    <Compile Include="..\GCCanvas\Services\MasterComposition.cs" Link="Shared\Services\MasterComposition.cs" />
+    <Compile Include="..\GCCanvas\Services\MasterDataTranslator.cs" Link="Shared\Services\MasterDataTranslator.cs" />
+    <Compile Include="..\GCCanvas\Services\TextConfigForm.cs" Link="Shared\Services\TextConfigForm.cs" />
+    <Compile Include="..\GCCanvas\Services\TextConfigMatcher.cs" Link="Shared\Services\TextConfigMatcher.cs" />
+    <Compile Include="..\GCCanvas\Services\TextConfigSlots.cs" Link="Shared\Services\TextConfigSlots.cs" />
+    <Compile Include="..\GCCanvas\Services\TranslationCache.cs" Link="Shared\Services\TranslationCache.cs" />
+    <Compile Include="..\GCCanvas\Services\TranslationDiagnostics.cs" Link="Shared\Services\TranslationDiagnostics.cs" />
+    <Compile Include="..\GCCanvas\Services\TranslationSession.cs" Link="Shared\Services\TranslationSession.cs" />
+    <Compile Include="..\GCCanvas\Services\ValueOverride.cs" Link="Shared\Services\ValueOverride.cs" />
+    <Compile Include="..\GCCanvas\Patches\GlossaryIndex.cs" Link="Shared\Patches\GlossaryIndex.cs" />
+    <Compile Include="..\GCCanvas\Patches\UiTextLookup.cs" Link="Shared\Patches\UiTextLookup.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LemonLoader / MelonLoader (NO Utility.dll dependency) -->
+    <Reference Include="MelonLoader">
+      <HintPath>$(LemonNet6)\MelonLoader.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Tomlet">
+      <HintPath>$(LemonNet6)\Tomlet.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(LemonNet6)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Il2CppInterop.Runtime">
+      <HintPath>$(LemonNet6)\Il2CppInterop.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <!-- Girls Creation R 1.6.3 ARM64 Interop (Unity 6000.3.8f1, PrefixMode.OptOut) -->
+    <Reference Include="Il2Cppmscorlib">
+      <HintPath>$(InteropDir)\Il2Cppmscorlib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(InteropDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(InteropDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(InteropDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AndroidJNIModule">
+      <HintPath>$(InteropDir)\UnityEngine.AndroidJNIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(InteropDir)\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(InteropDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(InteropDir)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(InteropDir)\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(InteropDir)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreFontEngineModule">
+      <HintPath>$(InteropDir)\UnityEngine.TextCoreFontEngineModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreTextEngineModule">
+      <HintPath>$(InteropDir)\UnityEngine.TextCoreTextEngineModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Native\GCCanvas.receipt.dex" LogicalName="GCCanvas.receipt.dex" />
+    <EmbeddedResource Include="$(StarterSeedPath)" LogicalName="GCCanvas.starter.zip" />
+    <EmbeddedResource Include="$(FontBundlePath)" LogicalName="GCCanvas.fonts.rhr-medium-android" />
+    <EmbeddedResource Include="$(LicensesDir)\ResourceHanRounded-OFL.txt" LogicalName="GCCanvas.fonts.ResourceHanRounded-OFL.txt" />
+    <EmbeddedResource Include="$(LicensesDir)\gctrans-LICENSE.txt" LogicalName="GCCanvas.licenses.gctrans-LICENSE.txt" />
+  </ItemGroup>
+
+  <Target Name="CheckAndroidBuildInputs" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(LemonNet6)\MelonLoader.dll')" Text="Missing LemonLoader.dll under $(LemonNet6)" />
+    <Error Condition="!Exists('$(InteropDir)\Assembly-CSharp.dll')" Text="Missing Assembly-CSharp.dll under $(InteropDir)" />
+    <Error Condition="!Exists('$(FontBundlePath)')" Text="Missing Android font bundle at $(FontBundlePath)" />
+    <Error Condition="!Exists('Native\GCCanvas.receipt.dex')" Text="Missing Native\GCCanvas.receipt.dex; run build-gccanvas-android.ps1" />
+    <Error Condition="!Exists('Native\GCCanvas.receipt.dex.stamp')" Text="Missing Native\GCCanvas.receipt.dex.stamp; run build-gccanvas-android.ps1" />
+    <Error Condition="!Exists('$(StarterSeedPath)')" Text="Missing starter seed at $(StarterSeedPath); run build-gccanvas-android.ps1" />
+    <Error Condition="!Exists('$(StarterSeedStampPath)')" Text="Missing starter seed stamp at $(StarterSeedStampPath); run build-gccanvas-android.ps1" />
+  </Target>
+</Project>

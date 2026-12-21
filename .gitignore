@@ -82,3 +82,9 @@ CURRENT_INPUTS.json
 /candidate/*.deps.json
 /candidate/*.pdb
 /translations/.translation-update-apply.lock
+
+# Android generated build artifacts (rebuilt via build-gccanvas-android.ps1)
+source/GCCanvas.Android/Data/GCCanvas.starter.zip
+source/GCCanvas.Android/Data/GCCanvas.starter.zip.stamp
+source/GCCanvas.Android/Native/GCCanvas.receipt.dex
+source/GCCanvas.Android/Native/GCCanvas.receipt.dex.stamp

@@ -1094,6 +1094,12 @@ internal static class UiTextLookup
     private static readonly Regex ExpiredItemConverted = new(@"\A期限切れの(?<item>[^<>\r\n]{1,120})が(?<cur>[^<>\r\n]{1,80})に変換されました\z");
     private static readonly Regex MaintenanceApologyDated = new(@"\A(?<date>(?:[0-9]{4}/)?[0-9]{1,2}/[0-9]{1,2}|[0-9]{1,2}月[0-9]{1,2}日)\s*メンテナンスご協力のお礼(?<bug>と不具合のお詫び)?\z");
     private static readonly Regex MaintenanceMarquee = new(@"\A(?<time>(?:[0-9]{1,2}/[0-9]{1,2}\s*)?[0-9]{1,2}(?::[0-9]{2})?)時よりメンテナンスを実施いたします。詳細はお知らせよりご確認ください。\z");
+    private static readonly Regex InitialDownloadConfirm = new(
+        @"\Aゲームをプレイするために必要なデータの\r?\nダウンロードを開始します。\r?\n【(?<size>[0-9,]{1,12}(?:\.[0-9]{1,2})?\s*(?:KB|MB|GB))】(?:\r?\n)?(?<tail>(?:\r?\n)*<color=(?<c>#[0-9a-fA-F]{6,8})>ご利用の通信環境によってはダウンロード時に\r?\n時間がかかる場合がございます。\r?\nWi-Fi環境など、通信環境の良い場所での\r?\nダウンロードをオススメします。</color>)?\z",
+        RegexOptions.CultureInvariant);
+    private static readonly Regex BatchDownloadConfirm = new(
+        @"\Aゲームデータの一括ダウンロードができます。\r?\nダウンロードを行ってもよろしいですか？\r?\n(?<open>[【（(])(?<size>[0-9,]{1,12}(?:\.[0-9]{1,2})?\s*(?:KB|MB|GB))(?<close>[】）)])(?:\r?\n)?(?<tail>(?:\r?\n)*<color=(?<c>#[0-9a-fA-F]{6,8})>\r?\n?※Wi-?Fi(?:接続)?環境(?:下)?での実行をお勧めします。\r?\n※一括ダウンロードをすることで特定のロードが速くなります。</color>)?\z",
+        RegexOptions.CultureInvariant);
 
     private static string ResolveSlot(Dictionary<string, string> dictionary, LabelSources labels, string raw, int depth)
     {
@@ -1696,6 +1702,22 @@ internal static class UiTextLookup
                 translated = string.Join("　　　　　　", rendered);
                 return true;
             }
+        }
+        if (original.StartsWith("ゲームをプレイするために必要なデータの", StringComparison.Ordinal) &&
+            (m = InitialDownloadConfirm.Match(original)).Success)
+        {
+            translated = $"게임 플레이에 필요한 데이터의\n다운로드를 시작합니다.\n【{m.Groups["size"].Value}】\n";
+            if (m.Groups["tail"].Success)
+                translated += $"\n<color={m.Groups["c"].Value}>이용 중인 통신 환경에 따라 다운로드에\n시간이 걸릴 수 있습니다.\nWi-Fi 등 통신 상태가 좋은 환경에서\n다운로드하는 것을 권장합니다.</color>";
+            return true;
+        }
+        if (original.StartsWith("ゲームデータの一括ダウンロードができます。", StringComparison.Ordinal) &&
+            (m = BatchDownloadConfirm.Match(original)).Success)
+        {
+            translated = $"게임 데이터를 일괄 다운로드할 수 있습니다.\n다운로드하시겠습니까?\n{m.Groups["open"].Value}{m.Groups["size"].Value}{m.Groups["close"].Value}\n";
+            if (m.Groups["tail"].Success)
+                translated += $"\n<color={m.Groups["c"].Value}>※Wi-Fi에 연결된 환경에서 실행하는 것을 권장합니다.\n※일괄 다운로드를 하면 일부 로딩이 빨라집니다.</color>";
+            return true;
         }
         return false;
     }
