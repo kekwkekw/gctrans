@@ -428,6 +428,54 @@ try
             Image.SimulateIl2CppMarshaling=false;
         }
     }
+    var newsA = Add("texture","apl31166",805,1380,800);
+    var newsB = Add("texture","apl31165",806,1380,800);
+    using (var store = Start(newsA,newsB))
+    {
+        var raw = new RawImage();
+        var first = Original("",1380,800);
+        var second = Original("",1380,800);
+        var popup = raw.Popup = new Gc.NewsPopup {
+            _newsImage = raw,
+            _imagePaths = new[] { "https://example.invalid/secure/img/information/apl31166.png?x=1#/other", "apl31165.png" },
+            _listTexture = new() { first, second }
+        };
+        Check(TextureIdentity.Resolve(new RawImage { Popup=popup }, first, store)==null,"Sibling popup slot");
+        Check(TextureIdentity.Resolve(new RawImage(), first, store)==null,"Unrelated unnamed image");
+        Check(TextureIdentity.Resolve(raw, second, store)==null,"Mismatched source");
+        Check(TextureIdentity.Resolve(raw, first.CloneWrapper(), store)==newsA.Key,"Native wrapper identity");
+        Check(TextureIdentity.NoticeName("apl.png")==null && TextureIdentity.NoticeName("apl1.jpg")==null &&
+              TextureIdentity.NoticeName("bad?src=/apl31166.png")==null && TextureIdentity.NoticeName("apl4x.png")==null,
+              "Malformed path must not claim a notice");
+        popup._textureIndex=-1;
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Negative page");
+        popup._textureIndex=2;
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Page overrun");
+        popup._textureIndex=0;
+        popup._listTexture.RemoveAt(1);
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Partial or failed download");
+        popup._listTexture.Add(second);
+        popup._listTexture[0]=Original("",1380,799);
+        Check(TextureIdentity.Resolve(raw, popup._listTexture[0], store)==null,"Wrong dimensions");
+        popup._listTexture[0]=first;
+        raw.texture=first;
+        popup._textureIndex=1;
+        raw.texture=second;
+        await store.GetAsync(newsA.Key); Frame();
+        Check(raw.texture.name!="GCCanvas:"+newsA.Sha256,"Late news page A");
+        await store.GetAsync(newsB.Key); Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"News page B");
+        GCCanvas.Config.Translation.Value=false; Frame();
+        Check(raw.texture==second && second.name=="","News original not restored");
+        popup._textureIndex=0;
+        raw.texture=first;
+        GCCanvas.Config.Translation.Value=true; Frame();Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Rebind after page change in Japanese");
+        popup._imagePaths[0]="apl99999.png"; raw.texture=first; Frame();
+        Check(raw.texture==first,"Unregistered popup must stay original");
+        ImagePatch.Clear();
+        Console.WriteLine("PASS: NewsPopup identity, collisions, missing data, paging, deferred loads and language rebind.");
+    }
     Check(ImageConversion.Calls.Values.All(n=>n<=1),"More than one PNG decoded per frame");
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");
 }

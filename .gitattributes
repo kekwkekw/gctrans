@@ -1,6 +1,7 @@
 # Preserve the exact verified deployment and authoring bytes.
 /.gitattributes whitespace=cr-at-eol
 /translations/ko/** -text
+/translations/canvas-ko/images.json -text whitespace=cr-at-eol
 /translations/ko/master.json whitespace=cr-at-eol
 /source/** -text
 /tools/** -text

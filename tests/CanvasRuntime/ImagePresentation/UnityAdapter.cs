@@ -100,6 +100,8 @@ namespace UnityEngine.UI
     }
     public class RawImage:MaskableGraphic
     {
+        public Gc.NewsPopup Popup;
+        public T GetComponentInParent<T>() where T:class => Popup as T;
         private UnityEngine.Texture _texture;public UnityEngine.Rect uvRect=new(0,0,1,1);
         public System.Action<UnityEngine.Texture> OnTextureSet;
         public bool ThrowOnTextureSet;
@@ -120,6 +122,13 @@ namespace UnityEngine.UI
 }
 namespace Gc
 {
+    public sealed class NewsPopup:UnityEngine.Object
+    {
+        public UnityEngine.UI.RawImage _newsImage;
+        public string[] _imagePaths;
+        public List<UnityEngine.Texture> _listTexture;
+        public int _textureIndex;
+    }
     public sealed class CombinedTextureMaker { }
     public sealed class ReloadableRawImage
     {

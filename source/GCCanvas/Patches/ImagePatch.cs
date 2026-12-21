@@ -1,3 +1,4 @@
+global using CanvasNewsPopup = Gc.NewsPopup;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -115,11 +116,9 @@ public static class ImagePatch
     }
     private static bool Enabled => _store != null && TranslationState.IsEnabled;
     private static string Key(Sprite s) => "sprite:" + s.name + ":" + (int)s.rect.width + "x" + (int)s.rect.height;
-    private static string Key(Texture t) => "texture:" + t.name + ":" + t.width + "x" + t.height;
     private static Sprite Source(Sprite s) => s != null && OwnSprites.TryGetValue(s.GetInstanceID(), out var v) ? (v.Original != null ? v.Original : null) : s;
     private static bool IsDirectTexture(Texture t) => t != null && t.TryCast<RenderTexture>() == null;
     private static bool Mapped(Sprite s) => s != null && _store.Entries.ContainsKey(Key(s));
-    private static bool Mapped(Texture t) => IsDirectTexture(t) && _store.Entries.ContainsKey(Key(t));
     private static void StartFrame()
     {
         int frame = Time.frameCount;
@@ -457,9 +456,11 @@ public static class ImagePatch
                 }
             }
             if (_store == null) return;
+            string key = null;
             if (!Bindings.TryGetValue(id, out var b))
             {
-                if (!Mapped(value)) return;
+                key = TextureIdentity.Resolve(__instance, value, _store);
+                if (key == null) return;
                 if (Bindings.Count >= 2048) PruneDeadBindings();
                 if (Bindings.Count >= 2048) return;
                 b = new Binding { Component = __instance }; Bindings.Add(id, b);
@@ -471,9 +472,10 @@ public static class ImagePatch
                 else return;
             }
             b.SourceTexture = value;
-            var decoded = Enabled && Mapped(value) ? Load(Key(value)) : null;
+            if (Enabled) key ??= TextureIdentity.Resolve(__instance, value, _store);
+            var decoded = Enabled && key != null ? Load(key) : null;
             Lease(ref b.TextureView, decoded);
-            if (decoded != null) { Mark(Key(value), ref b.TextureKey); value = decoded.Texture; }
+            if (decoded != null) { Mark(key, ref b.TextureKey); value = decoded.Texture; }
             else b.TextureKey = null;
         }
         catch (Exception ex) { Plugin.Log.LogWarning("Texture replacement skipped: " + ex.Message); }
@@ -503,8 +505,9 @@ public static class ImagePatch
             if (raw.uvRect != new Rect(0, 0, 1, 1) || (raw.texture != null && !IsDirectTexture(raw.texture))) { Restore(b); return; }
             Texture expected = b.TextureView != null ? b.TextureView.Texture : b.SourceTexture;
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
-            if (b.TextureView?.Texture != null || !Mapped(b.SourceTexture)) return;
-            string sourceKey = Key(b.SourceTexture);
+            if (b.TextureView?.Texture != null) return;
+            string sourceKey = TextureIdentity.Resolve(raw, b.SourceTexture, _store);
+            if (sourceKey == null) return;
             var next = Load(sourceKey); if (next == null) return;
             // Establish recoverable ownership before invoking the native setter so any reentrant
             // callback (self-reassignment, sibling copy, or EnableTexture) can resolve the donor.
@@ -765,7 +768,8 @@ public static class ImagePatch
                 {
                     Apply(b);
                     if (b.BaseView == null && b.OverrideView == null && b.TextureView == null &&
-                        !Mapped(b.SourceBase) && !Mapped(b.SourceOverride) && !Mapped(b.SourceTexture)) Bindings.Remove(pair.Key);
+                        !Mapped(b.SourceBase) && !Mapped(b.SourceOverride) &&
+                        TextureIdentity.Resolve(b.Component.TryCast<RawImage>(), b.SourceTexture, _store) == null) Bindings.Remove(pair.Key);
                 }
             }
             catch (Exception ex)
@@ -810,7 +814,6 @@ public static class ImagePatch
                 if (raw == null || !raw.isActiveAndEnabled || raw.uvRect != new Rect(0, 0, 1, 1)) continue;
                 Texture value = raw.texture;
                 if (!IsDirectTexture(value)) continue;
-                if (!Mapped(value) && !OwnTextures.ContainsKey(value.GetInstanceID())) continue;
                 SetTexture(raw, ref value);
                 if (value != raw.texture) WriteRawTexture(raw, value);
             }

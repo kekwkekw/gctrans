@@ -1,12 +1,12 @@
 {
   "candidate/GCCanvas.cfg": "dcba307a197ed225e010592fdc05568c52160ce1e1fcba404cb2fa46d4cf2ba0",
-  "candidate/GCCanvas.dll": "7b624d360ec8ce2225a2f228aa98183daa88dea829570edc708a83373e929717",
+  "candidate/GCCanvas.dll": "e9334495989250c0bbd0d6f4654200b7fbc9529cdbe84c1d52e65bb5e14d8ce5",
   "source/GCCanvas/Core/Config.cs": "b9fe8bb6e3c8dc4613713748393597d362132f17a8946105426656e25019c905",
   "source/GCCanvas/Core/DialogueSettingsUpdater.cs": "8475c892953a4100d745d45b54332b1efdf73b5ec58d98a26c87943a0945f47d",
   "source/GCCanvas/Core/HotkeyAndQolController.cs": "aebbff44cc0bdb42640c005919f6028642383865a12fd9bfc03f05a9c32f6109",
   "source/GCCanvas/Core/InteropAttributes.cs": "e6ca433874264b2aa3d4916dbf448dec7b9b1dfdd8cc50e04f9d7b17e6bf6ec6",
   "source/GCCanvas/Core/Logger.cs": "7d212ca398667ab23644c0740a2ade9dcead3170526aa72cce97e26749b4a6be",
-  "source/GCCanvas/Core/MyPluginInfo.cs": "416c7fc39dfe6816133861f32504e24b730ced5076fca47c4454e70c8e523666",
+  "source/GCCanvas/Core/MyPluginInfo.cs": "e4661e1255a6334b1c635c8b1d8ee381118b3e13ffee212b17193a29d9d28590",
   "source/GCCanvas/Core/Plugin.cs": "0f9e0955d29bc2da64c71c1f9f559155102be6c3c7626626f61fb8f3cfb9779c",
   "source/GCCanvas/GCCanvas.csproj": "53acee8c5cef6932b6789df70b907d6ba23b705a298ca1634e82c17fb7a59833",
   "source/GCCanvas/Patches/CgMessageLayoutPatch.cs": "c2ab048dcff7152984c18eb1084982409c249613266b0458e9578f76b4a6b0c0",
@@ -18,7 +18,7 @@
   "source/GCCanvas/Patches/FrameBudgetPatch.cs": "06d9e6e42e8dff09cebc3a2f2b0f5555e3a6de2df2e074db52f61e6f75498314",
   "source/GCCanvas/Patches/GlossaryIndex.cs": "cb5d778c9f656f32e7a4da37916dabe58d41b0fab3f7aa413eab6769db1d7f83",
   "source/GCCanvas/Patches/GlossaryPatch.cs": "bc0603183867c6603b8cba2cbcdff3ed1e0f490a0ad607a680919fdbe13e9d85",
-  "source/GCCanvas/Patches/ImagePatch.cs": "fdec18f8869ed4b3e8fdfb4b735072890c5dbe59b2c0533927003e0fd80ad5e2",
+  "source/GCCanvas/Patches/ImagePatch.cs": "e19ac53f724dbaec86d4d8b1be6a7cb80667b4480066084506a25a72a793b696",
   "source/GCCanvas/Patches/MasterBindings.cs": "7cacbdf016ba32950d0ffe6e1c8a672d4aa18e445bd483095168f1635953d1e1",
   "source/GCCanvas/Patches/MessageRevealerPatch.cs": "262b2f0599736b1fe7e5c950d062d1416f1dc8c0ea1a5d2d6c5a8873bbc6c8b4",
   "source/GCCanvas/Patches/PatchManager.cs": "57872f8de940fbec118ba2afee2ebdf9559361c4e8a8e0636aa40bc3706ac1cf",
@@ -27,10 +27,11 @@
   "source/GCCanvas/Patches/SkillDescriptionPatch.cs": "62f9ea21bd30fd294242ca1d524c68410858d7cee4277dbdc2cc06c81f1dce31",
   "source/GCCanvas/Patches/TextConfigPatch.cs": "de24ccbab356f2e0cdc3442586cce9b62cefb3128fcb754e82bb0eeaa764fea8",
   "source/GCCanvas/Patches/TextStylePatch.cs": "edc7a4facd7bbeca8e4c04f866edf8cc5d7da2d6ef160853a063a775b3910465",
+  "source/GCCanvas/Patches/TextureIdentity.cs": "950af131b91686b81f0d81fda5c21f9021a00264438f5893f8cf55717749e725",
   "source/GCCanvas/Patches/TranslationPatch.cs": "1a321bb816e08e394baa76d57abc61ed70d67153ae1e0d80c375b2591f8e6b38",
   "source/GCCanvas/Patches/TypedItemPatch.cs": "d4376bc0ddb37005b8433a6496106521549ed6c485b72e760c112eb5eaa0526f",
   "source/GCCanvas/Patches/UiPatch.cs": "5914eb02a59f33504f308cb1acc3c7684ed0a23d060b10215da6715527d33adb",
-  "source/GCCanvas/Patches/UiTextLookup.cs": "43bf44d45fa01df950d41025af88791986178dfe7d8832ca9697b6e101321b82",
+  "source/GCCanvas/Patches/UiTextLookup.cs": "78cecd39c5c378e050c036364abff6ae5b72df12d7ae8b9fbebf26ead7e25aec",
   "source/GCCanvas/Patches/UiTextScope.cs": "8886aff837428f5dca3df9d26f7408cfdc0b9f0232d068b3a10119f1ae6ffa9a",
   "source/GCCanvas/Patches/UltimateDescriptionPatch.cs": "ea05449862db26a87b0933fe4678e1c4aeaab37e98231ff37bd0f9922fb8fc9b",
   "source/GCCanvas/Patches/VisualPatch.cs": "98bebcf7444ed156e1181c13200b7dc453762570311e0e05787457dd0336a1ba",
@@ -65,5 +66,5 @@
   "source/GCCanvas/Services/ValueOverride.cs": "32d500d9344879af1c06c70cfcfe6d7754faf206d2ddc4b54e3e335ff66f5fe1",
   "source/GCCanvas/Services/WindowTitleNative.cs": "72f6d40e54e768fe5242da73d139b19fc97522d35bc2d76c0d7e45db684853ea",
   "source/GCCanvas/Services/WindowTitleService.cs": "3a5adf792050a0d855f986eb7199aeeb60c6e5e04f28b61e863f2aad1343cd86",
-  "source/GCCanvas/product.json": "3b0da104c7f34b68aa71779544c5c74280d8083ac1fa2f6d85fb9aa89e4e85a5"
+  "source/GCCanvas/product.json": "e9c8a20c62821552d2bcef9e8e7b19295a542be725b61d182a86b8aaaa7a8430"
 }

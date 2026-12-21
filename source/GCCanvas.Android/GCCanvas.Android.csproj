@@ -24,6 +24,7 @@
 
   <!-- Linked pure C# Services & Patch logic from PC GCCanvas 1.0.9 (zero mutation to PC originals) -->
   <ItemGroup>
+    <Compile Include="..\GCCanvas\Patches\TextureIdentity.cs" Link="Shared\Patches\TextureIdentity.cs" />
     <Compile Include="..\GCCanvas\Services\BioFlow.cs" Link="Shared\Services\BioFlow.cs" />
     <Compile Include="..\GCCanvas\Services\DialogueEditSession.cs" Link="Shared\Services\DialogueEditSession.cs" />
     <Compile Include="..\GCCanvas\Services\DisplayForms.cs" Link="Shared\Services\DisplayForms.cs" />
