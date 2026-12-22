@@ -525,6 +525,16 @@ try
         Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Rebind after page change in Japanese");
         popup._imagePaths[0]="apl99999.png"; raw.texture=first; Frame();
         Check(raw.texture==first,"Unregistered popup must stay original");
+        var unknown=Original("",1380,800);
+        popup._listTexture[0]=unknown; raw.texture=unknown; Frame();
+        Check(raw.texture==unknown,"New unregistered notice");
+        popup._imagePaths[0]="apl31166.png"; Frame(); Frame();
+        Check(raw.texture==unknown,"Unregistered original changed by metadata only");
+        GCCanvas.Config.Translation.Value=false; Frame();
+        GCCanvas.Config.Translation.Value=true; Frame(); Frame();
+        Check(raw.texture==unknown,"Unregistered original changed after toggle");
+        popup._listTexture[0]=first; raw.texture=first; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Registered source recovery");
         ImagePatch.Clear();
         Console.WriteLine("PASS: NewsPopup identity, collisions, missing data, paging, deferred loads and language rebind.");
     }

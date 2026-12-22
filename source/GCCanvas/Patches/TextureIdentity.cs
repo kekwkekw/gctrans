@@ -21,7 +21,7 @@ internal static class TextureIdentity
 
     // Bind identity to a native source for the popup's lifetime. A presentation
     // binding is shorter lived (language changes, page recycling, disable).
-    // Store only instance IDs and registered keys, never textures or URLs.
+    // Store only instance IDs and notice keys, never textures or URLs.
     private sealed class NoticeSources
     {
         internal CanvasNewsPopup Popup;
@@ -84,7 +84,9 @@ internal static class TextureIdentity
                 notice.SequenceEqual(prior.Name.AsSpan()) && source.width == prior.Width && source.height == prior.Height)
                 return Verify(popup, source, previousKey);
             string candidate = "texture:" + notice.ToString() + ":" + source.width + "x" + source.height;
-            return store.Entries.ContainsKey(candidate) ? Verify(popup, source, candidate) : null;
+            // Source identity is independent of translation availability.
+            // An untranslated notice also owns its original while metadata changes.
+            return Verify(popup, source, candidate) != null && store.Entries.ContainsKey(candidate) ? candidate : null;
         }
         string key = "texture:" + name + ":" + source.width + "x" + source.height;
         return store.Entries.ContainsKey(key) ? key : null;
