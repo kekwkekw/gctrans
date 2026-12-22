@@ -1,12 +1,13 @@
 """Run static test projects linked directly to GCCanvas production code."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import tempfile
 import zipfile
 
 from edition import ROOT, ZERO, export_tree, need, sha
-from package import BASE, CONFIG, PLUGIN, compile_setup
+from package import BASE, CONFIG, PLUGIN, compile_setup, check_runtime
 from verify_setup import test
 from product import verify_build
 
@@ -39,8 +40,26 @@ def installer_smoke(tmp, data):
     test(game, package, fixture=True)
 
 
+def check_published_edition():
+    from product import PRODUCT
+    def pointer(version):
+        return json.dumps(dict(minRuntime=version, sequence=14)).encode()
+    old = pointer('1.0.9')
+    check_runtime(pointer(PRODUCT['version']))
+    if not PRODUCT['phase']:
+        check_runtime(old, old)
+    for raw, published in [(old, None), (old, old+b'\n'), (pointer('99.0.0'), pointer('99.0.0')),
+                           (pointer('1.0'), pointer('1.0')), (pointer('1.0.0-rc'), pointer('1.0.0-rc'))]:
+        try:
+            check_runtime(raw, published)
+        except ValueError:
+            continue
+        raise AssertionError('Unexpected runtime/pointer acceptance')
+
+
 def check(out, portable):
     verify_build()
+    check_published_edition()
     legacy = ROOT / 'candidate/GCMod.dll'
     need(sha(legacy.read_bytes()) == BASE['legacy']['7.4.1'], 'Review changes to the 7.x baseline separately')
     # The internal main DLL and the community client intentionally have different versions.

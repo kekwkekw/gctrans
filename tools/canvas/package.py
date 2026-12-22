@@ -1,5 +1,5 @@
 """Build offline Windows x64 setup packages from a pinned loader and checked edition."""
-import json,os,subprocess,zipfile,argparse
+import json,os,subprocess,zipfile,argparse,re
 from pathlib import Path
 from product import PRODUCT,ROOT,verify_build
 from edition import BASE,sha,need,put
@@ -32,7 +32,22 @@ internal static class Product {{
                     '/out:'+str(dest/'Setup.exe'),*(['/define:INSTALLER_TEST'] if faults else []),
                     *['/reference:'+str(fw/(n+'.dll')) for n in refs],str(generated),*map(str,sorted((HERE/'setup').glob('*.cs')))],check=True)
 
-def package(out,edition,base,kind,qa=None,faults=False):
+def check_runtime(raw,stable=None):
+    pointer=json.loads(raw)
+    if stable is None:
+        need(pointer['minRuntime']==PRODUCT['version'],'Runtime version drift')
+        return pointer
+    # Runtime-only release. Keep the already published edition and its minimum
+    # intact, including the inventory digest and immutable source revision.
+    need(stable==raw,'Edition differs from published pointer')
+    need(not PRODUCT['phase'] and pointer['sequence']>0,'Cannot reuse a preview')
+    def version(value):
+        need(re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)',value),'Invalid runtime')
+        return tuple(map(int,value.split('.')))
+    need(version(pointer['minRuntime'])<=version(PRODUCT['version']),'Newer runtime required')
+    return pointer
+
+def package(out,edition,base,kind,qa=None,faults=False,stable=None):
     verify_build()
     need(PRODUCT["phase"] or not (qa or faults), "Internal switches require a preview build")
     need(not out.exists(),'Use new directory')
@@ -40,13 +55,13 @@ def package(out,edition,base,kind,qa=None,faults=False):
     need(sha(base.read_bytes())==BASE['full741'],'Unverified loader')
     edition=edition/'data/ko'
     listing=(edition/'inventory.json').read_bytes()
-    pointer=json.loads((edition/'edition.json').read_bytes())
+    raw_pointer=(edition/'edition.json').read_bytes()
+    pointer=check_runtime(raw_pointer,stable.read_bytes() if stable is not None else None)
     need(pointer['inventorySha256']==sha(listing),'Wrong inventory')
     if PRODUCT['phase']:
         need(pointer['sequence']==0 and pointer['sourceCommit']=='0'*40,'Preview requires a local edition')
     else:
         need(pointer['sequence']>0 and pointer['sourceCommit']!='0'*40,'No public release of a test pointer')
-    need(pointer['minRuntime']==PRODUCT['version'],'Runtime version drift')
     dll=(ROOT/'candidate/GCCanvas.dll').read_bytes()
     payload=out/'payload.zip'
     with zipfile.ZipFile(base) as z,zipfile.ZipFile(payload,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as pack:
@@ -63,10 +78,9 @@ def package(out,edition,base,kind,qa=None,faults=False):
         add(PLUGIN+'fonts/'+PRODUCT['font'],font)
         add(PLUGIN+'GCCanvas.dll',dll)
         add(CONFIG,(ROOT/'candidate/GCCanvas.cfg').read_bytes())
-        for name in ['edition.json','inventory.json']:
-            add(PLUGIN+'data/ko/'+name,(edition/name).read_bytes())
+        add(PLUGIN+'data/ko/edition.json',raw_pointer)
+        add(PLUGIN+'data/ko/inventory.json',listing)
         for k,v in sorted(json.loads(listing)['files'].items()):
-            import re
             need(re.fullmatch(r'(names|master|ui|novels/[0-9]+|image-indexes/[0-9a-f]{64})\.json|images/[0-9a-f]{64}\.png',k),k)
             raw=(edition/k).read_bytes()
             need(sha(raw)==v['sha256'] and len(raw)==v['bytes'],k)
@@ -93,5 +107,6 @@ if __name__=='__main__':
     p.add_argument('kind',choices=['full','migrate','update'])
     p.add_argument('--internal-baseline',type=Path)
     p.add_argument('--test-faults',action='store_true')
+    p.add_argument('--stable-pointer',type=Path,help='Reuse an unchanged edition pinned by the published v1/ko.json')
     a=p.parse_args()
-    package(a.out,a.edition,a.base,a.kind,a.internal_baseline,a.test_faults)
+    package(a.out,a.edition,a.base,a.kind,a.internal_baseline,a.test_faults,a.stable_pointer)
