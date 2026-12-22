@@ -17,7 +17,7 @@ namespace GCCanvas;
 
 /// <summary>
 /// GCCanvas.Android runtime entry (Unity 6000.3.8f1 + LemonLoader .4 + net10.0).
-/// Links PC GCCanvas 1.0.9 pure Services unmodified, embeds Unity 6 Android font and core data-stable starter seed,
+/// Links PC GCCanvas 1.0.10 pure Services unmodified, embeds Unity 6 Android font and core data-stable starter seed,
 /// and excludes legacy Utility.dll dependencies.
 /// </summary>
 public sealed class AndroidCore : MelonMod
