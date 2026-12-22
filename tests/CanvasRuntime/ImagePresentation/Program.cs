@@ -440,6 +440,16 @@ try
             _imagePaths = new[] { "https://example.invalid/secure/img/information/apl31166.png?x=1#/other", "apl31165.png" },
             _listTexture = new() { first, second }
         };
+        var named = Original("apl31165",1380,800);
+        Check(TextureIdentity.Resolve(new RawImage(),named,store)==null,"Notice name outside popup");
+        popup._listTexture[0]=named;
+        Check(TextureIdentity.Resolve(raw,named,store)==null,"Notice name conflicts with current path");
+        popup._listTexture[0]=first;
+        popup._listTexture[1]=named;
+        popup._textureIndex=1;
+        Check(TextureIdentity.Resolve(raw,named,store)==newsB.Key,"Named notice in correct slot");
+        popup._textureIndex=0;
+        popup._listTexture[1]=second;
         Check(TextureIdentity.Resolve(new RawImage { Popup=popup }, first, store)==null,"Sibling popup slot");
         Check(TextureIdentity.Resolve(new RawImage(), first, store)==null,"Unrelated unnamed image");
         Check(TextureIdentity.Resolve(raw, second, store)==null,"Mismatched source");
