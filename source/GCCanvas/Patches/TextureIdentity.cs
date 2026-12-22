@@ -9,6 +9,32 @@ namespace GCCanvas.Patches;
 // or retain a page number across downloads, language changes or recycled views.
 internal static class TextureIdentity
 {
+    internal static bool IsNoticeKey(string key)
+    {
+        const string prefix = "texture:";
+        if (key == null || !key.StartsWith("texture:apl", StringComparison.Ordinal)) return false;
+        var rest = key.AsSpan(prefix.Length);
+        int end = rest.IndexOf(':');
+        return end > 0 && IsNoticeId(rest[..end]);
+    }
+
+    // A metadata change cannot turn the same native source into a different
+    // registered notice. Remember its first verified key for this binding only.
+    internal struct NoticeSource
+    {
+        private int _instance;
+        private string _key;
+
+        internal string Verify(Texture original, string resolved, bool slot)
+        {
+            if (!slot || original == null) return resolved;
+            int id = original.GetInstanceID();
+            if (id != _instance) { _instance = id; _key = null; }
+            _key ??= resolved;
+            return resolved == _key ? resolved : null;
+        }
+    }
+
     internal static string Resolve(RawImage raw, Texture source, ImagePayloadStore store)
         => Resolve(raw, source, store, out _);
 

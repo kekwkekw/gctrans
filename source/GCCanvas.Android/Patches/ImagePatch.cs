@@ -20,7 +20,7 @@ public static class ImagePatch
         public Texture2D Texture;
         public string Hash;
         public string PrimaryTextureKey;
-        public bool MultiTextureKey;
+        public bool MultiTextureKey, NoticePayload;
         public long Bytes, Used;
         public int Pins;
     }
@@ -36,6 +36,7 @@ public static class ImagePatch
         public Sprite SourceBase, SourceOverride;
         public Texture SourceTexture;
         public bool NoticeSlot;
+        public TextureIdentity.NoticeSource NoticeSource;
         public SpriteView BaseView, OverrideView;
         public Decoded TextureView;
         public string BaseKey, OverrideKey, TextureKey;
@@ -129,6 +130,7 @@ public static class ImagePatch
     private static void RecordTextureKey(Decoded d, string key)
     {
         if (d == null || string.IsNullOrEmpty(key) || !key.StartsWith("texture:", StringComparison.Ordinal)) return;
+        d.NoticePayload |= TextureIdentity.IsNoticeKey(key);
         if (d.PrimaryTextureKey == null) d.PrimaryTextureKey = key;
         else if (!string.Equals(d.PrimaryTextureKey, key, StringComparison.Ordinal)) d.MultiTextureKey = true;
     }
@@ -377,6 +379,17 @@ public static class ImagePatch
                 }
                 return;
             }
+            // A copied notice texture grants no right to display it elsewhere.
+            // Resolve the native donor first and run normal recipient validation.
+            if (own != null && own.NoticePayload &&
+                (!Bindings.TryGetValue(id, out var holder) || !ReferenceEquals(holder.TextureView, own)))
+            {
+                var donor = FindSourceForOwned(own);
+                if (donor == null) { value = __instance.texture; return; }
+                value = donor;
+                own = null;
+                direct = IsDirectTexture(value);
+            }
             if (!__instance.isActiveAndEnabled || __instance.uvRect != new Rect(0, 0, 1, 1) || !direct)
             {
                 // If an inactive or cropped RawImage receives a copied owned replacement texture,
@@ -479,6 +492,7 @@ public static class ImagePatch
             }
             b.SourceTexture = value;
             b.NoticeSlot = noticeSlot;
+            key = b.NoticeSource.Verify(value, key, noticeSlot);
             var decoded = Enabled && key != null ? Load(key) : null;
             Lease(ref b.TextureView, decoded);
             if (decoded != null) { Mark(key, ref b.TextureKey); value = decoded.Texture; }
@@ -513,7 +527,8 @@ public static class ImagePatch
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
             if (b.TextureView?.Texture != null && !b.NoticeSlot) return;
             string sourceKey = TextureIdentity.Resolve(raw, b.SourceTexture, _store, out bool noticeSlot, b.TextureKey);
-            b.NoticeSlot = noticeSlot;
+            sourceKey = b.NoticeSource.Verify(b.SourceTexture, sourceKey, noticeSlot);
+            // A failed restore keeps a live lease. Do not drop the retry on loss of the popup.
             if (b.TextureView?.Texture != null)
             {
                 // The popup can update paths/index before assigning the next texture.
@@ -521,6 +536,7 @@ public static class ImagePatch
                 if (sourceKey == null || sourceKey != b.TextureKey) Restore(b);
                 return;
             }
+            b.NoticeSlot = noticeSlot;
             if (sourceKey == null) return;
             var next = Load(sourceKey); if (next == null) return;
             // Establish recoverable ownership before invoking the native setter so any reentrant
