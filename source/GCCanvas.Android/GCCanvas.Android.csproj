@@ -22,7 +22,7 @@
     <StarterSeedStampPath Condition="'$(StarterSeedStampPath)' == ''">$(MSBuildProjectDirectory)\Data\GCCanvas.starter.zip.stamp</StarterSeedStampPath>
   </PropertyGroup>
 
-  <!-- Linked pure C# Services & Patch logic from PC GCCanvas 1.0.10 (zero mutation to PC originals) -->
+  <!-- Linked pure C# Services & Patch logic from PC GCCanvas 1.0.11 (zero mutation to PC originals) -->
   <ItemGroup>
     <Compile Include="..\GCCanvas\Patches\TextureIdentity.cs" Link="Shared\Patches\TextureIdentity.cs" />
     <Compile Include="..\GCCanvas\Services\BioFlow.cs" Link="Shared\Services\BioFlow.cs" />
