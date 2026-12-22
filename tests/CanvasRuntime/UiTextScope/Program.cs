@@ -510,7 +510,7 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             ("交換に必要な「未登録XYZ」が足りません", "交換に必要な「未登録XYZ」が足りません"),
             ("未登録XYZで"+nl+"銀貨を購入しますか？","未登録XYZで"+nl+"銀貨を購入しますか？"),
             ("銀貨を"+nl+"未登録XYZに交換しますか？","銀貨を"+nl+"未登録XYZに交換しますか？")
-        })
+        }.Concat(MaterialExchangeCases.ForNewline(nl)))
         {
             cell.Set(jp);
             Equal(cell.Visible, ko);

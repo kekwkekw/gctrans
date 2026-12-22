@@ -67,13 +67,40 @@ internal static class UiTextLookup
     private static readonly Regex Purchase = new(@"\A(?:(?<cost>" + Slot + @")で(?<nl>\r?\n))?(?<item>" + Slot + @")を購入しますか[？?]\z");
     private static readonly Regex Exchange = new(@"\A(?:(?<cost>" + Slot + @")を(?<nl>\r?\n))?(?<item>" + Slot + @")に交換しますか[？?]\z");
     private static readonly Regex ExchangeFor = new(@"\A(?<item>" + Slot + @")と交換します。(?<nl>\r?\n)よろしいですか[？?]\z");
+    private static readonly Regex MaterialExchange = new(
+        @"\A(?<cost>" + Slot + @")で(?<first>\r?\n)(?<item>" + Slot + @")と交換します。(?<second>\r?\n)よろしいですか[？?]\z");
     private static readonly Regex Shortage = new(@"\A(?<exchange>交換に)?必要な「(?<cost>" + Slot + @")」(?<short>が不足しています|が足りません)?。?\z");
     private const string Amount = @"(?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})";
     private static readonly Regex Quantity = new(@"\A(?<item>[^\r\n]{1,180}?)(?<amount>[ 　]*[×x][ 　]*" + Amount + @")\z");
     private static readonly Regex TypedQuantity = new(@"\A(?:[ 　]*×[ 　]*|[ 　]+x[ 　]+)" + Amount + @"\z");
-    private static readonly Regex Colored = new(@"\A<(?:color=(?:[a-zA-Z]{1,16}|#[a-fA-F0-9]{3,8})|#[a-fA-F0-9]{3,8})>(?<body>[^<>]+)</color>\z", RegexOptions.IgnoreCase);
+    private const string ColorOpen = @"<(?:color=(?:[a-zA-Z]{1,16}|#[a-fA-F0-9]{3,8})|#[a-fA-F0-9]{3,8})>";
+    private static readonly Regex Colored = new(@"\A" + ColorOpen + @"(?<body>[^<>]+)</color>\z", RegexOptions.IgnoreCase);
+    private static readonly Regex MaterialAmount = new(
+        @"(?:×[ 　]*" + Amount + "|" + ColorOpen + "×[ 　]*" + Amount + "</color>|×[ 　]*" +
+        ColorOpen + Amount + @"</color>)\z", RegexOptions.IgnoreCase);
 
-    internal static bool MatchShop(string text, Func<string,bool,string> lookup, out string result)
+    // ExchangeMaterialConfirmPopup can color the whole slot or the name and count
+    // separately. Replace only the name so the original markup and quantity survive.
+    private static string MaterialLabel(string slot, FieldLookup field)
+    {
+        var outer = Colored.Match(slot).Groups["body"];
+        string body = outer.Success ? outer.Value : slot;
+        var amount = MaterialAmount.Match(body);
+        if (!amount.Success) return null;
+        string name = body[..amount.Index].TrimEnd(' ', '　');
+        var inner = Colored.Match(name).Groups["body"];
+        string key = inner.Success ? inner.Value : name;
+        if (key.Length == 0 || key.Contains('<') || key.Contains('>')) return null;
+        // Korean item names also use U+30FB as punctuation. Ignore it only for
+        // script detection, never when looking up or rendering the exact name.
+        if (IsKoreanLabel(key.Replace('・', '·'))) return slot;
+        if (field == null || !field("mItems", "ml_name", key, out var translated) ||
+            string.IsNullOrEmpty(translated) || translated == key) return null;
+        int start = outer.Index + inner.Index;
+        return slot[..start] + translated + slot[(start + key.Length)..];
+    }
+
+    internal static bool MatchShop(string text, Func<string,bool,string> lookup, out string result, FieldLookup field = null)
     {
         result = null;
         if (string.IsNullOrEmpty(text) || text.Length > 400) return false;
@@ -124,6 +151,14 @@ internal static class UiTextLookup
             return true;
         }
         if (text[^1] is not ('？' or '?')) return false;
+        if (text.Contains("と交換します。", StringComparison.Ordinal) && MaterialExchange.Match(text) is { Success: true } material)
+        {
+            string spent = MaterialLabel(material.Groups["cost"].Value, field);
+            string received = MaterialLabel(material.Groups["item"].Value, field);
+            if (spent != null && received != null)
+                result = $"{spent} 소모{material.Groups["first"].Value}{received} 획득{material.Groups["second"].Value}교환하시겠습니까?";
+            return true;
+        }
         bool buy = text.Contains("を購入しますか", StringComparison.Ordinal);
         Match question = buy ? Purchase.Match(text) :
             text.Contains("に交換しますか", StringComparison.Ordinal) ? Exchange.Match(text) :
@@ -668,7 +703,7 @@ internal static class UiTextLookup
         if (dictionary.TryGetValue(original, out translated)) return true;
         if (depth >= 8 || (labels == null && original.Length > 200)) return false;
 
-        if (MatchShop(original, labels?.Shop, out translated)) return translated != null;
+        if (MatchShop(original, labels?.Shop, out translated, labels?.Field)) return translated != null;
         if (labels != null && TryComposite(dictionary, original, out translated, labels, unlockName)) return true;
         if (labels != null && depth == 0 && TextConfigSlots.TryFallback(original, labels.Field,
                 s => TryTranslate(dictionary, s, out var u, depth + 1, unlockName) ? u : null, out translated))
