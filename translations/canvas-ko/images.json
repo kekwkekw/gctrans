@@ -3096,6 +3096,15 @@
       "file": "images/c54543b3fdc734611b54783a5d4f0975267bce2312fd4f2c0c1a7ae842b88f7a.png",
       "sha256": "c54543b3fdc734611b54783a5d4f0975267bce2312fd4f2c0c1a7ae842b88f7a",
       "bytes": 1503264
+    },
+    {
+      "kind": "texture",
+      "name": "apl26619",
+      "width": 1380,
+      "height": 800,
+      "file": "images/830deaec68eaa2c3ec59c7397c76639b08b75f35ce304bada17bae82a79da07d.png",
+      "sha256": "830deaec68eaa2c3ec59c7397c76639b08b75f35ce304bada17bae82a79da07d",
+      "bytes": 1363929
     }
   ],
   "prefetch": []
