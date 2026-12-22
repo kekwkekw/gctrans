@@ -475,6 +475,18 @@ try
         Check(raw.texture.name!="GCCanvas:"+newsA.Sha256,"Late news page A");
         await store.GetAsync(newsB.Key); Frame();
         Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"News page B");
+        popup._imagePaths[1]="apl99999.png"; Frame();
+        Check(raw.texture==second,"Stale notice after metadata-only invalidation");
+        popup._imagePaths[1]="apl31165.png"; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"Path recovery without setter");
+        popup._textureIndex=0; Frame();
+        Check(raw.texture==second,"Index changed before native texture");
+        popup._listTexture.RemoveAt(1);
+        raw.texture=first; Frame();
+        Check(raw.texture==first,"Partial list replaced");
+        popup._listTexture.Add(second); Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Partial list completed without setter");
+        popup._textureIndex=1; raw.texture=second; Frame();
         GCCanvas.Config.Translation.Value=false; Frame();
         Check(raw.texture==second && second.name=="","News original not restored");
         popup._textureIndex=0;

@@ -35,6 +35,7 @@ public static class ImagePatch
         public Graphic Component;
         public Sprite SourceBase, SourceOverride;
         public Texture SourceTexture;
+        public bool NoticeSlot;
         public SpriteView BaseView, OverrideView;
         public Decoded TextureView;
         public string BaseKey, OverrideKey, TextureKey;
@@ -457,23 +458,27 @@ public static class ImagePatch
                 }
             }
             if (_store == null) return;
-            string key = null;
-            if (!Bindings.TryGetValue(id, out var b))
+            bool existingBinding = Bindings.TryGetValue(id, out var b);
+            string key = TextureIdentity.Resolve(__instance, value, _store, out bool noticeSlot);
+            if (!existingBinding)
             {
-                key = TextureIdentity.Resolve(__instance, value, _store);
-                if (key == null) return;
+                if (key == null && !noticeSlot) return;
                 if (Bindings.Count >= 2048) PruneDeadBindings();
                 if (Bindings.Count >= 2048) return;
                 b = new Binding { Component = __instance }; Bindings.Add(id, b);
             }
             if (b.TextureView != null && value == b.TextureView.Texture)
             {
-                if (b.SourceTexture != null) value = b.SourceTexture;
+                if (b.SourceTexture != null)
+                {
+                    value = b.SourceTexture;
+                    key = TextureIdentity.Resolve(__instance, value, _store, out noticeSlot);
+                }
                 else if (Enabled) { b.TextureView.Used = ++_clock; return; }
                 else return;
             }
             b.SourceTexture = value;
-            if (Enabled) key ??= TextureIdentity.Resolve(__instance, value, _store);
+            b.NoticeSlot = noticeSlot;
             var decoded = Enabled && key != null ? Load(key) : null;
             Lease(ref b.TextureView, decoded);
             if (decoded != null) { Mark(key, ref b.TextureKey); value = decoded.Texture; }
@@ -506,8 +511,16 @@ public static class ImagePatch
             if (raw.uvRect != new Rect(0, 0, 1, 1) || (raw.texture != null && !IsDirectTexture(raw.texture))) { Restore(b); return; }
             Texture expected = b.TextureView != null ? b.TextureView.Texture : b.SourceTexture;
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
-            if (b.TextureView?.Texture != null) return;
-            string sourceKey = TextureIdentity.Resolve(raw, b.SourceTexture, _store);
+            if (b.TextureView?.Texture != null && !b.NoticeSlot) return;
+            string sourceKey = TextureIdentity.Resolve(raw, b.SourceTexture, _store, out bool noticeSlot, b.TextureKey);
+            b.NoticeSlot = noticeSlot;
+            if (b.TextureView?.Texture != null)
+            {
+                // The popup can update paths/index before assigning the next texture.
+                // Restore through the normal lease-safe path and retry on a later frame.
+                if (sourceKey == null || sourceKey != b.TextureKey) Restore(b);
+                return;
+            }
             if (sourceKey == null) return;
             var next = Load(sourceKey); if (next == null) return;
             // Establish recoverable ownership before invoking the native setter so any reentrant
@@ -768,7 +781,7 @@ public static class ImagePatch
                 else
                 {
                     Apply(b);
-                    if (b.BaseView == null && b.OverrideView == null && b.TextureView == null &&
+                    if (!b.NoticeSlot && b.BaseView == null && b.OverrideView == null && b.TextureView == null &&
                         !Mapped(b.SourceBase) && !Mapped(b.SourceOverride) &&
                         TextureIdentity.Resolve(b.Component.TryCast<RawImage>(), b.SourceTexture, _store) == null) Bindings.Remove(pair.Key);
                 }
