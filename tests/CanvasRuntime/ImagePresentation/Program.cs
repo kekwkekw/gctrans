@@ -428,6 +428,120 @@ try
             Image.SimulateIl2CppMarshaling=false;
         }
     }
+    var newsA = Add("texture","apl31166",805,1380,800);
+    var newsB = Add("texture","apl31165",806,1380,800);
+    using (var store = Start(newsA,newsB))
+    {
+        var raw = new RawImage();
+        var first = Original("",1380,800);
+        var second = Original("",1380,800);
+        var popup = raw.Popup = new Gc.NewsPopup {
+            _newsImage = raw,
+            _imagePaths = new[] { "https://example.invalid/secure/img/information/apl31166.png?x=1#/other", "apl31165.png" },
+            _listTexture = new() { first, second }
+        };
+        var named = Original("apl31165",1380,800);
+        Check(TextureIdentity.Resolve(new RawImage(),named,store)==null,"Notice name outside popup");
+        popup._listTexture[0]=named;
+        Check(TextureIdentity.Resolve(raw,named,store)==null,"Notice name conflicts with current path");
+        popup._listTexture[0]=first;
+        popup._listTexture[1]=named;
+        popup._textureIndex=1;
+        Check(TextureIdentity.Resolve(raw,named,store)==newsB.Key,"Named notice in correct slot");
+        popup._textureIndex=0;
+        popup._listTexture[1]=second;
+        Check(TextureIdentity.Resolve(new RawImage { Popup=popup }, first, store)==null,"Sibling popup slot");
+        Check(TextureIdentity.Resolve(new RawImage(), first, store)==null,"Unrelated unnamed image");
+        Check(TextureIdentity.Resolve(raw, second, store)==null,"Mismatched source");
+        Check(TextureIdentity.Resolve(raw, first.CloneWrapper(), store)==newsA.Key,"Native wrapper identity");
+        Check(TextureIdentity.NoticeName("apl.png")==null && TextureIdentity.NoticeName("apl1.jpg")==null &&
+              TextureIdentity.NoticeName("bad?src=/apl31166.png")==null && TextureIdentity.NoticeName("apl4x.png")==null,
+              "Malformed path must not claim a notice");
+        popup._textureIndex=-1;
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Negative page");
+        popup._textureIndex=2;
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Page overrun");
+        popup._textureIndex=0;
+        popup._listTexture.RemoveAt(1);
+        Check(TextureIdentity.Resolve(raw, first, store)==null,"Partial or failed download");
+        popup._listTexture.Add(second);
+        popup._listTexture[0]=Original("",1380,799);
+        Check(TextureIdentity.Resolve(raw, popup._listTexture[0], store)==null,"Wrong dimensions");
+        popup._listTexture[0]=first;
+        raw.texture=first;
+        popup._textureIndex=1;
+        raw.texture=second;
+        await store.GetAsync(newsA.Key); Frame();
+        Check(raw.texture.name!="GCCanvas:"+newsA.Sha256,"Late news page A");
+        await store.GetAsync(newsB.Key); Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"News page B");
+        var copied = new RawImage();
+        var otherSlot = new RawImage { Popup=popup };
+        copied.texture=raw.texture; otherSlot.texture=raw.texture; Frame();
+        bool isolated=copied.texture==second && otherSlot.texture==second;
+        var active=raw.texture;
+        popup._newsImage=otherSlot;
+        raw.ThrowOnTextureSet=true; Frame();
+        Check(raw.texture==active,"Failed restore lost live texture");
+        raw.ThrowOnTextureSet=false; Frame();
+        bool retried=raw.texture==second;
+        popup._newsImage=raw; raw.texture=second; Frame();
+        popup._imagePaths[1]="apl31166.png"; Frame(); Frame(); Frame();
+        bool noWrongNotice=raw.texture==second;
+        Console.WriteLine($"Notice scope isolation={isolated} restoreRetry={retried} pathSwapSafe={noWrongNotice}");
+        Check(isolated && retried && noWrongNotice,"Notice metadata and ownership invalidation");
+        GCCanvas.Config.Translation.Value=false; Frame();
+        GCCanvas.Config.Translation.Value=true; Frame(); Frame();
+        Check(raw.texture==second,"Path swap during language rebind");
+        popup._textureIndex=0; raw.texture=first; Frame();
+        popup._textureIndex=1; raw.texture=second; Frame();
+        Check(raw.texture==second,"Path swap during page revisit");
+        popup._imagePaths[1]="apl31165.png"; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"Recovery after path swap");
+        popup._imagePaths[1]="apl31166.png"; Frame();
+        var newer=Original("",1380,800);
+        popup._listTexture[1]=newer;
+        raw.texture=newer; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"New notice source not recognized");
+        popup._listTexture[1]=second;
+        popup._imagePaths[1]="apl31165.png"; raw.texture=second; Frame();
+        popup._imagePaths[1]="apl99999.png"; Frame();
+        Check(raw.texture==second,"Stale notice after metadata-only invalidation");
+        popup._imagePaths[1]="apl31165.png"; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"Path recovery without setter");
+        popup._textureIndex=0; Frame();
+        Check(raw.texture==second,"Index changed before native texture");
+        popup._listTexture.RemoveAt(1);
+        raw.texture=first; Frame();
+        Check(raw.texture==first,"Partial list replaced");
+        popup._listTexture.Add(second); Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Partial list completed without setter");
+        popup._textureIndex=1; raw.texture=second; Frame();
+        GCCanvas.Config.Translation.Value=false; Frame();
+        Check(raw.texture==second && second.name=="","News original not restored");
+        popup._textureIndex=0;
+        raw.texture=first;
+        GCCanvas.Config.Translation.Value=true; Frame();Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Rebind after page change in Japanese");
+        popup._imagePaths[0]="apl99999.png"; raw.texture=first; Frame();
+        Check(raw.texture==first,"Unregistered popup must stay original");
+        var unknown=Original("",1380,800);
+        popup._listTexture[0]=unknown; raw.texture=unknown; Frame();
+        Check(raw.texture==unknown,"New unregistered notice");
+        popup._imagePaths[0]="apl31166.png"; Frame(); Frame();
+        Check(raw.texture==unknown,"Unregistered original changed by metadata only");
+        GCCanvas.Config.Translation.Value=false; Frame();
+        GCCanvas.Config.Translation.Value=true; Frame(); Frame();
+        Check(raw.texture==unknown,"Unregistered original changed after toggle");
+        using var refreshed=new ImagePayloadStore(new(){Schema="gc-images-v2",Entries=new(){newsA,newsB},Prefetch=new()},null,null,root,Path.Combine(root,"cache"));
+        ImagePatch.Initialize(root,"ko",refreshed);
+        await refreshed.GetAsync(newsA.Key); Frame(); Frame();
+        Check(raw.texture==unknown,"News identity lost when replacing the store");
+        popup._listTexture[0]=first; raw.texture=first; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Registered source recovery");
+        ImagePatch.Clear();
+        Console.WriteLine("PASS: NewsPopup identity, collisions, missing data, paging, deferred loads and language rebind.");
+    }
     Check(ImageConversion.Calls.Values.All(n=>n<=1),"More than one PNG decoded per frame");
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");
 }

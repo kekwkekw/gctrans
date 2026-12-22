@@ -5,6 +5,7 @@
     <Compile Include="../../../source/GCCanvas/Services/ImageCache.cs" Link="ImageCache.cs" />
     <Compile Include="../../../source/GCCanvas/Services/EditionFormat.cs" Link="EditionFormat.cs" />
     <Compile Include="../../../source/GCCanvas/Services/ImagePayloadStore.cs" Link="ImagePayloadStore.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/TextureIdentity.cs" Link="TextureIdentity.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/ImagePatch.cs" Link="ImagePatch.cs" />
   <Compile Include="../../../source/GCCanvas/Core/MyPluginInfo.cs" /></ItemGroup>
 </Project>
