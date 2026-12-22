@@ -1004,7 +1004,8 @@ public static class ImagePatch
         var oldStore = _store;
         _store = null;
         Warm.Clear();
-        TextureIdentity.ClearNotices();
+        // An online edition can replace the store while the same popup is open.
+        if (finalShutdown) TextureIdentity.ClearNotices();
         DecodeFailures.Clear();
         _frame = -1;
         _finalClearing = finalShutdown;

@@ -533,6 +533,10 @@ try
         GCCanvas.Config.Translation.Value=false; Frame();
         GCCanvas.Config.Translation.Value=true; Frame(); Frame();
         Check(raw.texture==unknown,"Unregistered original changed after toggle");
+        using var refreshed=new ImagePayloadStore(new(){Schema="gc-images-v2",Entries=new(){newsA,newsB},Prefetch=new()},null,null,root,Path.Combine(root,"cache"));
+        ImagePatch.Initialize(root,"ko",refreshed);
+        await refreshed.GetAsync(newsA.Key); Frame(); Frame();
+        Check(raw.texture==unknown,"News identity lost when replacing the store");
         popup._listTexture[0]=first; raw.texture=first; Frame();
         Check(raw.texture.name=="GCCanvas:"+newsA.Sha256,"Registered source recovery");
         ImagePatch.Clear();

@@ -1,6 +1,6 @@
 {
   "candidate/GCCanvas.cfg": "dcba307a197ed225e010592fdc05568c52160ce1e1fcba404cb2fa46d4cf2ba0",
-  "candidate/GCCanvas.dll": "ff94fc6e0d3cc9f2141844e9733cef9e1c8478276b3803c343b1f843c96ed5f7",
+  "candidate/GCCanvas.dll": "186ac1fe1fdcdd2a83fcbd3b016c6ef2029e6cb9ac8d5861b8cc800098507176",
   "source/GCCanvas/Core/Config.cs": "b9fe8bb6e3c8dc4613713748393597d362132f17a8946105426656e25019c905",
   "source/GCCanvas/Core/DialogueSettingsUpdater.cs": "8475c892953a4100d745d45b54332b1efdf73b5ec58d98a26c87943a0945f47d",
   "source/GCCanvas/Core/HotkeyAndQolController.cs": "aebbff44cc0bdb42640c005919f6028642383865a12fd9bfc03f05a9c32f6109",
@@ -18,7 +18,7 @@
   "source/GCCanvas/Patches/FrameBudgetPatch.cs": "06d9e6e42e8dff09cebc3a2f2b0f5555e3a6de2df2e074db52f61e6f75498314",
   "source/GCCanvas/Patches/GlossaryIndex.cs": "cb5d778c9f656f32e7a4da37916dabe58d41b0fab3f7aa413eab6769db1d7f83",
   "source/GCCanvas/Patches/GlossaryPatch.cs": "bc0603183867c6603b8cba2cbcdff3ed1e0f490a0ad607a680919fdbe13e9d85",
-  "source/GCCanvas/Patches/ImagePatch.cs": "b56686a4ff9198974513c58a4c081696d3b9556b3be2cf6c86a7401ab261cc18",
+  "source/GCCanvas/Patches/ImagePatch.cs": "79d3dc297e2bed99801be1abd140a7a38cb8a86581b4548f0fd09fb92fb7ec21",
   "source/GCCanvas/Patches/MasterBindings.cs": "7cacbdf016ba32950d0ffe6e1c8a672d4aa18e445bd483095168f1635953d1e1",
   "source/GCCanvas/Patches/MessageRevealerPatch.cs": "262b2f0599736b1fe7e5c950d062d1416f1dc8c0ea1a5d2d6c5a8873bbc6c8b4",
   "source/GCCanvas/Patches/PatchManager.cs": "57872f8de940fbec118ba2afee2ebdf9559361c4e8a8e0636aa40bc3706ac1cf",
