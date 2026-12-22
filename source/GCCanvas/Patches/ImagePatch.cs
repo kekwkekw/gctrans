@@ -36,7 +36,6 @@ public static class ImagePatch
         public Sprite SourceBase, SourceOverride;
         public Texture SourceTexture;
         public bool NoticeSlot;
-        public TextureIdentity.NoticeSource NoticeSource;
         public SpriteView BaseView, OverrideView;
         public Decoded TextureView;
         public string BaseKey, OverrideKey, TextureKey;
@@ -491,7 +490,6 @@ public static class ImagePatch
             }
             b.SourceTexture = value;
             b.NoticeSlot = noticeSlot;
-            key = b.NoticeSource.Verify(value, key, noticeSlot);
             var decoded = Enabled && key != null ? Load(key) : null;
             Lease(ref b.TextureView, decoded);
             if (decoded != null) { Mark(key, ref b.TextureKey); value = decoded.Texture; }
@@ -526,7 +524,6 @@ public static class ImagePatch
             if (raw.texture != expected) { Lease(ref b.TextureView, null); b.SourceTexture = raw.texture; }
             if (b.TextureView?.Texture != null && !b.NoticeSlot) return;
             string sourceKey = TextureIdentity.Resolve(raw, b.SourceTexture, _store, out bool noticeSlot, b.TextureKey);
-            sourceKey = b.NoticeSource.Verify(b.SourceTexture, sourceKey, noticeSlot);
             // A failed restore keeps a live lease. Do not drop the retry on loss of the popup.
             if (b.TextureView?.Texture != null)
             {
@@ -1006,6 +1003,7 @@ public static class ImagePatch
         var oldStore = _store;
         _store = null;
         Warm.Clear();
+        TextureIdentity.ClearNotices();
         DecodeFailures.Clear();
         _frame = -1;
         _finalClearing = finalShutdown;

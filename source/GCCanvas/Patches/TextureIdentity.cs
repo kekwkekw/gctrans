@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using GCCanvas.Services;
@@ -18,21 +19,39 @@ internal static class TextureIdentity
         return end > 0 && IsNoticeId(rest[..end]);
     }
 
-    // A metadata change cannot turn the same native source into a different
-    // registered notice. Remember its first verified key for this binding only.
-    internal struct NoticeSource
+    // Bind identity to a native source for the popup's lifetime. A presentation
+    // binding is shorter lived (language changes, page recycling, disable).
+    // Store only instance IDs and registered keys, never textures or URLs.
+    private sealed class NoticeSources
     {
-        private int _instance;
-        private string _key;
+        internal CanvasNewsPopup Popup;
+        internal readonly Dictionary<int, string> Keys = new();
+    }
 
-        internal string Verify(Texture original, string resolved, bool slot)
+    private static readonly List<NoticeSources> Notices = new();
+
+    internal static void ClearNotices() => Notices.Clear();
+
+    private static string Verify(CanvasNewsPopup popup, Texture source, string key)
+    {
+        NoticeSources found = null;
+        for (int i = Notices.Count - 1; i >= 0; --i)
         {
-            if (!slot || original == null) return resolved;
-            int id = original.GetInstanceID();
-            if (id != _instance) { _instance = id; _key = null; }
-            _key ??= resolved;
-            return resolved == _key ? resolved : null;
+            var item = Notices[i];
+            if (item.Popup == null) Notices.RemoveAt(i);
+            else if (item.Popup == popup) found = item;
         }
+        if (found == null)
+        {
+            if (Notices.Count >= 16) return null;
+            found = new NoticeSources { Popup = popup };
+            Notices.Add(found);
+        }
+        int id = source.GetInstanceID();
+        if (found.Keys.TryGetValue(id, out string prior)) return prior == key ? key : null;
+        if (found.Keys.Count >= 256) return null;
+        found.Keys.Add(id, key);
+        return key;
     }
 
     internal static string Resolve(RawImage raw, Texture source, ImagePayloadStore store)
@@ -63,8 +82,9 @@ internal static class TextureIdentity
             if (notice.IsEmpty || (!string.IsNullOrEmpty(name) && !notice.SequenceEqual(name.AsSpan()))) return null;
             if (previousKey != null && store.Entries.TryGetValue(previousKey, out var prior) &&
                 notice.SequenceEqual(prior.Name.AsSpan()) && source.width == prior.Width && source.height == prior.Height)
-                return previousKey;
-            name = notice.ToString();
+                return Verify(popup, source, previousKey);
+            string candidate = "texture:" + notice.ToString() + ":" + source.width + "x" + source.height;
+            return store.Entries.ContainsKey(candidate) ? Verify(popup, source, candidate) : null;
         }
         string key = "texture:" + name + ":" + source.width + "x" + source.height;
         return store.Entries.ContainsKey(key) ? key : null;

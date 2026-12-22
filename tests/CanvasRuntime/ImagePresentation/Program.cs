@@ -490,6 +490,15 @@ try
         bool noWrongNotice=raw.texture==second;
         Console.WriteLine($"Notice scope isolation={isolated} restoreRetry={retried} pathSwapSafe={noWrongNotice}");
         Check(isolated && retried && noWrongNotice,"Notice metadata and ownership invalidation");
+        GCCanvas.Config.Translation.Value=false; Frame();
+        GCCanvas.Config.Translation.Value=true; Frame(); Frame();
+        Check(raw.texture==second,"Path swap during language rebind");
+        popup._textureIndex=0; raw.texture=first; Frame();
+        popup._textureIndex=1; raw.texture=second; Frame();
+        Check(raw.texture==second,"Path swap during page revisit");
+        popup._imagePaths[1]="apl31165.png"; Frame();
+        Check(raw.texture.name=="GCCanvas:"+newsB.Sha256,"Recovery after path swap");
+        popup._imagePaths[1]="apl31166.png"; Frame();
         var newer=Original("",1380,800);
         popup._listTexture[1]=newer;
         raw.texture=newer; Frame();
