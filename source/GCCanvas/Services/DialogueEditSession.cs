@@ -17,6 +17,8 @@ public sealed class DialogueEditSession
     public ReadabilityMode SavedReadability { get; private set; }
     public int FrameRate { get; private set; }
     public int SavedFrameRate { get; private set; }
+    public bool ShowFpsInTitle { get; private set; }
+    public bool SavedShowFpsInTitle { get; private set; }
     public bool TranslationEnabled { get; private set; }
     public bool SavedTranslationEnabled { get; private set; }
     public bool ToggleHotkeyEnabled { get; private set; }
@@ -27,6 +29,7 @@ public sealed class DialogueEditSession
         || Cg != SavedCg
         || Readability != SavedReadability
         || FrameRate != SavedFrameRate
+        || ShowFpsInTitle != SavedShowFpsInTitle
         || TranslationEnabled != SavedTranslationEnabled
         || ToggleHotkeyEnabled != SavedToggleHotkeyEnabled;
 
@@ -36,8 +39,9 @@ public sealed class DialogueEditSession
         ReadabilityMode readability,
         int frameRate = 60,
         bool translationEnabled = true,
-        bool toggleHotkeyEnabled = true)
-        => Reload(normal, cg, readability, frameRate, translationEnabled, toggleHotkeyEnabled);
+        bool toggleHotkeyEnabled = true,
+        bool showFpsInTitle = false)
+        => Reload(normal, cg, readability, frameRate, translationEnabled, toggleHotkeyEnabled, showFpsInTitle);
 
     public static float Normalize(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
     public static bool IsSupportedFrameRate(int value) => Array.IndexOf(SupportedFrameRates, value) >= 0;
@@ -53,6 +57,7 @@ public sealed class DialogueEditSession
         ReadabilityMode.On => ReadabilityMode.Off,
         _ => ReadabilityMode.Auto
     };
+    public void SetShowFpsInTitle(bool enabled) => ShowFpsInTitle = enabled;
     public void SetTranslationEnabled(bool enabled) => TranslationEnabled = enabled;
     public void SetToggleHotkeyEnabled(bool enabled) => ToggleHotkeyEnabled = enabled;
 
@@ -69,13 +74,15 @@ public sealed class DialogueEditSession
         ReadabilityMode readability,
         int frameRate = 60,
         bool translationEnabled = true,
-        bool toggleHotkeyEnabled = true)
+        bool toggleHotkeyEnabled = true,
+        bool showFpsInTitle = false)
     {
         Normal = SavedNormal = Normalize(normal);
         Cg = SavedCg = Normalize(cg);
         Readability = SavedReadability = readability;
         // Preserve advanced cfg values until the user explicitly selects a UI choice.
         FrameRate = SavedFrameRate = frameRate;
+        ShowFpsInTitle = SavedShowFpsInTitle = showFpsInTitle;
         TranslationEnabled = SavedTranslationEnabled = translationEnabled;
         ToggleHotkeyEnabled = SavedToggleHotkeyEnabled = toggleHotkeyEnabled;
     }
@@ -86,6 +93,7 @@ public sealed class DialogueEditSession
         SavedCg = Cg;
         SavedReadability = Readability;
         SavedFrameRate = FrameRate;
+        SavedShowFpsInTitle = ShowFpsInTitle;
         SavedTranslationEnabled = TranslationEnabled;
         SavedToggleHotkeyEnabled = ToggleHotkeyEnabled;
     }
@@ -96,6 +104,7 @@ public sealed class DialogueEditSession
         Cg = SavedCg;
         Readability = SavedReadability;
         FrameRate = SavedFrameRate;
+        ShowFpsInTitle = SavedShowFpsInTitle;
         TranslationEnabled = SavedTranslationEnabled;
         ToggleHotkeyEnabled = SavedToggleHotkeyEnabled;
     }

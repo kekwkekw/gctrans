@@ -36,12 +36,44 @@ internal static class StarterSeed
 
         EnsureNoReparsePointAlongPath(userDataRoot, seedRoot);
         if (MatchesTrustedManifest(seedRoot, trusted.Expected))
+        {
+            PruneOldSeeds(Path.Combine(userDataRoot, "seed"), trusted.ZipHash[..16]);
             return seedRoot;
+        }
 
         ExtractTrusted(trusted, userDataRoot, seedRoot);
         if (!MatchesTrustedManifest(seedRoot, trusted.Expected))
             throw new InvalidDataException("Extracted starter seed failed integrity verification");
+        PruneOldSeeds(Path.Combine(userDataRoot, "seed"), trusted.ZipHash[..16]);
         return seedRoot;
+    }
+
+    private static void PruneOldSeeds(string seedsRoot, string activeDirName)
+    {
+        try
+        {
+            if (!Directory.Exists(seedsRoot) || IsReparsePoint(seedsRoot)) return;
+            foreach (string dir in Directory.EnumerateDirectories(seedsRoot))
+            {
+                string name = Path.GetFileName(dir);
+                if (string.Equals(name, activeDirName, StringComparison.OrdinalIgnoreCase) || !IsHex16(name))
+                    continue;
+                if (IsReparsePoint(dir)) continue;
+                try { Directory.Delete(dir, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { Logger.Warn("[StarterSeed] old seed GC skipped: " + ex.Message); }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Logger.Warn("[StarterSeed] old seed GC unavailable: " + ex.Message); }
+    }
+
+    private static bool IsHex16(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length != 16) return false;
+        foreach (char c in value)
+            if (!(c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F')) return false;
+        return true;
     }
 
     internal static bool VerifyAgainstStream(string seedRoot, Stream zipStream)

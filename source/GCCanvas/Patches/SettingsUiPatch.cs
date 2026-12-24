@@ -21,7 +21,7 @@ public static class SettingsUiPatch
         public RectTransform Root, Body, ScreenRoot, ScreenBody;
         public ScreenSizeOptionArea ScreenArea;
         public NativeStyle Style;
-        public TextMeshProUGUI Status, ReadabilityValue, ReadabilityHint, TranslationValue, HotkeyValue, FrameRateHint;
+        public TextMeshProUGUI Status, ReadabilityValue, ReadabilityHint, TranslationValue, HotkeyValue, TitleFpsValue, FrameRateHint;
         public readonly TextMeshProUGUI[] FrameRateChoices = new TextMeshProUGUI[4];
         public float Width;
         public readonly Slider[] Sliders = new Slider[2];
@@ -72,7 +72,7 @@ public static class SettingsUiPatch
     public static bool IsOpen => current != null && current.Popup != null;
     private const float DialoguePanelHeight = 390f;
     private const float TranslationPanelHeight = 270f;
-    private const float FrameRatePanelHeight = 210f;
+    private const float FrameRatePanelHeight = 270f;
 
     [HarmonyPostfix, HarmonyPatch(typeof(OptionPopup), "SetupView")]
     public static void Setup(OptionPopup __instance)
@@ -240,6 +240,11 @@ public static class SettingsUiPatch
             view.HotkeyValue.text = edit.ToggleHotkeyEnabled ? "켜짐 (F2)" : "꺼짐";
             view.HotkeyValue.color = edit.ToggleHotkeyEnabled ? view.Style.Value.color : view.Style.Label.color;
         }
+        if (view.TitleFpsValue != null)
+        {
+            view.TitleFpsValue.text = edit.ShowFpsInTitle ? "켜짐" : "꺼짐";
+            view.TitleFpsValue.color = edit.ShowFpsInTitle ? view.Style.Value.color : view.Style.Label.color;
+        }
         for (int i = 0; i < view.FrameRateChoices.Length; i++)
         {
             var label = view.FrameRateChoices[i];
@@ -326,7 +331,9 @@ public static class SettingsUiPatch
             view.FrameRateChoices[i] = Button(view, display, $"{fps} FPS", startX + i * (btnW + gap), 82, btnW, 52, null,
                 () => DialogueSettings.PreviewFrameRate(fps));
         }
-        view.FrameRateHint = Label(view, display, "", 40, 144, width - 80, 36, 26);
+        Label(view, display, "창 제목 FPS 표시", 40, 144, width - 380, 52, 31);
+        view.TitleFpsValue = Button(view, display, "", width - 310, 144, 270, 52, null, DialogueSettings.ToggleShowFpsInTitle);
+        view.FrameRateHint = Label(view, display, "", 40, 206, width - 80, 36, 26);
     }
 
     private static void AddRow(View view, RectTransform parent, bool cg, float x)

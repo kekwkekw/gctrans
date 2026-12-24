@@ -31,6 +31,7 @@ public sealed class TranslationCache
     internal string Commit => _edition.Commit;
     internal long Sequence => _edition.Sequence;
     internal bool RetryUpdate { get; private set; }
+    internal Version RequiredRuntime { get; private set; }
     internal bool Online { get; }
     private string Remote => Online ? _edition.Source : null;
 
@@ -176,6 +177,7 @@ public sealed class TranslationCache
             Consider(Read(previous,4096),true);
         }
         RetryUpdate = false;
+        RequiredRuntime = null;
         if (Online && !localOnly)
         {
             try
@@ -186,7 +188,10 @@ public sealed class TranslationCache
                 if (high == null || remote.Sequence > high.Sequence || remote == high)
                 {
                     if (remote.Minimum > Version.Parse(MyPluginInfo.PLUGIN_VERSION))
+                    {
+                        RequiredRuntime = remote.Minimum;
                         Logger.Warn("[Edition] newer runtime required: " + remote.Minimum);
+                    }
                     else candidates.Insert(0,(remote,raw,true));
                 }
                 else Logger.Warn("[Edition] stale or conflicting response");
@@ -212,6 +217,7 @@ public sealed class TranslationCache
                         await ImageCache.Save(selected,item.raw,token);
                     }
                 }
+                if (!localOnly && !_personal && !_preview) PruneUnusedObjects(selected, previous);
                 return;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -224,6 +230,49 @@ public sealed class TranslationCache
             }
         }
         throw new InvalidDataException("No complete GCCanvas edition");
+    }
+
+    private void PruneUnusedObjects(string selectedPath, string previousPath)
+    {
+        try
+        {
+            string objectsDir = Path.Combine(_cache, "objects");
+            if (!Directory.Exists(objectsDir)) return;
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            if (!string.IsNullOrEmpty(_edition?.Digest)) keep.Add(_edition.Digest);
+            if (_files != null)
+                foreach (var entry in _files.Values) keep.Add(entry.Digest);
+            void RetainPointer(string pointerPath)
+            {
+                var raw = Read(pointerPath, 4096);
+                if (raw == null) return;
+                try
+                {
+                    var ed = EditionFormat.Parse(raw, true);
+                    keep.Add(ed.Digest);
+                    var listing = Read(Path.Combine(_data, "inventory.json"), MaxInventory);
+                    if (listing == null || EditionFormat.Hash(listing) != ed.Digest)
+                        listing = Read(Blob(ed.Digest), MaxInventory);
+                    if (listing == null || EditionFormat.Hash(listing) != ed.Digest) return;
+                    foreach (var entry in EditionFormat.Inventory(listing, out _).Values)
+                        keep.Add(entry.Digest);
+                }
+                catch { /* Ignore corrupt pointer during best-effort GC. */ }
+            }
+            RetainPointer(selectedPath);
+            RetainPointer(previousPath);
+            if (keep.Count == 0) return;
+            foreach (string file in Directory.EnumerateFiles(objectsDir))
+            {
+                string name = Path.GetFileName(file);
+                if (!EditionFormat.IsHash(name) || keep.Contains(name)) continue;
+                try { File.Delete(file); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { Logger.Warn("[Edition] object GC skipped: " + ex.Message); }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Logger.Warn("[Edition] object GC unavailable: " + ex.Message); }
     }
 
     internal Dictionary<string,string> ReadBundledStory(string id)

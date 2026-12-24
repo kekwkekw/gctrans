@@ -439,15 +439,28 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             Equal(first.Visible, "비품");
             first.Parent = null;
 
-            TextConfigPatch.Observe("あと{0}回", "A");
-            first.Set("1,000");
-            Binding(first, a, null);
-            Time.frameCount += 3;
-            first.SetText(a);
-            Binding(first, a, "남은 횟수 3회");
-            Time.frameCount += 17;
-            first.Set(a);
-            Binding(first, a, null);
+            var prevNow = TextConfigPatch.Now;
+            long fakeNow = 10_000;
+            TextConfigPatch.Now = () => fakeNow;
+            try
+            {
+                TextConfigPatch.Observe("あと{0}回", "A");
+                first.Set("1,000");
+                Binding(first, a, null);
+                // 240 FPS resilience: 12 frames within 50 ms must still match.
+                Time.frameCount += 12;
+                fakeNow += 50;
+                first.SetText(a);
+                Binding(first, a, "남은 횟수 3회");
+                // Wall-clock expiry beyond MaxAgeMs (150 ms) must drop the entry.
+                fakeNow += 200;
+                first.Set(a);
+                Binding(first, a, null);
+            }
+            finally
+            {
+                TextConfigPatch.Now = prevNow;
+            }
 
             Binding(second, b, "5일 남음");
             second.SetText("閉じる");
@@ -476,14 +489,18 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             Equal(cell.Visible, "비품");
         }
         cell.Parent = null;
+        long nowMs = 1000;
+        TextConfigPatch.Now = () => nowMs;
         TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
+        nowMs += 100; // 24 frames at 240 FPS — still within 150ms time window
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
-        Time.frameCount += TextConfigMatcher.MaxFrameAge + 1;
+        nowMs += TextConfigMatcher.MaxAgeMs + 1;
         cell.Set("調度品");
         Equal(cell.Visible, "비품");
+        TextConfigPatch.Now = static () => Environment.TickCount64;
         TextConfigPatch.Clear();
         Console.WriteLine("PASS: separate artwork, shop category, static TextConfig and recycled source");
     }

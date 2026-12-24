@@ -9,6 +9,7 @@ public static class DialogueSettings
     private static ReadabilityMode SavedMode => Config.AutoReadability.Value ? ReadabilityMode.Auto
         : Config.ModifyText.Value ? ReadabilityMode.On : ReadabilityMode.Off;
     public static bool ReadabilityEnabled => IsReadabilityEnabled(false);
+    public static bool ShowFpsInTitleEnabled => Edit?.ShowFpsInTitle ?? Config.ShowFpsInTitle?.Value ?? true;
     public static bool IsReadabilityEnabled(bool cg)
     {
         var mode = Edit?.Readability ?? SavedMode;
@@ -39,6 +40,7 @@ public static class DialogueSettings
             Config.ModifyText.SettingChanged += OnChanged;
             Config.AutoReadability.SettingChanged += OnChanged;
             Config.FrameRate.SettingChanged += OnChanged;
+            Config.ShowFpsInTitle.SettingChanged += OnChanged;
             Config.Translation.SettingChanged += OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged += OnChanged;
             Plugin.ConfigFile.ConfigReloaded += OnChanged;
@@ -50,6 +52,7 @@ public static class DialogueSettings
             Config.ModifyText.SettingChanged -= OnChanged;
             Config.AutoReadability.SettingChanged -= OnChanged;
             Config.FrameRate.SettingChanged -= OnChanged;
+            Config.ShowFpsInTitle.SettingChanged -= OnChanged;
             Config.Translation.SettingChanged -= OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged -= OnChanged;
             Plugin.ConfigFile.ConfigReloaded -= OnChanged;
@@ -79,7 +82,8 @@ public static class DialogueSettings
         SavedMode,
         Config.FrameRate.Value,
         Config.Translation.Value,
-        Config.ToggleHotkeyEnabled.Value);
+        Config.ToggleHotkeyEnabled.Value,
+        Config.ShowFpsInTitle.Value);
 
     public static void End() { TranslationState.Preview(null); Edit = null; Apply(); }
 
@@ -93,7 +97,8 @@ public static class DialogueSettings
             SavedMode,
             Config.FrameRate.Value,
             Config.Translation.Value,
-            Config.ToggleHotkeyEnabled.Value);
+            Config.ToggleHotkeyEnabled.Value,
+            Config.ShowFpsInTitle.Value);
         SettingsUiPatch.Refresh();
         Apply();
     }
@@ -143,6 +148,14 @@ public static class DialogueSettings
         SettingsUiPatch.Refresh();
     }
 
+    public static void ToggleShowFpsInTitle()
+    {
+        if (Edit == null) return;
+        Edit.SetShowFpsInTitle(!Edit.ShowFpsInTitle);
+        SettingsUiPatch.Refresh();
+        WindowTitleService.Refresh();
+    }
+
     public static void PreviewFrameRate(int value)
     {
         if (Edit == null) return;
@@ -156,6 +169,7 @@ public static class DialogueSettings
         FrameRateSettings.Apply();
         VisualPatch.ApplyBackgrounds(Edit?.Normal ?? Config.NormalAlpha.Value, Edit?.Cg ?? Config.CgModeAlpha.Value);
         TextStylePatch.ApplyTracked();
+        WindowTitleService.Refresh();
 
         ApplyLanguage();
     }
@@ -181,6 +195,7 @@ public static class DialogueSettings
         bool oldReadability = Config.ModifyText.Value;
         bool oldAuto = Config.AutoReadability.Value;
         int oldFrameRate = Config.FrameRate.Value;
+        bool oldShowFpsInTitle = Config.ShowFpsInTitle.Value;
         bool changeDefault = edit.TranslationEnabled != edit.SavedTranslationEnabled;
         bool oldTranslation = Config.Translation.Value;
         bool oldToggleHotkey = Config.ToggleHotkeyEnabled.Value;
@@ -194,13 +209,14 @@ public static class DialogueSettings
             Config.AutoReadability.Value = edit.Readability == ReadabilityMode.Auto;
             Config.ModifyText.Value = edit.Readability != ReadabilityMode.Off;
             Config.FrameRate.Value = edit.FrameRate;
+            Config.ShowFpsInTitle.Value = edit.ShowFpsInTitle;
             if (changeDefault) Config.Translation.Value = edit.TranslationEnabled;
             Config.ToggleHotkeyEnabled.Value = edit.ToggleHotkeyEnabled;
             ConfigFileSnapshot.SaveAtomic(file);
             edit.Accept();
             if (changeDefault) TranslationState.ClearSessionOverride();
             else TranslationState.Preview(null);
-            Plugin.Log.LogInfo($"[DialogueSettings] Saved normal={edit.Normal:0.####}, cg={edit.Cg:0.####}, readability={edit.Readability}, fps={edit.FrameRate}, translation={edit.TranslationEnabled}, hotkey={edit.ToggleHotkeyEnabled}");
+            Plugin.Log.LogInfo($"[DialogueSettings] Saved normal={edit.Normal:0.####}, cg={edit.Cg:0.####}, readability={edit.Readability}, fps={edit.FrameRate}, titleFps={edit.ShowFpsInTitle}, translation={edit.TranslationEnabled}, hotkey={edit.ToggleHotkeyEnabled}");
             return true;
         }
         catch (Exception ex)
@@ -210,6 +226,7 @@ public static class DialogueSettings
             Config.ModifyText.Value = oldReadability;
             Config.AutoReadability.Value = oldAuto;
             Config.FrameRate.Value = oldFrameRate;
+            Config.ShowFpsInTitle.Value = oldShowFpsInTitle;
             Config.Translation.Value = oldTranslation;
             Config.ToggleHotkeyEnabled.Value = oldToggleHotkey;
             Plugin.Log.LogError("[DialogueSettings] Save failed: " + ex.Message);

@@ -223,12 +223,11 @@ try
     DialogueSettings.CycleReadability();
     saved = File.ReadAllBytes(path);
     File.Delete(path);
-    Check(!DialogueSettings.Commit() && !Config.ModifyText.Value && DialogueSettings.Edit.IsDirty,
-        "Missing snapshot rejects save without accepting the preview");
-    File.WriteAllBytes(path, saved);
-    Check(DialogueSettings.Commit(), "Save recovers after missing cfg is restored");
+    Check(DialogueSettings.Commit() && File.Exists(path) && Config.ModifyText.Value && !DialogueSettings.Edit.IsDirty,
+        "Deleted cfg is recreated atomically from live bound entries");
     var reread = new ConfigFile(path, false);
-    Check(reread.Bind("Other", "Keep", "lost").Value == "사용자 설정", "Unrelated values survive saves, failure, retry and reload");
+    Check(reread.Bind("Message.Text", "Modified", false).Value && reread.Bind("Other", "Keep", "lost").Value == "사용자 설정",
+        "Unrelated values survive saves, failure, retry, deletion recovery and reload");
 
     // Exercise the actual FPS service and transaction with a native frame-target adapter.
     DialogueSettings.End();
@@ -340,12 +339,15 @@ try
     DialogueSettings.Begin();
     DialogueSettings.ToggleTranslation();
     Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Japanese, "Options preview switches the title immediately");
+    DialogueSettings.ToggleShowFpsInTitle();
+    Check(!DialogueSettings.ShowFpsInTitleEnabled && Config.ShowFpsInTitle.Value && DialogueSettings.Edit.IsDirty,
+        "Options title FPS toggle previews without saving");
     WindowTitleService.Shutdown();
     DialogueSettings.ToggleHotkey();
     Check(!TranslationState.IsEnabled && !TranslationState.ToggleHotkeyEnabled && Config.Translation.Value,
         "Options translation/hotkey toggles preview live without saving");
-    Check(DialogueSettings.Commit() && !Config.Translation.Value && !Config.ToggleHotkeyEnabled.Value && TranslationState.SessionOverride == null,
-        "Committing Options persists translation/hotkey defaults and clears session override");
+    Check(DialogueSettings.Commit() && !Config.Translation.Value && !Config.ToggleHotkeyEnabled.Value && !Config.ShowFpsInTitle.Value && TranslationState.SessionOverride == null,
+        "Committing Options persists translation/hotkey/titleFps defaults and clears session override");
     DialogueSettings.End();
 
     Config.Translation.Value = true; Config.ToggleHotkeyEnabled.Value = true; DialogueSettings.Reload();

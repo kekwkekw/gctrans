@@ -16,13 +16,39 @@ internal static class FontPack
     internal static string Resolve(string userDataRoot)
     {
         string fontHash = ComputeResourceHash(FontResource);
-        string dir = Path.Combine(userDataRoot, "cache", "fontpacks", fontHash[..16]);
+        string activeDir = fontHash[..16];
+        string parentDir = Path.Combine(userDataRoot, "cache", "fontpacks");
+        string dir = Path.Combine(parentDir, activeDir);
         Directory.CreateDirectory(dir);
 
         ExtractVerified(LicenseResource, Path.Combine(dir, "ResourceHanRounded-OFL.txt"), null);
         string bundlePath = Path.Combine(dir, "rhr-medium-android");
         ExtractVerified(FontResource, bundlePath, fontHash);
+        PruneOldFontPacks(parentDir, activeDir);
         return bundlePath;
+    }
+
+    private static void PruneOldFontPacks(string parentDir, string activeDir)
+    {
+        try
+        {
+            if (!Directory.Exists(parentDir)) return;
+            foreach (string dir in Directory.EnumerateDirectories(parentDir))
+            {
+                string name = Path.GetFileName(dir);
+                if (string.Equals(name, activeDir, StringComparison.OrdinalIgnoreCase) || name.Length != 16)
+                    continue;
+                bool hex = true;
+                foreach (char c in name)
+                    if (!(c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F')) { hex = false; break; }
+                if (!hex || (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
+                try { Directory.Delete(dir, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { Logger.Warn("[FontPack] old pack GC skipped: " + ex.Message); }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Logger.Warn("[FontPack] old pack GC unavailable: " + ex.Message); }
     }
 
     private static string ComputeResourceHash(string resourceName)

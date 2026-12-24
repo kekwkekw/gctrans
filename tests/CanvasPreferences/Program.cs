@@ -21,6 +21,9 @@ void Reject(string input)
 try
 {
     foreach(var n in new[]{240,144,0,-1})Has("[General]\nFrameRate="+n,"FrameRate = "+Math.Max(0,n));
+    Has("","ShowFpsInTitle = true");
+    Has("[General]\nShowFpsInTitle=false","ShowFpsInTitle = false");
+    Reject("[General]\nShowFpsInTitle=2");
     foreach(var a in new[]{"0","0.84","1"})Has("[Message.Window]\nCgModeAlpha="+a,"CgModeAlpha = "+a);
     foreach(var key in new[]{"ToggleHotkeyEnabled","Enabled"})Has("[Translation]\n"+key+"=false",key+" = false");
     foreach(var key in new[]{"CgZoomEnabled","ScreenshotHotkeyEnabled"})Has("[QoL]\n"+key+"=false",key+" = false");

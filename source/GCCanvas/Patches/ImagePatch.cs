@@ -108,6 +108,7 @@ public static class ImagePatch
     public static void Initialize(string translationRoot, string language, ImagePayloadStore prepared = null)
     {
         Clear(finalShutdown: false);
+        if (!PatchManager.ImageReady) return;
         _store = prepared;
         if (_store == null) return;
         foreach (string key in _store.Catalog.Prefetch ?? new List<string>()) Warm.Enqueue(key);
@@ -773,7 +774,7 @@ public static class ImagePatch
     }
     public static void Tick()
     {
-        if (_store == null) return;
+        if (!PatchManager.ImageReady || _store == null) return;
         if (_wasEnabled != Enabled) _store.SetEnabled(Enabled);
         if (Enabled && !_wasEnabled)
         {

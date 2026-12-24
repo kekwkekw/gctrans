@@ -38,6 +38,26 @@ def installer_smoke(tmp, data):
         archive.write(data / 'ko/edition.json', PLUGIN + 'data/ko/edition.json')
     compile_setup(package, 'full', sha(binary), sha(payload.read_bytes()))
     test(game, package, fixture=True)
+    # Verify >260-char MAX_PATH resilience and completed recovery pruning (retain newest 2).
+    deep = tmp / ('a' * 45) / ('b' * 45) / ('c' * 45) / 'deep_game'
+    deep.mkdir(parents=True)
+    (deep / 'GC.exe').touch()
+    need(len(str(deep.resolve())) + 125 > 260, 'Deep path fixture must exceed MAX_PATH')
+    test(deep, package, fixture=True)
+    # Verify PruneCompleted keeps at most 2 completed transactions across 4 installs.
+    prune_game = tmp / 'prune_game'
+    prune_game.mkdir()
+    (prune_game / 'GC.exe').touch()
+    setup = package / 'Setup.exe'
+    from verify_setup import run, STORE
+    for i in range(4):
+        run(prune_game, setup, 'apply')
+        run(prune_game, setup, 'restore')
+    run(prune_game, setup, 'apply')
+    txns = list((prune_game / STORE).glob('*/journal'))
+    need(len(txns) == 2, f'Expected at most 2 retained completed transactions, got {len(txns)}')
+    run(prune_game, setup, 'restore')
+    print('PASS Setup.exe MAX_PATH (>260 chars) and completed recovery pruning (<=2)', flush=True)
 
 
 def check_published_edition():

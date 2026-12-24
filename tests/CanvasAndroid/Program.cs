@@ -156,16 +156,24 @@ internal static class Program
             byte[] origInv = File.ReadAllBytes(invPath);
             byte[] origUi = File.ReadAllBytes(uiPath);
 
-            // 3a. Same-length edition.json sequence tamper (12 -> 13) MUST be detected & recovered against embedded ZIP
-            string tamperedEditionStr = Encoding.UTF8.GetString(origEdition).Replace("\"sequence\":12", "\"sequence\":13");
+            // 3a. Same-length edition.json sequence tamper (lockedSeq -> lockedSeq+1) MUST be detected & recovered against embedded ZIP
+            string tamperedEditionStr = Encoding.UTF8.GetString(origEdition).Replace($"\"sequence\":{lockedSeq}", $"\"sequence\":{lockedSeq + 1}");
             byte[] tamperedEditionBytes = Encoding.UTF8.GetBytes(tamperedEditionStr);
-            Check(tamperedEditionBytes.Length == origEdition.Length, "Test setup: tampered edition must keep exact length");
+            Check(tamperedEditionBytes.Length == origEdition.Length && !tamperedEditionBytes.SequenceEqual(origEdition),
+                "Test setup: tampered edition must keep exact length and differ from original");
             File.WriteAllBytes(editionPath, tamperedEditionBytes);
             using (var ms = new MemoryStream(embeddedSeedBytes, writable: false))
-                Check(!StarterSeed.VerifyAgainstStream(seedRoot, ms), "Tampered edition.json (seq 12->13) must fail verification");
+                Check(!StarterSeed.VerifyAgainstStream(seedRoot, ms), $"Tampered edition.json (seq {lockedSeq}->{lockedSeq + 1}) must fail verification");
+            // Also verify old 16-hex seed directories are pruned while unrelated folders survive.
+            string staleSeedDir = Path.Combine(userData, "seed", "0123456789abcdef");
+            string keepCustomDir = Path.Combine(userData, "seed", "custom-keep");
+            Directory.CreateDirectory(staleSeedDir);
+            Directory.CreateDirectory(keepCustomDir);
             using (var ms = new MemoryStream(embeddedSeedBytes, writable: false))
                 seedRoot = StarterSeed.ResolveFromStream(userData, ms);
             Check(File.ReadAllBytes(editionPath).SequenceEqual(origEdition), "StarterSeed must restore tampered edition.json");
+            Check(!Directory.Exists(staleSeedDir) && Directory.Exists(keepCustomDir),
+                "StarterSeed must prune stale 16-hex seed dirs while keeping non-seed dirs");
 
             // 3b. Coordinated on-disk tamper (edition + inventory + ui all rewritten consistently) MUST be detected & recovered
             JsonNode fakeUiNode = JsonNode.Parse(origUi)!;
@@ -706,7 +714,19 @@ internal static class Program
         };
         using var resolver = new Cecil.DefaultAssemblyResolver();
         // The MethodType enum in custom attributes comes from the loader's 0Harmony.
-        resolver.AddSearchDirectory(@"D:\A90_ROOT\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6");
+        string lemonDir = Environment.GetEnvironmentVariable("LEMON_NET6_DIR");
+        if (string.IsNullOrWhiteSpace(lemonDir))
+        {
+            string depRoot = Environment.GetEnvironmentVariable("GC_ANDROID_DEPENDENCY_ROOT");
+            if (!string.IsNullOrWhiteSpace(depRoot))
+                lemonDir = Path.Combine(depRoot, "_shared", "tools", "LemonLoader-v0.7.4-android.4", "assets", "LemonLoader", "runtime", "loader", "net6");
+        }
+        if (!string.IsNullOrWhiteSpace(lemonDir) && Directory.Exists(lemonDir))
+            resolver.AddSearchDirectory(lemonDir);
+        resolver.AddSearchDirectory(AppContext.BaseDirectory);
+        string defaultLemon = @"D:\A90_ROOT\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6";
+        if (Directory.Exists(defaultLemon))
+            resolver.AddSearchDirectory(defaultLemon);
         using var mod = Cecil.ModuleDefinition.ReadModule(dllPath, new Cecil.ReaderParameters { AssemblyResolver = resolver });
         var types = mod.GetTypes().ToArray();
         foreach (string name in required)

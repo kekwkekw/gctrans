@@ -13,6 +13,7 @@ namespace GCCanvas.Services;
 internal static class FontService
 {
     private const string AssetPath = "assets/font2/variants/rhr_medium_gfsafe_adh.asset";
+    private const float LoadTimeoutSeconds = 30f;
     private static AssetBundleRequest _request;
     private static bool _enumerating;
     private static AssetBundle _bundle;
@@ -21,9 +22,11 @@ internal static class FontService
     private static float _started;
     internal static TMP_FontAsset Asset => _asset;
     internal static bool Ready { get; private set; }
+    internal static bool Failed { get; private set; }
 
     internal static void Begin()
     {
+        Shutdown();
         _pending = true;
         _started = Time.realtimeSinceStartup;
     }
@@ -46,7 +49,12 @@ internal static class FontService
                     _enumerating = false;
                     _request = _bundle.LoadAssetAsync(AssetPath, Il2CppType.Of<Object>());
                 }
-                if (_request != null && !_request.isDone) return;
+                if (_request != null && !_request.isDone)
+                {
+                    if (Time.realtimeSinceStartup - _started >= LoadTimeoutSeconds)
+                        throw new TimeoutException("Font bundle load timed out");
+                    return;
+                }
                 if (!_enumerating)
                 {
                     _asset = _request?.asset?.TryCast<TMP_FontAsset>();
@@ -93,6 +101,7 @@ internal static class FontService
         {
             Logger.Error("[Font] Japanese fallback: " + ex.GetType().Name + " " + ex.Message);
             Shutdown();
+            Failed = true;
             Plugin.NotifyLoadFailure();
             return;
         }
@@ -101,7 +110,7 @@ internal static class FontService
 
     internal static void Shutdown()
     {
-        _pending = Ready = false;
+        _pending = Ready = Failed = false;
         try
         {
             if (_bundle != null) _bundle.Unload(_asset == null);

@@ -17,6 +17,7 @@ internal static class TextConfigPatch
     private sealed record Binding(Component Owner, TextConfigForm Form, string Translation, string Key);
     private static readonly Dictionary<int,Binding> Bound = new();
     private static readonly TextConfigMatcher Matcher = new();
+    internal static Func<long> Now = static () => Environment.TickCount64;
     private static int _mainThread;
     private static bool _warned;
     private static readonly HashSet<string> Traced = new();
@@ -105,7 +106,7 @@ internal static class TextConfigPatch
             // Retain only literals that need a distinct field translation.
             if (!__result.Contains('{') && (target == null || target == __result ||
                 (UiPatch.TryTranslate(__result, out var ui) && ui == target))) return;
-            Matcher.Observe(Time.frameCount, __result, target, __0);
+            Matcher.Observe(Now(), __result, target, __0);
             Trace(__0, "lookup");
         }
         catch (Exception ex) { Warn(ex); }
@@ -141,7 +142,7 @@ internal static class TextConfigPatch
             if (owner == null) return;
             int id = owner.GetInstanceID();
             Bound.Remove(id);
-            if (Matcher.Count == 0 || Matcher.Match(Time.frameCount, source) is not { } match ||
+            if (Matcher.Count == 0 || Matcher.Match(Now(), source) is not { } match ||
                 UiTextScope.IsProtected(owner)) return;
             var translated = Render(owner, match.Form, match.Key, match.Target);
             if (Bound.Count >= 4096)

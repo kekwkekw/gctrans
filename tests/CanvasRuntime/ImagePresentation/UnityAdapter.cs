@@ -151,3 +151,4 @@ namespace GCCanvas
 namespace GCCanvas.Services{public static class Logger{public static void Info(string s){}public static void Warn(string s){System.Console.WriteLine("WARN: "+s);}}}
 
 namespace GCCanvas.Services { public static class TranslationState { public static bool IsEnabled => GCCanvas.Config.Translation.Value; } }
+namespace GCCanvas.Patches { internal static class PatchManager { internal static bool ImageReady = true; } }

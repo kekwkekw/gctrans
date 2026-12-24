@@ -11,6 +11,8 @@ public static class Config
 {
     public static ConfigEntry<int> FrameRate;
 
+    public static ConfigEntry<bool> ShowFpsInTitle;
+
     public static ConfigEntry<bool> Translation;
 
     public static ConfigEntry<bool> ToggleHotkeyEnabled;
@@ -74,6 +76,7 @@ public static class Config
     {
         bool existingConfig = File.Exists(Plugin.ConfigFile.ConfigFilePath);
         FrameRate = Plugin.ConfigFile.Bind<int>("General", "FrameRate", 60, "프레임 제한. 게임 옵션에서 30/60/120/240 FPS를 선택하고 저장할 수 있습니다. 0 이하는 게임 기본값을 따르는 고급 설정입니다.");
+        ShowFpsInTitle = Plugin.ConfigFile.Bind<bool>("General", "ShowFpsInTitle", true, "창 제목 표시줄 옆에 실시간 FPS를 표시합니다. 게임 옵션에서 변경하고 저장할 수 있습니다.");
         CustomTranslationPath = Plugin.ConfigFile.Bind<string>("Translation", "CustomPath", "", "고급 사용자 번역 폴더의 절대 경로. 비워 두면 BepInEx/plugins/GCCanvas/data를 사용합니다.");
         Translation = Plugin.ConfigFile.Bind<bool>("Translation", "Enabled", true, "대사·Master·UI·이미지 번역 기본 활성화 설정. 게임 옵션에서 변경하고 저장할 수 있습니다.");
         ToggleHotkeyEnabled = Plugin.ConfigFile.Bind<bool>("Translation", "ToggleHotkeyEnabled", true, "F2 키로 한국어↔일본어 원문을 세션 임시 전환합니다. 게임 재시작 시 기본 설정으로 복귀합니다.");
@@ -118,7 +121,7 @@ public static class Config
             ConfigEntryBase changedSetting = e.ChangedSetting;
             if (Services.DialogueSettings.Committing && (changedSetting == NormalAlpha || changedSetting == CgModeAlpha
                 || changedSetting == ModifyText || changedSetting == AutoReadability || changedSetting == FrameRate
-                || changedSetting == Translation || changedSetting == ToggleHotkeyEnabled)) return;
+                || changedSetting == ShowFpsInTitle || changedSetting == Translation || changedSetting == ToggleHotkeyEnabled)) return;
             Plugin.Log.LogInfo($"Changed [{changedSetting.Definition.Section}] {changedSetting.Definition.Key}");
             NotificationService.Info("설정 변경", changedSetting.Definition.Key);
         };

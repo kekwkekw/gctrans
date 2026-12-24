@@ -28,5 +28,7 @@ jobs:
           dotnet-version: '9.0.x'
       - name: Check candidate, data, preferences and runtime
         run: python tools/canvas/regression.py --portable
+      - name: Check Android portable services and seed lock
+        run: dotnet run --project tests/CanvasAndroidPortable -p:NuGetAudit=false -- source/GCCanvas/product.json source/GCCanvas.Android/Data/seed-lock.json
       - name: Check for modified inputs
         run: git diff --exit-code

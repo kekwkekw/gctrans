@@ -103,7 +103,8 @@ internal static class NotificationService
         content.offsetMin = new Vector2(20, 10);
         content.offsetMax = new Vector2(-20, -10);
         _label = content.gameObject.AddComponent<TextMeshProUGUI>();
-        _label.font = Services.FontService.Asset;
+        var font = Services.FontService.Asset ?? TMP_Settings.defaultFontAsset;
+        if (font != null) _label.font = font;
         _label.raycastTarget = _label.richText = false;
         _label.alignment = TextAlignmentOptions.MidlineLeft;
         _label.enableAutoSizing = true;
@@ -121,7 +122,7 @@ internal static class NotificationService
         cap.anchorMax = Vector2.one;
         cap.offsetMin = cap.offsetMax = Vector2.zero;
         var text = cap.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = Services.FontService.Asset;
+        if (font != null) text.font = font;
         text.fontSize = 18;
         text.alignment = TextAlignmentOptions.Midline;
         text.raycastTarget = false;
@@ -157,7 +158,7 @@ internal static class NotificationService
 
     internal static void Tick()
     {
-        if (_hidden || _failed || !Services.FontService.Ready) return;
+        if (_hidden || _failed || (!Services.FontService.Ready && !Services.FontService.Failed)) return;
         try
         {
             // Coalesce rapid toggles without interrupting a pending error.

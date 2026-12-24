@@ -19,6 +19,12 @@ namespace GCCanvas
     {
         internal static void ApplyNow(bool changed) { }
     }
+
+    internal static class NotificationService
+    {
+        internal static readonly List<(string Title, string Message)> Infos = new();
+        internal static void Info(string title, string message) => Infos.Add((title, message));
+    }
 }
 
 namespace GCCanvas.Patches

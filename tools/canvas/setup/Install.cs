@@ -19,18 +19,28 @@ namespace GCCanvas.Setup
         const string Dll=Prefix+"GCCanvas.dll";
         const string Cfg="BepInEx/config/"+Product.Guid+".cfg";
         const string Store=".GCCanvas-recovery";
+        const int MaxRetainedCompletedTransactions = 2;
         readonly string root;
         readonly bool offline;
         static readonly StringComparer Same=StringComparer.OrdinalIgnoreCase;
         static readonly UTF8Encoding Utf=new UTF8Encoding(false,true);
 
+        static string Io(string path)
+        {
+            if (string.IsNullOrEmpty(path) || path.Length < 248 || path.StartsWith(@"\\?\", StringComparison.Ordinal))
+                return path;
+            if (path.StartsWith(@"\\", StringComparison.Ordinal))
+                return @"\\?\UNC\" + path.Substring(2);
+            return @"\\?\" + path;
+        }
+
         internal Install(string game,bool forceOffline)
         {
             root=Path.GetFullPath(game).TrimEnd('\\');
             offline=forceOffline;
-            Check(Path.IsPathRooted(root) && root.Length>3 && Directory.Exists(root),"게임 폴더가 아닙니다.");
+            Check(Path.IsPathRooted(root) && root.Length>3 && Directory.Exists(Io(root)),"게임 폴더가 아닙니다.");
             for(var dir=new DirectoryInfo(root); dir!=null; dir=dir.Parent) Safe(dir.FullName);
-            Check(File.Exists(At("GC.exe")),"GC.exe가 있는 폴더를 선택하세요.");
+            Check(File.Exists(Io(At("GC.exe"))),"GC.exe가 있는 폴더를 선택하세요.");
         }
 
         internal static void Check(bool ok,string msg){if(!ok)throw new InvalidDataException(msg);}
@@ -40,12 +50,13 @@ namespace GCCanvas.Setup
         }
         internal static string Hash(string file)
         {
-            if(!File.Exists(file))return "-";
-            using(var stream=File.OpenRead(file))return Hash(stream);
+            string io = Io(file);
+            if(!File.Exists(io))return "-";
+            using(var stream=File.OpenRead(io))return Hash(stream);
         }
         static void Safe(string file)
         {
-            try{Check((File.GetAttributes(file)&FileAttributes.ReparsePoint)==0,"연결된 경로는 변경할 수 없습니다.");}
+            try{Check((File.GetAttributes(Io(file))&FileAttributes.ReparsePoint)==0,"연결된 경로는 변경할 수 없습니다.");}
             catch(FileNotFoundException){}
             catch(DirectoryNotFoundException){}
         }
@@ -68,10 +79,10 @@ namespace GCCanvas.Setup
             string name = key==Cfg ? key : Hash(new MemoryStream(Utf.GetBytes(key)))+".bin";
             return At(txn+area+"/"+name);
         }
-        static void Ready(string file){Directory.CreateDirectory(Path.GetDirectoryName(file));}
+        static void Ready(string file){Directory.CreateDirectory(Io(Path.GetDirectoryName(file)));}
         static void Durable(string path,string data)
         {
-            using(var f=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var f=new FileStream(Io(path),FileMode.CreateNew,FileAccess.Write,FileShare.None))
             {
                 byte[] raw=Utf.GetBytes(data);
                 f.Write(raw,0,raw.Length);f.Flush(true);
@@ -87,22 +98,47 @@ namespace GCCanvas.Setup
             Closed();
             string path=At(Store+"/lock");
             Ready(path);
-            return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            return new FileStream(Io(path),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        }
+
+        static string StripExtended(string path) =>
+            path.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + path.Substring(8)
+            : path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path.Substring(4)
+            : path;
+
+        static string TryAssemblyName(string file)
+        {
+            try
+            {
+                if (file.Length < 258) return AssemblyName.GetAssemblyName(file).Name;
+                string tmp = Path.Combine(Path.GetTempPath(), "gc-asm-" + Guid.NewGuid().ToString("N") + ".dll");
+                try
+                {
+                    File.Copy(Io(file), tmp, true);
+                    return AssemblyName.GetAssemblyName(tmp).Name;
+                }
+                finally { if (File.Exists(tmp)) File.Delete(tmp); }
+            }
+            catch (BadImageFormatException) { return null; }
+            catch (NotSupportedException) { return null; }
+            catch (PathTooLongException) { return null; }
         }
 
         IEnumerable<string> Plugins(string folder)
         {
-            if(!Directory.Exists(folder))yield break;
-            foreach(var file in Directory.EnumerateFiles(folder,"*.dll"))
+            string ioFolder = Io(folder);
+            if(!Directory.Exists(ioFolder))yield break;
+            foreach(var rawFile in Directory.EnumerateFiles(ioFolder,"*.dll"))
             {
+                string file = StripExtended(rawFile);
                 Safe(file);
-                string assembly=null;
-                try{assembly=AssemblyName.GetAssemblyName(file).Name;}catch(BadImageFormatException){}
+                string assembly = TryAssemblyName(file);
                 if(Same.Equals(assembly,"GCMod") || Same.Equals(assembly,"GCCanvas") ||
                    Same.Equals(Path.GetFileName(file),"GCMod.dll") || Same.Equals(Path.GetFileName(file),"GCCanvas.dll"))yield return file;
             }
-            foreach(var d in Directory.EnumerateDirectories(folder))
+            foreach(var rawDir in Directory.EnumerateDirectories(ioFolder))
             {
+                string d = StripExtended(rawDir);
                 Safe(d);
                 foreach(var file in Plugins(d))yield return file;
             }
@@ -114,11 +150,11 @@ namespace GCCanvas.Setup
             foreach(var path in Plugins(At("BepInEx/plugins")))
                 Check(Same.Equals(path,At(Legacy)) || Same.Equals(path,At(Dll)), "별도 경로에 중복 모드가 있습니다.");
             if(old!="-")Check(Product.Legacy.Contains(old),"확인되지 않은 GCMod입니다. 자동 교체하지 않습니다.");
-            if(Product.Kind=="full")Check(old=="-" && (current!="-"||!File.Exists(At("winhttp.dll"))),"기존 로더 또는 모드를 확인하세요. 기존 설치에는 migrate를 사용하세요.");
+            if(Product.Kind=="full")Check(old=="-" && (current!="-"||!File.Exists(Io(At("winhttp.dll")))),"기존 로더 또는 모드를 확인하세요. 기존 설치에는 migrate를 사용하세요.");
             else
             {
-                Check(Hash(At("BepInEx/core/BepInEx.Core.dll"))==Product.Loader && File.Exists(At("winhttp.dll")) &&
-                      File.Exists(At("doorstop_config.ini")) && Directory.Exists(At("dotnet")),"기존 로더를 확인할 수 없습니다.");
+                Check(Hash(At("BepInEx/core/BepInEx.Core.dll"))==Product.Loader && File.Exists(Io(At("winhttp.dll"))) &&
+                      File.Exists(Io(At("doorstop_config.ini"))) && Directory.Exists(Io(At("dotnet"))),"기존 로더를 확인할 수 없습니다.");
                 Check(current!="-" || (Product.Kind=="migrate" && old!="-"),"설치 상태와 패키지가 다릅니다.");
             }
             if(current!="-")
@@ -133,7 +169,8 @@ namespace GCCanvas.Setup
         }
         static void ReplaceExisting(string staged,string live,Change change)
         {
-            try { File.Replace(staged,live,null); }
+            string ioStaged = Io(staged), ioLive = Io(live);
+            try { File.Replace(ioStaged,ioLive,null); }
             catch(UnauthorizedAccessException)
             {
                 // A modify-only account can replace files but cannot reapply even an
@@ -141,15 +178,15 @@ namespace GCCanvas.Setup
                 Safe(staged);
                 Safe(live);
                 if(Hash(live)!=change.Before || Hash(staged)!=change.After ||
-                   (File.GetAttributes(live) & (FileAttributes.Encrypted|FileAttributes.ReadOnly))!=0 ||
-                   !File.GetAccessControl(live).GetSecurityDescriptorBinaryForm().SequenceEqual(
-                       File.GetAccessControl(staged).GetSecurityDescriptorBinaryForm()))throw;
-                File.Replace(staged,live,null,ignoreMetadataErrors:true);
+                   (File.GetAttributes(ioLive) & (FileAttributes.Encrypted|FileAttributes.ReadOnly))!=0 ||
+                   !File.GetAccessControl(ioLive).GetSecurityDescriptorBinaryForm().SequenceEqual(
+                       File.GetAccessControl(ioStaged).GetSecurityDescriptorBinaryForm()))throw;
+                File.Replace(ioStaged,ioLive,null,ignoreMetadataErrors:true);
             }
         }
         string[] Transactions()
         {
-            string folder=At(Store);
+            string folder=Io(At(Store));
             if(!Directory.Exists(folder))return new string[0];
             return Directory.GetDirectories(folder).Select(x=>Path.GetFileName(x))
                 .Where(x=>Regex.IsMatch(x,@"\A[0-9]{19}-[0-9a-f]{8}\z")).OrderByDescending(x=>x).ToArray();
@@ -159,12 +196,30 @@ namespace GCCanvas.Setup
             foreach(var id in Transactions())
             {
                 string txn=Store+"/"+id+"/";
-                if(!File.Exists(At(txn+"journal")))continue;
-                if(File.Exists(At(txn+"restored")))return null;
-                if(!unfinished || !File.Exists(At(txn+"installed")))return txn;
+                if(!File.Exists(Io(At(txn+"journal"))))continue;
+                if(File.Exists(Io(At(txn+"restored"))))return null;
+                if(!unfinished || !File.Exists(Io(At(txn+"installed"))))return txn;
                 return null;
             }
             return null;
+        }
+        void PruneCompleted()
+        {
+            try
+            {
+                int kept = 0;
+                foreach(var id in Transactions())
+                {
+                    string txn = Store + "/" + id + "/";
+                    if(!File.Exists(Io(At(txn+"installed"))) && !File.Exists(Io(At(txn+"restored"))))
+                        continue;
+                    if(++kept <= MaxRetainedCompletedTransactions) continue;
+                    string dir = At(Store + "/" + id);
+                    try { Directory.Delete(Io(dir), true); }
+                    catch { /* Best-effort recovery pruning; never fail a completed installation. */ }
+                }
+            }
+            catch { /* Best-effort recovery pruning. */ }
         }
 
         internal string Run(bool apply)
@@ -179,7 +234,7 @@ namespace GCCanvas.Setup
             string oldCfg=Hash(At(OldCfg)),newCfg=Hash(At(Cfg));
             if(old!="-")changes.Add(new Change{Key=Legacy,Before=old,After="-"});
             string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"payload.zip");
-            using(var raw=File.OpenRead(zip))
+            using(var raw=File.OpenRead(Io(zip)))
             {
                 Check(Hash(raw)==Product.PayloadHash,"배포 파일 검증 실패");
                 raw.Position=0;
@@ -198,17 +253,17 @@ namespace GCCanvas.Setup
                         byte[] bytes;
                         using(var src=e.Open())using(var mem=new MemoryStream()){src.CopyTo(mem);bytes=mem.ToArray();}
                         if(k==Cfg)
-                            bytes=Preferences.Convert(bytes,old!="-" && oldCfg!="-"?File.ReadAllBytes(At(OldCfg)):null,root,offline,out custom,out mode);
+                            bytes=Preferences.Convert(bytes,old!="-" && oldCfg!="-"?File.ReadAllBytes(Io(At(OldCfg))):null,root,offline,out custom,out mode);
                         string after=Hash(new MemoryStream(bytes));
                         if(before==after)continue;
-                        Check(before=="-" || (k.StartsWith(Prefix,StringComparison.Ordinal) && File.Exists(At(Dll)) && Product.Kind!="full"),
+                        Check(before=="-" || (k.StartsWith(Prefix,StringComparison.Ordinal) && File.Exists(Io(At(Dll))) && Product.Kind!="full"),
                               "기존 파일과 충돌합니다. "+k);
                         changes.Add(new Change{Key=k,Before=before,After=after});
                         if(apply)
                         {
                             string staged=Stash(txn,"new",k);
                             Ready(staged);
-                            using(var dst=new FileStream(staged,FileMode.CreateNew)){dst.Write(bytes,0,bytes.Length);dst.Flush(true);}
+                            using(var dst=new FileStream(Io(staged),FileMode.CreateNew)){dst.Write(bytes,0,bytes.Length);dst.Flush(true);}
                         }
                     }
                 }
@@ -222,17 +277,17 @@ namespace GCCanvas.Setup
             if(!apply)return plan;
             Check(oldCfg==Hash(At(OldCfg))&&newCfg==Hash(At(Cfg))&&old==Inspect(),"설치 중 설정이 변경됐습니다.");
             Ready(At(txn+"plan"));
-            if(oldCfg!="-")File.Copy(At(OldCfg),At(txn+"GCMod.cfg"));
+            if(oldCfg!="-")File.Copy(Io(At(OldCfg)),Io(At(txn+"GCMod.cfg")));
             foreach(var c in changes.Where(x=>x.Before!="-"))
             {
                 var copy=Stash(txn,"original",c.Key);
                 Ready(copy);
-                File.Copy(At(c.Key),copy);
+                File.Copy(Io(At(c.Key)),Io(copy));
                 Check(Hash(copy)==c.Before,"백업 확인 실패");
             }
             Closed();
             Durable(At(txn+"plan"),string.Join("\n",changes.Select(c=>c.Row)));
-            File.Move(At(txn+"plan"),At(txn+"journal"));
+            File.Move(Io(At(txn+"plan")),Io(At(txn+"journal")));
             try
             {
 #if INSTALLER_TEST
@@ -244,11 +299,11 @@ namespace GCCanvas.Setup
                     Check(Hash(live)==c.Before,"설치 도중 파일이 변경됐습니다.");
                     if(c.Key==Legacy || c.Key==Dll)Closed();
                     if(c.After!="-")Check(Hash(Stash(txn,"new",c.Key))==c.After,"임시 파일 검사 실패");
-                    if(c.Key==Legacy)File.Move(live,At(txn+"disabled.bin"));
+                    if(c.Key==Legacy)File.Move(Io(live),Io(At(txn+"disabled.bin")));
                     else
                     {
                         Ready(live);
-                        if(c.Before=="-")File.Move(Stash(txn,"new",c.Key),live);
+                        if(c.Before=="-")File.Move(Io(Stash(txn,"new",c.Key)),Io(live));
                         else ReplaceExisting(Stash(txn,"new",c.Key),live,c);
                     }
                     Check(Hash(live)==c.After,"설치 검증 실패");
@@ -256,8 +311,9 @@ namespace GCCanvas.Setup
                     if(++counter==int.Parse(Environment.GetEnvironmentVariable("CANVAS_TEST_BREAK")??"0"))Environment.Exit(87);
 #endif
                 }
-                Check(Hash(At(Dll))==Product.DllHash && !File.Exists(At(Legacy)),"플러그인 확인 실패");
+                Check(Hash(At(Dll))==Product.DllHash && !File.Exists(Io(At(Legacy))),"플러그인 확인 실패");
                 Durable(At(txn+"installed"),Product.Version);
+                PruneCompleted();
                 return plan+"\n설치 완료. 첫 실행은 평소 사용하는 게임 런처를 이용하세요.";
             }
             catch {Rollback(txn);throw;}
@@ -273,7 +329,7 @@ namespace GCCanvas.Setup
         string Rollback(string txn)
         {
             Closed();
-            var entries=File.ReadAllLines(At(txn+"journal"),Utf).Reverse().Select(line=>line.Split('\t')).ToList();
+            var entries=File.ReadAllLines(Io(At(txn+"journal")),Utf).Reverse().Select(line=>line.Split('\t')).ToList();
             foreach(var cols in entries)
             {
                 Check(cols.Length==3,"잘못된 복구 기록");
@@ -296,13 +352,13 @@ namespace GCCanvas.Setup
                 {
                     string retained=Stash(txn,"replaced",k);
                     Ready(retained);
-                    File.Move(live,retained);
+                    File.Move(Io(live),Io(retained));
                 }
                 if(cols[1]!="-")
                 {
                     string back=At(txn+"restore-"+Guid.NewGuid().ToString("N"));
-                    File.Copy(Stash(txn,"original",k),back);
-                    File.Move(back,live);
+                    File.Copy(Io(Stash(txn,"original",k)),Io(back));
+                    File.Move(Io(back),Io(live));
                 }
                 Check(Hash(live)==cols[1],"복구 확인 실패");
             }

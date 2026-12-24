@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -20,7 +21,7 @@ namespace GCCanvas;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BasePlugin
 {
-    private const int HttpTimeoutSeconds = 30;
+    private const int HttpTimeoutSeconds = 60;
 
     private const int PooledConnectionLifetimeMinutes = 5;
 
@@ -98,11 +99,12 @@ public class Plugin : BasePlugin
         _httpClient = new HttpClient(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5.0),
-            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2.0)
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(PooledConnectionLifetimeMinutes),
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(PooledConnectionIdleTimeoutMinutes)
         })
         {
-            Timeout = TimeSpan.FromSeconds(30.0)
+            Timeout = TimeSpan.FromSeconds(HttpTimeoutSeconds)
         };
         Trans = new TranslationManager(() =>
         {

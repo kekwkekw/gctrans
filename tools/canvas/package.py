@@ -29,6 +29,7 @@ internal static class Product {{
     csc = Path(sdk.split('[', 1)[1].removesuffix(']'))/version/'Roslyn/bincore/csc.dll'
     refs=['mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.IO.Compression','System.IO.Compression.FileSystem']
     subprocess.run(['dotnet',str(csc),'/noconfig','/nostdlib+','/nologo','/deterministic+','/platform:x64','/optimize+','/target:exe',
+                    '/win32manifest:'+str(HERE/'setup'/'app.manifest'),
                     '/out:'+str(dest/'Setup.exe'),*(['/define:INSTALLER_TEST'] if faults else []),
                     *['/reference:'+str(fw/(n+'.dll')) for n in refs],str(generated),*map(str,sorted((HERE/'setup').glob('*.cs')))],check=True)
 
