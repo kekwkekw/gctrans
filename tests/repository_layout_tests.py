@@ -56,11 +56,15 @@ class RepositoryLayoutTests(unittest.TestCase):
     def test_exporter_rejects_legacy_or_mixed_layout(self):
         valid = REQUIRED_FILES | REFERENCE_FILES
         self.assertEqual(valid, select_paths(valid))
+        self.assertEqual(valid, select_paths(valid | {
+            'source/GCCanvas.Fonts/RHR_Medium_GFSAFE_ADH.bundle',
+            'source/GCCanvas.Fonts/rhr-medium-android', 'tests/test_canvas_glyphs.py'}))
         for paths in (valid - {'tools/update/source_input.py'}, valid | {'tools/update/source_scan.py'},
                       valid | {'scripts/crawl_only.py'}):
             with self.assertRaisesRegex(ValueError, 'INCOMPATIBLE_EXPORT_LAYOUT'):
                 select_paths(paths)
-        for extra in ('tools/test.dmm', 'source/private-source-cache/input', 'candidate/extra.dll'):
+        for extra in ('tools/test.dmm', 'source/private-source-cache/input', 'candidate/extra.dll',
+                      'source/unexpected.bundle'):
             with self.assertRaisesRegex(ValueError, 'FORBIDDEN_EXPORT_PATH'):
                 select_paths(valid | {extra})
 
@@ -106,7 +110,8 @@ class RepositoryLayoutTests(unittest.TestCase):
             excluded_docs = {'docs/GCCANVAS_RC_KO.md', 'docs/GCCANVAS_MASTER_KO.md'}
             for path in excluded_docs:
                 self.assertFalse((out/path).exists(), path)
-            for path in ('source/GCCanvas', 'tools/canvas', 'tests/CanvasEdition', 'tests/CanvasRuntime',
+            for path in ('source/GCCanvas', 'source/GCCanvas.Fonts', 'tools/canvas', 'tests/test_canvas_glyphs.py',
+                         'tests/CanvasEdition', 'tests/CanvasRuntime',
                          'tests/CanvasLegacy732', 'tests/CanvasPreferences', 'candidate/GCCanvas.cfg',
                          '.github/workflows/gccanvas.yml'):
                 self.assertFalse((out/path).exists(), path)

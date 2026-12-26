@@ -9,9 +9,10 @@ PREFIXES=('source/','tools/','tests/','contracts/','THIRD_PARTY_LICENSES/','stag
 ROOT_FILES={'.gitattributes','LICENSE','NuGet.Config',
  'README.md','.gitignore','.github/workflows/translation_update.yml'}
 # This exporter feeds only GCMod 7.x. Keep the one-DLL rule below intact.
-CANVAS_DIRS = ('source/GCCanvas/', 'tools/canvas/', 'tests/CanvasEdition/',
+CANVAS_DIRS = ('source/GCCanvas/', 'source/GCCanvas.Fonts/', 'tools/canvas/', 'tests/CanvasEdition/',
                'tests/CanvasPreferences/', 'tests/CanvasRuntime/', 'tests/CanvasLegacy732/')
 CANVAS_FILES = ('candidate/GCCanvas.dll', 'candidate/GCCanvas.cfg',
+                'tests/test_canvas_glyphs.py',
                 'docs/GCCANVAS_RC_KO.md', 'docs/GCCANVAS_MASTER_KO.md')
 # Only the three public references linked by the operating manuals.
 REFERENCE_FILES = {
