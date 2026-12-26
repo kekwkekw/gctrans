@@ -17,6 +17,10 @@ internal sealed class StableChannel(HttpMessageHandler handler) : DelegatingHand
     // may run in parallel but never access the channel pointer.
     internal void BeginCheck() => _advertised = null;
 
+    // A higher runtime is still deferred for the receipt, but polling cannot upgrade this process.
+    internal static bool ShouldRetry(string state, TranslationCache cache) =>
+        state == "deferred" && cache.RequiredRuntime == null;
+
     internal string State(TranslationCache cache, string cacheRoot, bool localOnly = false)
     {
         if (!cache.Online) return "local";

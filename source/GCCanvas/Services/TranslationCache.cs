@@ -79,11 +79,37 @@ public sealed class TranslationCache
         ct.ThrowIfCancellationRequested();
         var raw = Local(path,file);
         if (raw != null) return raw;
-        if (!fetch || Remote == null) throw new InvalidDataException("Missing verified " + path);
+        if (!fetch || Remote == null)
+        {
+            Logger.Warn($"[Edition] {_edition.Sequence} missing or corrupt: {path}");
+            throw new InvalidDataException("Missing verified " + path);
+        }
         raw = await ImageCache.Download(_client, Remote + "/" + path, file.Size, ct).ConfigureAwait(false);
-        if (!file.Matches(raw)) throw new InvalidDataException("Payload mismatch: " + path);
+        if (!file.Matches(raw))
+        {
+            Logger.Warn($"[Edition] {_edition.Sequence} payload mismatch: {path}");
+            throw new InvalidDataException("Payload mismatch: " + path);
+        }
         await ImageCache.Save(Blob(file.Digest),raw,ct).ConfigureAwait(false);
         return raw;
+    }
+
+    // Never include arbitrary exception text, absolute paths or request URLs in diagnostics.
+    private static string Failure(Exception error)
+    {
+        if (error is HttpRequestException || error is OperationCanceledException)
+            return "network / 네트워크 연결을 확인해 주세요.";
+        if (error is UnauthorizedAccessException || error is IOException)
+            return "storage / 파일 권한과 저장 공간을 확인해 주세요.";
+        if (error is JsonException) return "번역 JSON 형식 오류";
+        if (error is InvalidDataException && error.Message.StartsWith("Missing verified ", StringComparison.Ordinal))
+            return "검증된 번역 파일 없음 / 파일을 복구해 주세요.";
+        if (error is InvalidDataException && error.Message.StartsWith("Payload mismatch: ", StringComparison.Ordinal))
+            return "다운로드한 번역 파일 해시 불일치";
+        if (error is InvalidDataException && (error.Message == "Inventory hash" ||
+            error.Message == "No matching inventory" || error.Message == "Empty or invalid dictionary"))
+            return error.Message;
+        return error.GetType().Name;
     }
 
     private async Task Prepare(Edition edition, bool fetch, CancellationToken ct)
@@ -105,10 +131,18 @@ public sealed class TranslationCache
             }
         }
         var files = EditionFormat.Inventory(listing, out var index);
-        var names = Decode<Dictionary<string,string>>(await Payload("names.json", files["names.json"],fetch,ct));
-        var ui = Decode<Dictionary<string,string>>(await Payload("ui.json", files["ui.json"],fetch,ct));
-        var master = Decode<Dictionary<string,Dictionary<string,Dictionary<string,string>>>>(
-            await Payload("master.json",files["master.json"],fetch,ct));
+        async Task<T> DictionaryFile<T>(string path) where T:class
+        {
+            try { return Decode<T>(await Payload(path, files[path], fetch, ct).ConfigureAwait(false)); }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                Logger.Warn($"[Edition] {edition.Sequence} {path}: {Failure(ex)}");
+                throw;
+            }
+        }
+        var names = await DictionaryFile<Dictionary<string,string>>("names.json");
+        var ui = await DictionaryFile<Dictionary<string,string>>("ui.json");
+        var master = await DictionaryFile<Dictionary<string,Dictionary<string,Dictionary<string,string>>>>("master.json");
         if (names.Count == 0 || ui.Count == 0 || master.Count == 0 || master.Values.Any(t=>t == null || t.Values.Any(f=>f == null)))
             throw new InvalidDataException("Empty or invalid dictionary");
         var catalog = ImageCatalog.ParseIndex(Utf8.GetString(await Payload(index,files[index],fetch,ct)));
@@ -161,6 +195,7 @@ public sealed class TranslationCache
         var selected = Path.Combine(_cache,"active.json");
         var previous = Path.Combine(_cache,"previous.json");
         var candidates = new List<(Edition edition, byte[] raw, bool remote)>();
+        var failures = new HashSet<string>();
         void Consider(byte[] raw, bool published)
         {
             if (raw == null) return;
@@ -200,10 +235,12 @@ public sealed class TranslationCache
                 else Logger.Warn("[Edition] stale or conflicting response");
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch (Exception e) { RetryUpdate = true; Logger.Warn("[Edition] channel unavailable: " + e.GetType().Name); }
+            catch (Exception e) { RetryUpdate = true; Logger.Warn("[Edition] channel unavailable: " + Failure(e)); }
         }
         // An unpublished preview carries a sequence-zero snapshot. Never let an
         // older stable cache mask the bundle being tested or publish its pointer.
+        if (RequiredRuntime != null) failures.Add("GCCanvas " + RequiredRuntime + " 이상 필요");
+        if (RetryUpdate) failures.Add("온라인 채널 확인 실패");
         foreach (var item in candidates.OrderByDescending(x=>_preview && x.edition.Sequence==0)
             .ThenByDescending(x=>x.edition.Sequence).DistinctBy(x=>x.edition))
         {
@@ -229,10 +266,15 @@ public sealed class TranslationCache
                 ImageStore?.Dispose();
                 ImageStore = null;
                 if (item.remote) RetryUpdate = true;
-                Logger.Warn("[Edition] rejected " + item.edition.Sequence + ": " + ex.GetType().Name);
+                string reason = item.edition.Minimum > Version.Parse(MyPluginInfo.PLUGIN_VERSION)
+                    ? "GCCanvas " + item.edition.Minimum + " 이상 필요"
+                    : (item.remote ? "온라인 판 " : "로컬 판 ") + Failure(ex);
+                failures.Add(reason);
+                Logger.Warn("[Edition] rejected " + item.edition.Sequence + ": " + reason);
             }
         }
-        throw new InvalidDataException("No complete GCCanvas edition");
+        if (candidates.Count == 0) failures.Add("유효한 로컬 판 정보 없음");
+        throw new InvalidDataException("No complete GCCanvas edition — " + string.Join(" / ", failures));
     }
 
     private void PruneUnusedObjects(string selectedPath, string previousPath)

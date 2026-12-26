@@ -271,7 +271,7 @@ namespace GCCanvas.Setup
             string folder=Io(At(Store));
             if(!Directory.Exists(folder))return new string[0];
             return Directory.GetDirectories(folder).Select(x=>Path.GetFileName(x))
-                .Where(x=>Regex.IsMatch(x,@"\A[0-9]{19}-[0-9a-f]{8}\z")).OrderByDescending(x=>x).ToArray();
+                .Where(x=>Regex.IsMatch(x,@"\A[0-9]{19}-[0-9a-f]{8}\z")).OrderByDescending(x=>x,StringComparer.Ordinal).ToArray();
         }
         string Active(bool unfinished)
         {
@@ -308,17 +308,47 @@ namespace GCCanvas.Setup
         {
             Closed();
             Check(Active(true)==null,"완료되지 않은 설치가 있습니다. 먼저 복구를 실행하세요.");
+            long ticks=DateTime.UtcNow.Ticks;
+            var first=Transactions().FirstOrDefault();
+            if(first!=null)
+            {
+                long last;
+                Check(long.TryParse(first.Substring(0,19),out last) && last<long.MaxValue,
+                    "복구 기록의 순번을 확인할 수 없습니다. 복구 폴더를 확인하세요.");
+                ticks=Math.Max(ticks,last+1);
+            }
+            string id=Store+"/"+ticks.ToString("D19",System.Globalization.CultureInfo.InvariantCulture)
+                +"-"+Guid.NewGuid().ToString("N").Substring(0,8);
+            bool staging=false;
+            try { return Execute(apply,id+"/",ref staging); }
+            catch
+            {
+                if(staging)
+                {
+                    try
+                    {
+                        string dir=At(id);
+                        if(!File.Exists(Io(At(id+"/journal"))))Directory.Delete(Io(dir),true);
+                    }
+                    catch { /* Preserve the original error if cleanup is blocked. */ }
+                }
+                throw;
+            }
+        }
+
+        string Execute(bool apply,string txn,ref bool staging)
+        {
             string old=Inspect();
             var changes=new List<Change>();
             var keys=new HashSet<string>(Same);
-            string txn=Store+"/"+DateTime.UtcNow.Ticks.ToString("D19")+"-"+Guid.NewGuid().ToString("N").Substring(0,8)+"/";
             string mode="신규 설정 유지", custom="";
             string oldCfg=Hash(At(OldCfg)),newCfg=Hash(At(Cfg));
             if(old!="-")changes.Add(new Change{Key=Legacy,Before=old,After="-"});
             string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"payload.zip");
+            Check(File.Exists(Io(zip)),"payload.zip이 없습니다. 같은 배포 ZIP의 모든 파일을 새 폴더에 압축 해제하세요.");
             using(var raw=File.OpenRead(Io(zip)))
             {
-                Check(Hash(raw)==Product.PayloadHash,"배포 파일 검증 실패");
+                Check(Hash(raw)==Product.PayloadHash,"payload.zip 검증 실패. Setup.exe와 같은 배포 ZIP을 새 폴더에 다시 압축 해제하세요.");
                 raw.Position=0;
                 using(var z=new ZipArchive(raw,ZipArchiveMode.Read))
                 {
@@ -360,6 +390,10 @@ namespace GCCanvas.Setup
                     {
                         long changedBytes=changes.Sum(c=>c.NewBytes);
                         TryCheckFreeSpace(2*changedBytes+64L*1024*1024);
+                        string directory=Io(At(txn.TrimEnd('/')));
+                        Check(!Directory.Exists(directory),"이미 존재하는 설치 기록입니다.");
+                        Directory.CreateDirectory(directory);
+                        staging=true;
                         foreach(var c in changes.Where(x=>x.Entry!=null))
                         {
                             string staged=Stash(txn,"new",c.Key);
@@ -376,6 +410,10 @@ namespace GCCanvas.Setup
                 (old=="-"?"":"\n기존 GCMod.dll 비활성화. 기존 설정·번역·Utility 보존.")+
                 "\n복구 위치: "+(apply?txn:Store);
             if(!apply)return plan;
+#if INSTALLER_TEST
+            if(Environment.GetEnvironmentVariable("CANVAS_TEST_PREJOURNAL")=="1")
+                throw new IOException("Test failure before journal");
+#endif
             Check(oldCfg==Hash(At(OldCfg))&&newCfg==Hash(At(Cfg))&&old==Inspect(),"설치 중 설정이 변경됐습니다.");
             Ready(At(txn+"plan"));
             if(oldCfg!="-")RetryIo(()=>File.Copy(Io(At(OldCfg)),Io(At(txn+"GCMod.cfg"))));
@@ -384,11 +422,12 @@ namespace GCCanvas.Setup
                 var copy=Stash(txn,"original",c.Key);
                 Ready(copy);
                 RetryIo(()=>File.Copy(Io(At(c.Key)),Io(copy)));
-                Check(Hash(copy)==c.Before,"백업 확인 실패");
+                Check(Hash(copy)==c.Before,"백업 검증 실패. 파일 잠금과 남은 공간을 확인하세요. "+c.Key);
             }
             Closed();
             Durable(At(txn+"plan"),string.Join("\n",changes.Select(c=>c.Row)));
             RetryIo(()=>File.Move(Io(At(txn+"plan")),Io(At(txn+"journal"))));
+            staging=false;
             try
             {
 #if INSTALLER_TEST
@@ -397,9 +436,9 @@ namespace GCCanvas.Setup
                 foreach(var c in changes)
                 {
                     string live=At(c.Key);
-                    Check(Hash(live)==c.Before,"설치 도중 파일이 변경됐습니다.");
+                    Check(Hash(live)==c.Before,"설치 도중 파일 변경 감지. 게임과 동기화 프로그램을 닫고 다시 시도하세요. "+c.Key);
                     if(c.Key==Legacy || c.Key==Dll)Closed();
-                    if(c.After!="-")Check(Hash(Stash(txn,"new",c.Key))==c.After,"임시 파일 검사 실패");
+                    if(c.After!="-")Check(Hash(Stash(txn,"new",c.Key))==c.After,"임시 파일 검증 실패. 저장 공간과 보안 프로그램의 격리 기록을 확인하세요. "+c.Key);
                     if(c.Key==Legacy)RetryIo(()=>File.Move(Io(live),Io(At(txn+"disabled.bin"))));
                     else
                     {
@@ -407,7 +446,7 @@ namespace GCCanvas.Setup
                         if(c.Before=="-")RetryIo(()=>File.Move(Io(Stash(txn,"new",c.Key)),Io(live)));
                         else ReplaceExisting(Stash(txn,"new",c.Key),live,c);
                     }
-                    Check(Hash(live)==c.After,"설치 검증 실패");
+                    Check(Hash(live)==c.After,"설치 후 검증 실패. 대상 파일과 복구 기록을 확인하세요. "+c.Key);
 #if INSTALLER_TEST
                     if(++counter==int.Parse(Environment.GetEnvironmentVariable("CANVAS_TEST_BREAK")??"0"))Environment.Exit(87);
 #endif

@@ -19,7 +19,7 @@
     <LemonNet6 Condition="'$(LemonNet6)' == ''">$(LEMON_NET6_DIR)</LemonNet6>
     <LemonNet6 Condition="'$(LemonNet6)' == ''">$(AndroidDependencyRoot)\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6</LemonNet6>
     <InteropDir Condition="'$(InteropDir)' == ''">$(AndroidDependencyRoot)\girlscreation\assets\interop\1.6.3</InteropDir>
-    <FontBundlePath Condition="'$(FontBundlePath)' == ''">$(AndroidDependencyRoot)\girlscreation\assets\fonts\rhr-medium-android</FontBundlePath>
+    <FontBundlePath Condition="'$(FontBundlePath)' == ''">$(MSBuildProjectDirectory)\..\GCCanvas.Fonts\rhr-medium-android</FontBundlePath>
     <LicensesDir Condition="'$(LicensesDir)' == ''">$(AndroidDependencyRoot)\_shared\licenses</LicensesDir>
     <StarterSeedPath Condition="'$(StarterSeedPath)' == ''">$(MSBuildProjectDirectory)\Data\GCCanvas.starter.zip</StarterSeedPath>
     <StarterSeedStampPath Condition="'$(StarterSeedStampPath)' == ''">$(MSBuildProjectDirectory)\Data\GCCanvas.starter.zip.stamp</StarterSeedStampPath>
@@ -125,7 +125,7 @@
     <EmbeddedResource Include="Native\GCCanvas.receipt.dex" LogicalName="GCCanvas.receipt.dex" />
     <EmbeddedResource Include="$(StarterSeedPath)" LogicalName="GCCanvas.starter.zip" />
     <EmbeddedResource Include="$(FontBundlePath)" LogicalName="GCCanvas.fonts.rhr-medium-android" />
-    <EmbeddedResource Include="$(LicensesDir)\ResourceHanRounded-OFL.txt" LogicalName="GCCanvas.fonts.ResourceHanRounded-OFL.txt" />
+    <EmbeddedResource Include="..\GCCanvas.Fonts\ResourceHanRounded-OFL.txt" LogicalName="GCCanvas.fonts.ResourceHanRounded-OFL.txt" />
     <EmbeddedResource Include="$(LicensesDir)\gctrans-LICENSE.txt" LogicalName="GCCanvas.licenses.gctrans-LICENSE.txt" />
   </ItemGroup>
 
@@ -133,6 +133,10 @@
     <Error Condition="!Exists('$(LemonNet6)\MelonLoader.dll')" Text="Missing LemonLoader.dll under $(LemonNet6)" />
     <Error Condition="!Exists('$(InteropDir)\Assembly-CSharp.dll')" Text="Missing Assembly-CSharp.dll under $(InteropDir)" />
     <Error Condition="!Exists('$(FontBundlePath)')" Text="Missing Android font bundle at $(FontBundlePath)" />
+    <GetFileHash Files="$(FontBundlePath)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="EmbeddedFontHash" />
+    </GetFileHash>
+    <Error Condition="'$(EmbeddedFontHash)' != '0ea5d28e9749ce4497480747e6822bc887e1a0ce5473f77eef087b36483ae246'" Text="Android font differs from the verified 2,854-character bundle." />
     <Error Condition="!Exists('Native\GCCanvas.receipt.dex')" Text="Missing Native\GCCanvas.receipt.dex; run build-gccanvas-android.ps1" />
     <Error Condition="!Exists('Native\GCCanvas.receipt.dex.stamp')" Text="Missing Native\GCCanvas.receipt.dex.stamp; run build-gccanvas-android.ps1" />
     <Error Condition="!Exists('$(StarterSeedPath)')" Text="Missing starter seed at $(StarterSeedPath); run build-gccanvas-android.ps1" />

@@ -2,7 +2,7 @@
 import json,os,subprocess,zipfile,argparse,re
 from pathlib import Path
 from product import PRODUCT,ROOT,verify_build
-from edition import BASE,sha,need,put
+from edition import BASE,sha,need,put,minimum_runtime
 from edition_limits import check_edition, check_file
 HERE=Path(__file__).resolve().parent
 PLUGIN='BepInEx/plugins/GCCanvas/'
@@ -48,7 +48,7 @@ internal static class Product {{
 def check_runtime(raw,stable=None):
     pointer=json.loads(raw)
     if stable is None:
-        need(pointer['minRuntime']==PRODUCT['version'],'Runtime version drift')
+        need(pointer['minRuntime']==minimum_runtime(pointer['sequence'],pointer.get('inventorySha256')),'Runtime version drift')
         return pointer
     # Runtime-only release. Keep the already published edition and its minimum
     # intact, including the inventory digest and immutable source revision.
@@ -61,6 +61,7 @@ def check_runtime(raw,stable=None):
     return pointer
 
 def package(out,edition,base,kind,qa=None,faults=False,stable=None):
+    from glyph_preflight import TEXT, preflight
     verify_build()
     need(PRODUCT["phase"] or not (qa or faults), "Internal switches require a preview build")
     need(not out.exists(),'Use new directory')
@@ -79,6 +80,7 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
     core={name:(edition/name).read_bytes() for name in ('names.json','master.json','ui.json',index)}
     need(core.keys() <= metadata['files'].keys(),'Missing core inventory entry')
     check_edition(core,index,listing,raw_pointer)
+    preflight({k:(edition/k).read_bytes() for k in metadata['files'] if TEXT.fullmatch(k)})
     if PRODUCT['phase']:
         need(pointer['sequence']==0 and pointer['sourceCommit']=='0'*40,'Preview requires a local edition')
     else:
@@ -94,7 +96,7 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
                 add(k,z.read(k))
             if k.startswith('GCMod-licenses/') or k in ('GCMod-upstream-LICENSE','THIRD_PARTY_NOTICES_GCMod.txt'):
                 put(out/'notices'/k,z.read(k))
-        font=z.read('BepInEx/plugins/GCMod/fonts/'+PRODUCT['font'])
+        font=(ROOT/'source/GCCanvas.Fonts'/PRODUCT['font']).read_bytes()
         need(sha(font)==PRODUCT['fontSha256'],'Invalid font')
         add(PLUGIN+'fonts/'+PRODUCT['font'],font)
         add(PLUGIN+'GCCanvas.dll',dll)
@@ -107,8 +109,11 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
             need(sha(raw)==v['sha256'] and len(raw)==v['bytes'],k)
             add(PLUGIN+'data/ko/'+k,raw)
     put(out/'notices/LICENSE',(ROOT/'LICENSE').read_bytes())
-    compile_setup(out,kind,sha(dll),sha(payload.read_bytes()),qa,faults)
-    info=dict(kind=kind,version=PRODUCT["version"],phase=PRODUCT['phase'],internal_baseline=bool(qa),test_faults=faults,dll=sha(dll),payload=sha(payload.read_bytes()),setup=sha((out/'Setup.exe').read_bytes()))
+    from hashlib import file_digest
+    with payload.open('rb') as stream:
+        payload_sha=file_digest(stream,'sha256').hexdigest()
+    compile_setup(out,kind,sha(dll),payload_sha,qa,faults)
+    info=dict(kind=kind,version=PRODUCT["version"],phase=PRODUCT['phase'],internal_baseline=bool(qa),test_faults=faults,dll=sha(dll),payload=payload_sha,setup=sha((out/'Setup.exe').read_bytes()))
     put(out/'build.json',json.dumps(info,indent=2).encode())
     if not faults:
         archive=out/('GCCanvas-'+PRODUCT['version']+('-'+PRODUCT['phase'] if PRODUCT['phase'] else '')+'-'+kind+('-internal' if qa else '')+'-win-x64.zip')
