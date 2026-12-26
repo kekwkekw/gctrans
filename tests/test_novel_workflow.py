@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import novel_workflow as workflow
 from build_manifests import build, encode
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from ng04_apply_tests import small_package
 from translation_knowledge import dump_knowledge, load_current
 from authoring_package_validation import verify
@@ -168,7 +168,7 @@ class NovelWorkflowTests(unittest.TestCase):
         names = read_json(self.package / "names.json")
         names["名前Ａ"] = "이름Ａ"
         workflow.write_json(self.package / "names.json", names)
-        master = read_json(self.package / "master.json")
+        master = read_master_json(self.package / "master.json")
         master.setdefault("mNovels", {}).setdefault("ml_title[]", {})["A名前Ａ"] = "표시 제목"
         workflow.write_json(self.package / "master.json", master)
         build(self.package, modified=[relative, "names.json", "master.json"])

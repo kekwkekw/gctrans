@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'tools'))
 from build_manifests import build, encode, sha, previous_inventory
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from legacy_semantic import root_hash
 from update.apply_review import apply_review, freeze_input, discard, validate_review
 from update.diff_review import fingerprint, source_fingerprint, apply_row
@@ -133,7 +133,7 @@ class ApplyTests(unittest.TestCase):
         from reconcile_master import verify_master_delta
         with patch('reconcile_master.verify_master_delta',wraps=verify_master_delta) as guard: self.run_apply()
         self.assertEqual(0,guard.call_count)
-        current=Path(read_json(self.state/'authoring-current.json')['next_package']); master=read_json(current/'master.json')
+        current=Path(read_json(self.state/'authoring-current.json')['next_package']); master=read_master_json(current/'master.json')
         table=next(iter(master)); field=next(iter(master[table])); jp=next(iter(master[table][field])); old=master[table][field][jp]
         sr={'locator':{'table':table,'field':field,'record':'cpu-fixture'},'jp':jp,'context':{'scope':'CPU fixture only'}}
         snap=source(); snap['master']=[sr]
@@ -142,7 +142,7 @@ class ApplyTests(unittest.TestCase):
         review={'schema':'gc-ng03-reviewed-change-set-v1','rows':[row,second]}
         with patch('reconcile_master.verify_master_delta',wraps=verify_master_delta) as guard:
             result=apply_review(current,review,snap,self.area/'master-export',self.state)
-        self.assertEqual(1,guard.call_count); self.assertEqual(old+' [2]',read_json(Path(result['next_package'])/'master.json')[table][field][jp]); self.assertEqual(2,result['consumed_count'])
+        self.assertEqual(1,guard.call_count); self.assertEqual(old+' [2]',read_master_json(Path(result['next_package'])/'master.json')[table][field][jp]); self.assertEqual(2,result['consumed_count'])
     def test_master_field_mapping_finite_scalar_array_delimited(self):
         selectors=read_json(ROOT/'contracts/master-source-fields-v1.json')['fields']
         for kind in ('scalar','array','delimited'):

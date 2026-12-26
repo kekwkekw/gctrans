@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'tools'))
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from reconcile_master import (MasterReconciliationError, active_master_refs, flatten_master,
                               master_delta, observed_scope, reconcile_master, reconcile_candidate_lanes, restore_candidate, verify_master_delta)
 
@@ -25,7 +25,7 @@ class MasterReconciliationTests(unittest.TestCase):
         record, = (r for r in manifest['files'] if r['path'] == 'master.json')
         digest = hashlib.sha256(raw).hexdigest()
         self.assertEqual((digest, len(raw)), (record['sha256'], record['size']))
-        master = read_json(root/'master.json')
+        master = read_master_json(root/'master.json')
         self.assertEqual(compute(master), read_json(root/'manifest.json')['master'])
         resources, bindings = read_json(root/'ui/resources.json'), read_json(root/'ui/bindings.json')
         refs = active_master_refs(resources, bindings)
@@ -74,7 +74,7 @@ class MasterReconciliationTests(unittest.TestCase):
             self.assertEqual(report['status'],'PASS')
             entries,_ = previous_inventory(candidate)
             self.assertEqual(entries['master.json']['sha256'],digest)
-            self.assertEqual(read_json(candidate/'manifest.json')['master'],compute(read_json(accepted_source)))
+            self.assertEqual(read_json(candidate/'manifest.json')['master'],compute(read_master_json(accepted_source)))
             first_report = report_file.read_bytes()
             self.assertEqual(restore_candidate(candidate,accepted_source,plan,report_file)['status'],'NO_CHANGE')
             self.assertEqual(report_file.read_bytes(),first_report)
@@ -108,8 +108,10 @@ class MasterReconciliationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='scratch-ng04-reconciliation-', dir=ROOT/'tests') as temporary:
             base = Path(temporary); current = base/'current'
             shutil.copytree(ROOT/'translations/ko',current)
-            baseline = read_json(current/'master.json')
+            baseline = read_master_json(current/'master.json')
             baseline['mNg04Fixture'] = {'name':{'共通':'기준'}}
+            # Exercise reconciliation beyond the generic JSON budget as the real corpus grows.
+            baseline['mCapacityFixture'] = {'name': {'長文': '가' * 4096}}
             accepted = copy.deepcopy(baseline)
             accepted['mNg04Fixture']['name'].update({'共通':'수락 교정','未公開':'수락 확장'})
             main = copy.deepcopy(baseline)
@@ -126,7 +128,7 @@ class MasterReconciliationTests(unittest.TestCase):
             current_registration = read_json(current/'manifest.json')['novels']
             output = base/'reconciled'
             report = reconcile_candidate_lanes(accepted,current,output,baseline_master=baseline)
-            result = read_json(output/'master.json')['mNg04Fixture']['name']
+            result = read_master_json(output/'master.json')['mNg04Fixture']['name']
             self.assertEqual(result, {'共通':'수락 교정','未公開':'수락 확장','独立':'신규 정당 키'})
             self.assertEqual([r['exact_jp'] for r in report['conflicts']],['共通'])
             self.assertEqual((output/novel_path).read_bytes(),novel_raw)
