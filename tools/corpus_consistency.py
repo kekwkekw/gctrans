@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 from build_manifests import build, encode
-from contract_validation import read_json, read_component_json, read_master_json, write_master_json
+from contract_validation import read_json, read_component_json, read_master_json
 from export_ui import export
 from novel_workflow import (META_FILES, _checked_changes, _publish, check_text,
                             encode_novel_payload, file_hash, require)
@@ -245,12 +245,10 @@ def _apply(repo, batch, review):
         if names != next_names:
             documents['names.json'] = next_names
         for relative, document in documents.items():
-            if relative == 'master.json':
-                write_master_json(stage/relative, document)
-                continue
             original = (stage/relative).read_bytes()
             raw = encode_novel_payload(document)
-            # Other authoring files retain their current line endings.
+            # Keep the current file's line endings; an exact-value correction
+            # must not turn the whole Master/authoring file into a format diff.
             if b'\r\n' in original and b'\n' not in original.replace(b'\r\n', b''):
                 raw = raw.replace(b'\n', b'\r\n')
             (stage/relative).write_bytes(raw)
