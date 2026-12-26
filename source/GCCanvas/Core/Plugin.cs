@@ -42,9 +42,13 @@ public class Plugin : BasePlugin
 
     public override void Load()
     {
-        if (File.Exists(Path.Combine(Paths.PluginPath, "GCMod", "GCMod.dll")))
-            throw new InvalidOperationException("Run the migration tool before loading GCCanvas.");
         Log = ((BasePlugin)this).Log;
+        if (File.Exists(Path.Combine(Paths.PluginPath, "GCMod", "GCMod.dll")))
+        {
+            const string message = "GCMod.dll과 GCCanvas.dll이 함께 설치되어 있습니다. GCMod.dll을 제거하거나 Setup.exe(migrate)로 이관하세요.";
+            Log.LogError(message);
+            throw new InvalidOperationException(message);
+        }
         _loadFailureShown = false;
         try
         {
@@ -60,6 +64,7 @@ public class Plugin : BasePlugin
             InputHost = (MonoBehaviour)(object)((BasePlugin)this).AddComponent<HotkeyAndQolController>();
             Initialize();
             PatchManager.Initialize();
+            WindowResizeService.Initialize();
             Trans.Initialize();
         }
         catch
@@ -130,6 +135,7 @@ public class Plugin : BasePlugin
             return false;
         }
         WindowTitleService.Shutdown();
+        WindowResizeService.Shutdown();
         Trans?.Dispose();
         Trans = null;
         if (GCCanvas.Config.MasterDataTables != null) GCCanvas.Config.MasterDataTables.SettingChanged -= OnDataChanged;

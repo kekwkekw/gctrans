@@ -11,7 +11,7 @@ namespace GCCanvas.Services;
 /// Raw AndroidJNI bridge to embedded GCCanvas.receipt.dex (kr.gccanvas.android.ReceiptBridge).
 /// Tracks pending / queued / acknowledged / retryable_failure with bounded queue timeouts.
 /// </summary>
-internal static class ReceiptBridge
+internal static partial class ReceiptBridge
 {
     private const string DexResource = "GCCanvas.receipt.dex";
     private const string JavaClassName = "kr.gccanvas.android.ReceiptBridge";
@@ -121,6 +121,7 @@ internal static class ReceiptBridge
         using var ms = new MemoryStream();
         resource.CopyTo(ms);
         string dexPath = InstallDexReadOnly(cacheDir, ms.ToArray());
+        PruneOldDexFiles(cacheDir, Path.GetFileName(dexPath));
 
         IntPtr dexString = AndroidJNI.NewStringUTF(dexPath);
         Check("dex path string");

@@ -16,6 +16,7 @@ public sealed class TranslationCache
     private readonly HttpClient _client;
     private readonly string _data, _cache;
     private readonly bool _personal, _preview;
+    private readonly long _imageDiskLimit;
     private Edition _edition;
     private Dictionary<string,DataFile> _files;
     private readonly ConcurrentDictionary<string, Dictionary<string,string>> _stories = new();
@@ -35,13 +36,15 @@ public sealed class TranslationCache
     internal bool Online { get; }
     private string Remote => Online ? _edition.Source : null;
 
-    public TranslationCache(string mode, string root, string language, HttpClient client, string cache, bool personal = false)
+    public TranslationCache(string mode, string root, string language, HttpClient client, string cache, bool personal = false,
+        long imageDiskLimit = (1024L - 8) * 1024 * 1024)
     {
         if (language != "ko" || !Path.IsPathFullyQualified(root))
             throw new ArgumentException("Expected Korean data and an absolute root");
         Root = root;
         _data = Path.Combine(root,Language);
         _personal = personal;
+        _imageDiskLimit = imageDiskLimit;
         _preview = mode == "preview" && !personal;
         Online = !personal && string.Equals("stable",mode,StringComparison.OrdinalIgnoreCase);
         _client = client;
@@ -111,7 +114,7 @@ public sealed class TranslationCache
         var catalog = ImageCatalog.ParseIndex(Utf8.GetString(await Payload(index,files[index],fetch,ct)));
         EditionFormat.Validate(catalog,files);
         ct.ThrowIfCancellationRequested();
-        ImageStore = new ImagePayloadStore(catalog,_client,Remote,_data,Path.Combine(_cache,"images"));
+        ImageStore = new ImagePayloadStore(catalog,_client,Remote,_data,Path.Combine(_cache,"images"),diskLimit: _imageDiskLimit);
         Names = names;
         Master = master;
         Ui = ui;
@@ -141,7 +144,7 @@ public sealed class TranslationCache
             if (!File.Exists(index)) return;
             var text = Utf8.GetString(Read(index,ImageCatalog.IndexMaxBytes) ?? throw new InvalidDataException()).TrimStart('\uFEFF');
             var catalog = indexes.Length == 1 ? ImageCatalog.ParseIndex(text) : ImageCatalog.Parse(text);
-            ImageStore = new ImagePayloadStore(catalog,_client,null,_data,Path.Combine(_cache,"images"));
+            ImageStore = new ImagePayloadStore(catalog,_client,null,_data,Path.Combine(_cache,"images"),diskLimit: _imageDiskLimit);
         }
         catch (Exception ex) { Logger.Warn("[Edition] personal images unavailable: " + ex.GetType().Name); }
     }

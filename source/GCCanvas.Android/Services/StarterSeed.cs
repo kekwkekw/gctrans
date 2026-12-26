@@ -255,30 +255,31 @@ internal static class StarterSeed
         return target;
     }
 
-    private static void EnsureNoReparsePointAlongPath(string anchorRoot, string targetPath)
+    private static bool IsWithin(string anchor, string target)
     {
-        string anchor = Path.GetFullPath(anchorRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        string current = Path.GetFullPath(targetPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string relative = Path.GetRelativePath(anchor, target);
+        return !Path.IsPathRooted(relative) && relative != ".." &&
+            !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+    }
 
-        if (IsReparsePoint(anchor))
-            throw new InvalidDataException("Anchor root is a symlink/reparse point: " + anchor);
+    private static void EnsureNoReparsePointAlongPath(string anchor, string target) =>
+        EnsureNoReparsePointAlongPath(anchor, target, IsReparsePoint);
 
-        var chain = new List<string>();
-        while (!string.IsNullOrEmpty(current))
+    internal static void EnsureNoReparsePointAlongPath(string anchor, string target, Func<string, bool> isReparsePoint)
+    {
+        anchor = Path.GetFullPath(anchor);
+        target = Path.GetFullPath(target);
+        if (!IsWithin(anchor, target))
+            throw new InvalidDataException("Path traversal detected: " + target);
+
+        // The OS-provided anchor may itself be a link (e.g. /sdcard).
+        string current = anchor;
+        foreach (string part in Path.GetRelativePath(anchor, target).Split(Path.DirectorySeparatorChar))
         {
-            chain.Add(current);
-            if (string.Equals(current, anchor, StringComparison.OrdinalIgnoreCase))
-                break;
-            string parent = Path.GetDirectoryName(current);
-            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
-                break;
-            current = parent;
-        }
-
-        for (int i = chain.Count - 1; i >= 0; i--)
-        {
-            if (IsReparsePoint(chain[i]))
-                throw new InvalidDataException("Symlink/reparse point forbidden in starter seed path: " + chain[i]);
+            if (part == ".") continue;
+            current = Path.Combine(current, part);
+            if (isReparsePoint(current))
+                throw new InvalidDataException("Symlink/reparse point forbidden in starter seed path: " + current);
         }
     }
 
@@ -288,5 +289,32 @@ internal static class StarterSeed
             return false;
         FileAttributes attrs = File.GetAttributes(path);
         return (attrs & FileAttributes.ReparsePoint) != 0;
+    }
+}
+
+// Keep the filesystem-only portion available without the Android JNI dependencies.
+internal static partial class ReceiptBridge
+{
+    internal static void PruneOldDexFiles(string directory, string activeName)
+    {
+        try
+        {
+            foreach (string path in Directory.EnumerateFiles(directory, "gccanvas-receipt-*.dex"))
+            {
+                string name = Path.GetFileName(path);
+                if (string.Equals(name, activeName, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(name, @"\Agccanvas-receipt-[0-9A-Fa-f]{16}\.dex\z")) continue;
+                try
+                {
+                    if (OperatingSystem.IsWindows())
+                        File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+                    else
+                        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                    File.Delete(path);
+                }
+                catch { }
+            }
+        }
+        catch { }
     }
 }

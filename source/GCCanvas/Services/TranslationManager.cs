@@ -159,6 +159,12 @@ public sealed class TranslationManager : IDisposable
         return _session?.Master.TryField(table, field, jp, out ko) == true;
     }
 
+    public bool TryRareGetLine(int lineIndex, string sourceLine, string[] allLines, out string translated)
+    {
+        translated = null;
+        return _session?.Master.TryRareGetLine(lineIndex, sourceLine, allLines, out translated) == true;
+    }
+
     public bool TryGetNovelTranslation(int id, out Dictionary<string, string> dictionary)
     {
         dictionary = id == CurrentNovelId ? _current : null;

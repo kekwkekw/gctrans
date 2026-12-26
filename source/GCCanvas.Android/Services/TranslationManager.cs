@@ -76,7 +76,7 @@ public sealed class TranslationManager : IDisposable
             token.ThrowIfCancellationRequested();
             string cacheRoot = Path.Combine(_userDataRoot, "cache", "v1");
             var cache = new TranslationCache(_online ? "stable" : "offline", _seedRoot, language,
-                _client, cacheRoot) { Lifetime = token };
+                _client, cacheRoot, imageDiskLimit: 256L * 1024 * 1024) { Lifetime = token };
             var session = await TranslationSession.OpenAsync(cache, enabled, localOnly, token, current).ConfigureAwait(false);
             try
             {
@@ -198,6 +198,12 @@ public sealed class TranslationManager : IDisposable
     {
         ko = null;
         return _session?.Master.TryField(table, field, jp, out ko) == true;
+    }
+
+    public bool TryRareGetLine(int lineIndex, string sourceLine, string[] allLines, out string translated)
+    {
+        translated = null;
+        return _session?.Master.TryRareGetLine(lineIndex, sourceLine, allLines, out translated) == true;
     }
 
     public bool TryGetNovelTranslation(int id, out Dictionary<string, string> dictionary)

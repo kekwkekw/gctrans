@@ -1,4 +1,5 @@
 using System;
+using BepInEx.Configuration;
 using GCCanvas.Patches;
 
 namespace GCCanvas.Services;
@@ -10,6 +11,7 @@ public static class DialogueSettings
         : Config.ModifyText.Value ? ReadabilityMode.On : ReadabilityMode.Off;
     public static bool ReadabilityEnabled => IsReadabilityEnabled(false);
     public static bool ShowFpsInTitleEnabled => Edit?.ShowFpsInTitle ?? Config.ShowFpsInTitle?.Value ?? true;
+    public static WindowResizeMode CurrentWindowResizeMode => Edit?.WindowResizeMode ?? Config.WindowResizeMode?.Value ?? WindowResizeMode.AspectRatio;
     public static bool IsReadabilityEnabled(bool cg)
     {
         var mode = Edit?.Readability ?? SavedMode;
@@ -41,6 +43,7 @@ public static class DialogueSettings
             Config.AutoReadability.SettingChanged += OnChanged;
             Config.FrameRate.SettingChanged += OnChanged;
             Config.ShowFpsInTitle.SettingChanged += OnChanged;
+            Config.WindowResizeMode.SettingChanged += OnChanged;
             Config.Translation.SettingChanged += OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged += OnChanged;
             Plugin.ConfigFile.ConfigReloaded += OnChanged;
@@ -53,6 +56,7 @@ public static class DialogueSettings
             Config.AutoReadability.SettingChanged -= OnChanged;
             Config.FrameRate.SettingChanged -= OnChanged;
             Config.ShowFpsInTitle.SettingChanged -= OnChanged;
+            Config.WindowResizeMode.SettingChanged -= OnChanged;
             Config.Translation.SettingChanged -= OnChanged;
             Config.ToggleHotkeyEnabled.SettingChanged -= OnChanged;
             Plugin.ConfigFile.ConfigReloaded -= OnChanged;
@@ -83,7 +87,8 @@ public static class DialogueSettings
         Config.FrameRate.Value,
         Config.Translation.Value,
         Config.ToggleHotkeyEnabled.Value,
-        Config.ShowFpsInTitle.Value);
+        Config.ShowFpsInTitle.Value,
+        Config.WindowResizeMode.Value);
 
     public static void End() { TranslationState.Preview(null); Edit = null; Apply(); }
 
@@ -98,7 +103,8 @@ public static class DialogueSettings
             Config.FrameRate.Value,
             Config.Translation.Value,
             Config.ToggleHotkeyEnabled.Value,
-            Config.ShowFpsInTitle.Value);
+            Config.ShowFpsInTitle.Value,
+            Config.WindowResizeMode.Value);
         SettingsUiPatch.Refresh();
         Apply();
     }
@@ -156,6 +162,14 @@ public static class DialogueSettings
         WindowTitleService.Refresh();
     }
 
+    public static void PreviewWindowResizeMode(WindowResizeMode mode)
+    {
+        if (Edit == null) return;
+        Edit.SetWindowResizeMode(mode);
+        SettingsUiPatch.Refresh();
+        WindowResizeService.Refresh();
+    }
+
     public static void PreviewFrameRate(int value)
     {
         if (Edit == null) return;
@@ -170,6 +184,7 @@ public static class DialogueSettings
         VisualPatch.ApplyBackgrounds(Edit?.Normal ?? Config.NormalAlpha.Value, Edit?.Cg ?? Config.CgModeAlpha.Value);
         TextStylePatch.ApplyTracked();
         WindowTitleService.Refresh();
+        WindowResizeService.Refresh();
 
         ApplyLanguage();
     }
@@ -185,6 +200,24 @@ public static class DialogueSettings
         }
     }
 
+    // ConfigFileSnapshot copies primitive entries. Project the enum as its serialized
+    // name for that single atomic write, keeping the live binding strongly typed.
+    private sealed class SnapshotEntries : ConfigFile
+    {
+        public SnapshotEntries(ConfigFile source) : base(source.ConfigFilePath, false)
+        {
+            SaveOnConfigSet = false;
+            GenerateSettingDescriptions = source.GenerateSettingDescriptions;
+            foreach (var entry in source.Values)
+            {
+                if (entry is ConfigEntry<WindowResizeMode> mode)
+                    Bind(mode.Definition, mode.DefaultValue.ToString(), mode.Description).Value = mode.GetSerializedValue();
+                else
+                    Entries.Add(entry.Definition, entry);
+            }
+        }
+    }
+
     // Save only at the explicit UI boundary. Keep the existing config's other entries.
     public static bool Commit() => Commit(Edit);
     private static bool Commit(DialogueEditSession edit)
@@ -196,6 +229,7 @@ public static class DialogueSettings
         bool oldAuto = Config.AutoReadability.Value;
         int oldFrameRate = Config.FrameRate.Value;
         bool oldShowFpsInTitle = Config.ShowFpsInTitle.Value;
+        var oldWindowResizeMode = Config.WindowResizeMode.Value;
         bool changeDefault = edit.TranslationEnabled != edit.SavedTranslationEnabled;
         bool oldTranslation = Config.Translation.Value;
         bool oldToggleHotkey = Config.ToggleHotkeyEnabled.Value;
@@ -210,9 +244,10 @@ public static class DialogueSettings
             Config.ModifyText.Value = edit.Readability != ReadabilityMode.Off;
             Config.FrameRate.Value = edit.FrameRate;
             Config.ShowFpsInTitle.Value = edit.ShowFpsInTitle;
+            Config.WindowResizeMode.Value = edit.WindowResizeMode;
             if (changeDefault) Config.Translation.Value = edit.TranslationEnabled;
             Config.ToggleHotkeyEnabled.Value = edit.ToggleHotkeyEnabled;
-            ConfigFileSnapshot.SaveAtomic(file);
+            ConfigFileSnapshot.SaveAtomic(new SnapshotEntries(file));
             edit.Accept();
             if (changeDefault) TranslationState.ClearSessionOverride();
             else TranslationState.Preview(null);
@@ -227,6 +262,7 @@ public static class DialogueSettings
             Config.AutoReadability.Value = oldAuto;
             Config.FrameRate.Value = oldFrameRate;
             Config.ShowFpsInTitle.Value = oldShowFpsInTitle;
+            Config.WindowResizeMode.Value = oldWindowResizeMode;
             Config.Translation.Value = oldTranslation;
             Config.ToggleHotkeyEnabled.Value = oldToggleHotkey;
             Plugin.Log.LogError("[DialogueSettings] Save failed: " + ex.Message);

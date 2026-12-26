@@ -13,6 +13,7 @@ public sealed class DialogueSettingsUpdater : MonoBehaviour
         Plugin.Trans?.Tick();
         DialogueSettings.Tick();
         WindowTitleService.Tick();
+        WindowResizeService.Tick();
         GCCanvas.Patches.ImagePatch.Tick();
         NotificationService.Tick();
     }

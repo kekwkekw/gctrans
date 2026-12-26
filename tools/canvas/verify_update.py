@@ -44,6 +44,22 @@ def test(full, update):
         require(snapshot(game) == before, 'Update rollback mismatch')
         print('PASS update refusal, changed and missing data, config, repeat and restore')
 
+        repair = full/'Setup.exe'
+        cache = game/'BepInEx/cache/GCCanvas/v1/ko/user.cache'
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(b'preserved')
+        binary.write_bytes(original + b'changed')
+        (game/'winhttp.dll').write_bytes(b'changed loader')
+        damaged = snapshot(game)
+        run(game, repair, 'apply', expected=1)
+        require(snapshot(game) == damaged, 'Refused full repair changed files')
+        run(game, repair, 'apply', '--force')
+        expected[cache.relative_to(game).as_posix()] = damaged[cache.relative_to(game).as_posix()]
+        require(snapshot(game) == expected, 'Full repair or preserved config/cache mismatch')
+        run(game, repair, 'restore')
+        require(snapshot(game) == damaged, 'Full repair rollback mismatch')
+        print('PASS full repair refusal, --force, config, cache and restore')
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()

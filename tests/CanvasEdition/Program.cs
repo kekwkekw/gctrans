@@ -12,6 +12,41 @@ static void Check(bool success, string reason)
 {
     if (!success) throw new Exception(reason);
 }
+static async Task CheckRedirects()
+{
+    const string origin = "https://raw.githubusercontent.com/kekwkekw/gctrans";
+    async Task Verify(bool allowed, params (int status, string location)[] replies)
+    {
+        int step = 0;
+        using var handler = new RedirectMock(uri =>
+        {
+            Check(step < replies.Length, "Unexpected extra HTTP request: " + uri);
+            var (status, location) = replies[step++];
+            var msg = new HttpResponseMessage((HttpStatusCode)status);
+            if (location != null) msg.Headers.TryAddWithoutValidation("Location", location);
+            if (status == 200) msg.Content = new ByteArrayContent(System.Text.Encoding.ASCII.GetBytes("ok"));
+            return msg;
+        });
+        using var client = new HttpClient(handler);
+        try
+        {
+            byte[] data = await ImageCache.Download(client, origin + "/start", 16, default);
+            Check(allowed && System.Text.Encoding.ASCII.GetString(data) == "ok" && step == replies.Length,
+                "Unexpected redirect success");
+        }
+        catch (HttpRequestException ex) when (!allowed && ex.Message == "Invalid or excessive download redirect")
+        {
+            Check(step == replies.Length, "Redirect stopped at wrong hop");
+        }
+    }
+    await Verify(true, (301, "/end"), (200, null));
+    await Verify(true, (302, "https://objects.githubusercontent.com/next"), (307, "/final"), (200, null));
+    await Verify(false, (308, "/one"), (301, "/two"), (302, "/three"));
+    await Verify(false, (302, "https://raw.githubusercontent.com.invalid/file"));
+    await Verify(false, (307, "http://raw.githubusercontent.com/file"));
+    await Verify(false, (308, null));
+    Console.WriteLine("PASS ImageCache GitHub-only redirect allowlist and hop limits");
+}
 var root=Path.GetFullPath(args[0]);
 if (args.Length == 2 && args[1] == "--live") { await LiveChannel.Verify(root); return; }
 var cache=Directory.CreateTempSubdirectory("canvas-test-").FullName;
@@ -99,7 +134,9 @@ try
     Check((await Open()).Sequence==2,"Stale pointer");
     Publish(2,hash);
     Check((await Open()).Identity==next,"Conflicting sequence");
+    pointer["notes"]="future";
     Publish(3,hash,"b","99.0.0");
+    Check(EditionFormat.Parse(server.Map[channel],true).Minimum == new Version(99,0,0),"Future pointer metadata");
     var incompatible = await Open();
     Check(incompatible.Identity==next && incompatible.RequiredRuntime == new Version(99, 0, 0),"Incompatible runtime");
     entries["files"]!["../GC.exe"]=entries["files"]!["ui.json"]!.DeepClone();
@@ -276,6 +313,8 @@ try
     Check(NotificationService.Infos.Count == 1, "minRuntime toast fired more than once");
     GCCanvas.Patches.ImagePatch.Store?.Dispose();
     Console.WriteLine("PASS manager A-B-A, 404 across re-entry, deadline retry, late previous edition, minRuntime toast");
+    await CheckRedirects();
+    Console.WriteLine("PASS HTTPS redirect hops, host, downgrade and missing Location");
     // Verify ImageCache.Download HTTP compression (GZip), size-proportional total timeout, idle stall timeout, and decompressed size cap.
     Check(ImageCache.DefaultTotalTimeout(4096) == TimeSpan.FromSeconds(15), "Small timeout");
     Check(ImageCache.DefaultTotalTimeout(8 * 1024 * 1024) == TimeSpan.FromSeconds(45), "Large timeout");
@@ -388,6 +427,11 @@ sealed class Mock: HttpMessageHandler
             ?new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(data)}
             :new HttpResponseMessage(HttpStatusCode.NotFound));
     }
+}
+sealed class RedirectMock(Func<Uri, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage msg, CancellationToken ct) =>
+        Task.FromResult(respond(msg.RequestUri!));
 }
 namespace GCCanvas
 {

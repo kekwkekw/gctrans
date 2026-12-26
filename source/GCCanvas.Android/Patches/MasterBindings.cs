@@ -11,6 +11,7 @@ using Il2CppGc.Museum;
 using Il2CppGc.Atelier;
 using Il2CppGc.SubUnit;
 using Il2CppGc.UnitDetailPopup;
+using Il2CppGc.UnitGetEffect;
 using Il2CppGc.UnitScene;
 using GCCanvas.Services;
 using Il2CppTMPro;
@@ -47,6 +48,11 @@ internal static class MasterBindings
         new("slim_mShopProducts", "ml_description", Slot<ShopProductInfoView>(v => v._productDescriptionText)),
         new("slim_mLoadingTips", "ml_title", Slot<LoadingTipsPageParts>(v => v.title)),
         new("slim_mLoadingTips", "ml_desc", Slot<LoadingTipsPageParts>(v => v.desc)),
+        new("mLayers", "ml_get_message", Slot<GetUnitAppearanceMessage>(v => v.unitAppearanceMessage)),
+        new("mSubunits", "ml_get_message", Slot<GetUnitAppearanceMessage>(v => v.unitAppearanceMessage)),
+        new("mLayers", "ml_name", Slot<GetUnitInformation>(v => v._cardData?.IsLayer == true ? v._mainNameText : null)),
+        new("mUnits", "ml_name", Slot<GetUnitInformation>(v => v._cardData?.IsLayer == true ? v._subNameText : null)),
+        new("mSubunits", "ml_name", Slot<GetUnitInformation>(v => v._cardData?.IsLayer == false ? v._mainNameText : null)),
         // Compact cards have room for three visual lines. Let TMP wrap the
         // prose continuously here. Popups and tips keep their authored breaks.
         new("mLayers", "ml_flavor_text", Slot<UnitProfileLayerScrollCell>(v => v._flavorText), Reflow: true),
@@ -246,11 +252,30 @@ internal static class MasterBindings
             (row._normalList?._effectNameText == label || row._grayOutList?._effectNameText == label);
     }
 
+    private static bool TryFirstGetRareMessage(TMP_Text label, string source, TranslationManager master, out string target)
+    {
+        target = null;
+        var effect = label.GetComponentInParent<FirstGetUnitEffect>(true);
+        if (effect == null) return false;
+        var slots = effect.messageTexts;
+        if (slots == null) return false;
+        for (int index = 0; index < slots.Length; index++)
+        {
+            if (slots[index] != label) continue;
+            var allLines = new string[slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+                allLines[i] = i == index ? source : slots[i]?.text;
+            return master.TryRareGetLine(index, source, allLines, out target);
+        }
+        return false;
+    }
+
     internal static bool TryTranslate(TMP_Text text, string source, out string target)
     {
         target = null;
         var master = Plugin.Trans;
         if (master == null || string.IsNullOrEmpty(source)) return false;
+        if (TryFirstGetRareMessage(text, source, master, out target)) return true;
         // Resolve in managed memory before crossing the IL2CPP boundary.
         foreach (var role in Roles)
             if (master.TryField(role.Table, role.Field, source, out var value) && role.Matches(text, source))

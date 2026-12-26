@@ -3,6 +3,7 @@ using System;
 namespace GCCanvas.Services;
 
 public enum ReadabilityMode { Auto, On, Off }
+public enum WindowResizeMode { Off, AspectRatio, Free }
 
 // Pure value state: preview never mutates the persisted configuration.
 public sealed class DialogueEditSession
@@ -19,6 +20,8 @@ public sealed class DialogueEditSession
     public int SavedFrameRate { get; private set; }
     public bool ShowFpsInTitle { get; private set; }
     public bool SavedShowFpsInTitle { get; private set; }
+    public WindowResizeMode WindowResizeMode { get; private set; }
+    public WindowResizeMode SavedWindowResizeMode { get; private set; }
     public bool TranslationEnabled { get; private set; }
     public bool SavedTranslationEnabled { get; private set; }
     public bool ToggleHotkeyEnabled { get; private set; }
@@ -30,6 +33,7 @@ public sealed class DialogueEditSession
         || Readability != SavedReadability
         || FrameRate != SavedFrameRate
         || ShowFpsInTitle != SavedShowFpsInTitle
+        || WindowResizeMode != SavedWindowResizeMode
         || TranslationEnabled != SavedTranslationEnabled
         || ToggleHotkeyEnabled != SavedToggleHotkeyEnabled;
 
@@ -40,8 +44,9 @@ public sealed class DialogueEditSession
         int frameRate = 60,
         bool translationEnabled = true,
         bool toggleHotkeyEnabled = true,
-        bool showFpsInTitle = false)
-        => Reload(normal, cg, readability, frameRate, translationEnabled, toggleHotkeyEnabled, showFpsInTitle);
+        bool showFpsInTitle = false,
+        WindowResizeMode windowResizeMode = WindowResizeMode.Off)
+        => Reload(normal, cg, readability, frameRate, translationEnabled, toggleHotkeyEnabled, showFpsInTitle, windowResizeMode);
 
     public static float Normalize(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
     public static bool IsSupportedFrameRate(int value) => Array.IndexOf(SupportedFrameRates, value) >= 0;
@@ -68,6 +73,13 @@ public sealed class DialogueEditSession
         FrameRate = value;
     }
 
+    public void SetWindowResizeMode(WindowResizeMode mode)
+    {
+        if (!Enum.IsDefined(typeof(WindowResizeMode), mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        WindowResizeMode = mode;
+    }
+
     public void Reload(
         float normal,
         float cg,
@@ -75,8 +87,11 @@ public sealed class DialogueEditSession
         int frameRate = 60,
         bool translationEnabled = true,
         bool toggleHotkeyEnabled = true,
-        bool showFpsInTitle = false)
+        bool showFpsInTitle = false,
+        WindowResizeMode windowResizeMode = WindowResizeMode.Off)
     {
+        SetWindowResizeMode(windowResizeMode);
+        SavedWindowResizeMode = WindowResizeMode;
         Normal = SavedNormal = Normalize(normal);
         Cg = SavedCg = Normalize(cg);
         Readability = SavedReadability = readability;
@@ -94,6 +109,7 @@ public sealed class DialogueEditSession
         SavedReadability = Readability;
         SavedFrameRate = FrameRate;
         SavedShowFpsInTitle = ShowFpsInTitle;
+        SavedWindowResizeMode = WindowResizeMode;
         SavedTranslationEnabled = TranslationEnabled;
         SavedToggleHotkeyEnabled = ToggleHotkeyEnabled;
     }
@@ -105,6 +121,7 @@ public sealed class DialogueEditSession
         Readability = SavedReadability;
         FrameRate = SavedFrameRate;
         ShowFpsInTitle = SavedShowFpsInTitle;
+        WindowResizeMode = SavedWindowResizeMode;
         TranslationEnabled = SavedTranslationEnabled;
         ToggleHotkeyEnabled = SavedToggleHotkeyEnabled;
     }

@@ -119,7 +119,33 @@ internal static class Program
             try { StarterSeed.ResolveFromStream(tempRoot, new MemoryStream(evilZip)); }
             catch (InvalidDataException) { rejected = true; }
             Check(rejected, "Traversal seed entry must be rejected");
+            string child = Path.Combine(tempRoot, "seed");
+            var inspected = new List<string>();
+            StarterSeed.EnsureNoReparsePointAlongPath(tempRoot, resolved, path =>
+            {
+                inspected.Add(path);
+                return path == tempRoot;
+            });
+            Check(inspected.Count == 2 && inspected[0] == child && inspected[1] == resolved, "Only children of the linked anchor are inspected");
+            foreach (string target in new[] { resolved, Path.Combine(tempRoot, "..", "outside") })
+            {
+                rejected = false;
+                try { StarterSeed.EnsureNoReparsePointAlongPath(tempRoot, target, path => path == child); }
+                catch (InvalidDataException) { rejected = true; }
+                Check(rejected, "Child reparse point or escape accepted: " + target);
+            }
             Console.WriteLine("[PASS] 2. StarterSeed integrity, traversal defense, and old seed GC verified");
+
+            string activeDex = Path.Combine(tempRoot, "gccanvas-receipt-0123456789ABCDEF.dex");
+            string oldDex = Path.Combine(tempRoot, "gccanvas-receipt-fedcba9876543210.dex");
+            string otherDex = Path.Combine(tempRoot, "gccanvas-receipt-custom.dex");
+            File.WriteAllText(activeDex, "active");
+            File.WriteAllText(oldDex, "stale");
+            File.WriteAllText(otherDex, "custom");
+            File.SetAttributes(oldDex, FileAttributes.ReadOnly);
+            ReceiptBridge.PruneOldDexFiles(tempRoot, Path.GetFileName(activeDex));
+            Check(!File.Exists(oldDex) && File.ReadAllText(activeDex) == "active" && File.Exists(otherDex), "DEX pruning");
+            Console.WriteLine("[PASS] ReceiptBridge stale DEX pruning verified");
 
             // 3. StableChannel + TranslationCache minRuntime state
             var mock = new MockHandler();
@@ -180,8 +206,64 @@ internal static class Program
             if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
         }
 
+        CheckRareGetLines(Path.Combine(Path.GetDirectoryName(productPath)!, "..", "..", "translations", "ko", "master.json"));
         Console.WriteLine("PASS GCCanvas.Android portable CI checks");
         return 0;
+    }
+
+    private static void CheckRareGetLines(string masterPath)
+    {
+        var master = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Dictionary<string, string>>>>(
+            File.ReadAllBytes(masterPath))!;
+        var real = new MasterDataTranslator(master, ["mLayers"]);
+        var messages = master["mLayers"]["ml_rare_get_message[]"];
+        Check(messages.Count == 224, $"Expected 224 rare messages, found {messages.Count}");
+        Check(messages.ContainsKey("夜は妖怪の世界だよ\n一緒に冒険に行かないかい？"), "Missing adventure message");
+        Check(messages.ContainsKey("もし、わたしがひな人形なら\n館長に隣にいてほしいな"), "Missing doll message");
+        int lines = 0;
+        foreach (var (jp, ko) in messages)
+        {
+            var jpLines = jp.Replace("\r\n", "\n").Trim().Split('\n');
+            var koLines = ko.Replace("\r\n", "\n").Trim().Split('\n');
+            for (int i = 0; i < jpLines.Length; i++)
+            {
+                string expected = i < koLines.Length ? koLines[i] : "";
+                Check(real.TryRareGetLine(i, jpLines[i], jpLines, out var actual) && actual == expected,
+                    $"Rare message {jp}, slot {i}: {actual} != {expected}");
+                lines++;
+            }
+        }
+
+        var synthetic = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>
+        {
+            ["mLayers"] = new()
+            {
+                ["ml_rare_get_message[]"] = new()
+                {
+                    ["共通\n甲"] = "첫째\n가",
+                    ["共通\n乙"] = "둘째\n나",
+                    ["単独\r\n末尾"] = "한 줄"
+                }
+            }
+        };
+        var mapper = new MasterDataTranslator(synthetic, ["mLayers"]);
+        Check(mapper.TryRareGetLine(0, "共通", ["共通", "甲"], out var first) && first == "첫째",
+            "First complete rare message");
+        Check(mapper.TryRareGetLine(0, "共通", ["共通", "乙", null], out var second) && second == "둘째",
+            "Second complete rare message");
+        foreach (string sibling in new string[] { null, "" })
+        {
+            Check(!mapper.TryRareGetLine(0, "共通", ["共通", sibling], out _), "Ambiguous rare line");
+            Check(mapper.TryRareGetLine(0, "単独", ["単独", sibling], out var unique) && unique == "한 줄",
+                "Unique rare line during assignment");
+        }
+        Check(mapper.TryRareGetLine(1, "末尾", ["単独", "末尾"], out var blank) && blank == "",
+            "Short Korean rare message");
+        Check(mapper.TryRareGetLine(1, "末尾", null, out var fallback) && fallback == "",
+            "Short Korean rare message without context");
+        Check(!new MasterDataTranslator(synthetic, []).TryRareGetLine(0, "単独", ["単独", "末尾"], out _),
+            "Disabled mLayers");
+        Console.WriteLine($"[PASS] 6. {messages.Count} rare messages, {lines} slots, context, conflicts, mid-loop and blank lines");
     }
 
     private static byte[] MakeZip(Dictionary<string, byte[]> files)

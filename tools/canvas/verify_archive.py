@@ -10,6 +10,8 @@ def validate(path):
     with zipfile.ZipFile(path) as outer:
         need(not outer.testzip() and len(set(outer.namelist()))==len(outer.namelist()),'archive')
         info=json.loads(outer.read('build.json'))
+        readme=outer.read('INSTALL_KO.txt').decode('utf-8')
+        need(PRODUCT['version'] in readme and '1.0.1 실기 검증 후보' not in readme,'INSTALL_KO.txt version')
         need(not info['test_faults'] and info['version']==PRODUCT['version'] and info['phase']==PRODUCT['phase'],'build type')
         for k in outer.namelist():
             need(k in ('Setup.exe','payload.zip','build.json','INSTALL_KO.txt') or k.startswith('notices/'),k)

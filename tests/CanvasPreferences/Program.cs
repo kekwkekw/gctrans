@@ -13,14 +13,30 @@ string ConvertConfig(string input,bool offline=false)
 }
 void Has(string input,string expected,bool offline=false) =>
     Check(ConvertConfig(input,offline).Split('\n').Any(line=>line.TrimEnd()==expected),expected);
-void Reject(string input)
+InvalidDataException Reject(string input)
 {
     try { ConvertConfig(input); throw new Exception("Expected refusal"); }
-    catch(InvalidDataException) { count++; }
+    catch(InvalidDataException ex) { count++; return ex; }
 }
 try
 {
     foreach(var n in new[]{240,144,0,-1})Has("[General]\nFrameRate="+n,"FrameRate = "+Math.Max(0,n));
+    foreach(var option in new[]{"Off","AspectRatio","Free"})
+    {
+        Has("[General]\nWindowResizeMode="+option,"WindowResizeMode = "+option);
+        Has("[General]\nWindowResizeMode="+option.ToLowerInvariant(),"WindowResizeMode = "+option);
+    }
+    const string invalidMode="[General]\nFrameRate=144\nWindowResizeMode=wrong";
+    Check(Preferences.GetInvalidConfigKeys(Reject(invalidMode)).SequenceEqual(new[]{"General.WindowResizeMode"}),"Invalid key tag");
+    var recovered=Encoding.UTF8.GetString(Preferences.Convert(template,Encoding.UTF8.GetBytes(invalidMode),game,false,
+        lenient:true,preferStableOnCustomCdn:false,out _,out _,out var keys));
+    Check(keys.SequenceEqual(new[]{"General.WindowResizeMode"}) && recovered.Contains("WindowResizeMode = AspectRatio") &&
+        recovered.Contains("FrameRate = 144"),"Invalid key fallback");
+    const string duplicate="[General]\nFrameRate=30\nbad line\nFrameRate=60";
+    Check(Preferences.GetInvalidConfigKeys(Reject(duplicate)).Count==2,"Malformed and duplicate key tags");
+    var last=Encoding.UTF8.GetString(Preferences.Convert(template,Encoding.UTF8.GetBytes(duplicate),game,false,
+        lenient:true,preferStableOnCustomCdn:false,out _,out _,out keys));
+    Check(last.Contains("FrameRate = 60") && keys.Count==2 && keys.Contains("General.FrameRate"),"Duplicate recovery");
     Has("","ShowFpsInTitle = true");
     Has("[General]\nShowFpsInTitle=false","ShowFpsInTitle = false");
     Reject("[General]\nShowFpsInTitle=2");
@@ -37,7 +53,11 @@ try
     Has("[Translation]\nCDN=https://raw.githubusercontent.com/kekwkekw/gctrans/main/","Mode = stable");
     foreach(var k in new[]{"","none","offline","https://raw.githubusercontent.com/anosu/girlscreation-translation/main"})
         Has("[Translation]\nCDN="+k,"Mode = offline");
-    Reject("[Translation]\nCDN=https://example.invalid/test");
+    const string customCdn="[Translation]\nCDN=https://example.invalid/test";
+    Check(Preferences.IsCustomCdn(Reject(customCdn)),"Custom CDN tag");
+    Preferences.Convert(template,Encoding.UTF8.GetBytes(customCdn),game,false,lenient:false,preferStableOnCustomCdn:true,
+        out _,out var mode,out keys);
+    Check(mode=="stable" && keys.Count==0,"Stable CDN migration");
     Has("[Translation]\nCDN=https://example.invalid/test","Mode = offline",true);
     Directory.CreateDirectory(Path.Combine(game,"ko"));
     Has("[Translation]\nCustomPath="+game,"Mode = offline");
