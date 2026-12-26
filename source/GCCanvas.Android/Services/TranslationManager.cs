@@ -112,7 +112,7 @@ public sealed class TranslationManager : IDisposable
                 var c = ready.Cache;
                 ReceiptBridge.SetCdnState(state);
                 if (state != "pending") _cdnSettled = true;
-                if (state == "deferred") _retryAt = Environment.TickCount64 + 60000;
+                if (StableChannel.ShouldRetry(state, c)) _retryAt = Environment.TickCount64 + 60000;
                 if (c.RequiredRuntime != null && !_runtimeUpdateNotified)
                 {
                     _runtimeUpdateNotified = true;

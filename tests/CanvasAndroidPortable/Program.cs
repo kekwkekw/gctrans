@@ -168,6 +168,13 @@ internal static class Program
             await cache.PrepareStartupAsync(default, localOnly: false);
             Check(cache.RequiredRuntime == new Version(99, 0, 0), "RequiredRuntime must report 99.0.0");
             Check(channel.State(cache, cacheRoot, localOnly: false) == "deferred", "Newer minRuntime must remain deferred");
+            Check(!StableChannel.ShouldRetry("deferred", cache), "Runtime update should not schedule polling");
+            mock.Responses.Clear();
+            channel.BeginCheck();
+            await cache.PrepareStartupAsync(default, localOnly: false);
+            Check(cache.RetryUpdate && StableChannel.ShouldRetry(channel.State(cache, cacheRoot), cache),
+                "An unavailable channel should still retry");
+            Check(!StableChannel.ShouldRetry("current", cache), "No retry for a settled channel");
             Console.WriteLine("[PASS] 3. StableChannel and TranslationCache minRuntime handling verified");
 
             // 4. ReceiptQueue & DialogueSettingsCommitter

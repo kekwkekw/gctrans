@@ -43,14 +43,24 @@ def source(root):
     data['manifest.json']=read('manifest.json')
     return data,index
 
+def minimum_runtime(sequence, digest):
+    # Only this verified reflow of edition 16 can reuse the previous client's contract.
+    if (sequence == 17 and PRODUCT['version'] == '1.0.13' and
+            digest == '5881fb3d5e061ea060bd1a7cbf840a76e2500589a1e02180fc6cc4af4b3081b3'):
+        return '1.0.12'
+    return PRODUCT['version']
+
+
 def generate(data,index,commit=ZERO,sequence=0):
+    from glyph_preflight import preflight
     need(bool(re.fullmatch('[a-f0-9]{40}',commit)) and (sequence==0)==(commit==ZERO) and sequence>=0,'Invalid source')
     files={k:v for k,v in data.items() if k not in {'images.json','manifest.json'}}
     inventory=encode(dict(schema=1,locale='ko',imageIndex=index,files={
         k:dict(bytes=len(v),sha256=sha(v)) for k,v in files.items()}))
     pointer=encode(dict(schema=1,locale='ko',sequence=sequence,sourceCommit=commit,
-                        inventorySha256=sha(inventory),minRuntime=PRODUCT['version']))
+                        inventorySha256=sha(inventory),minRuntime=minimum_runtime(sequence,sha(inventory))))
     check_edition(files,index,inventory,pointer)
+    preflight(files)
     return files,inventory,pointer
 
 def require_community_archive(archive):

@@ -24,10 +24,19 @@ internal static class Plugin
         _signatureFailureShown = NotificationService.Error("GCCanvas", message);
     }
 
-    internal static void NotifyLoadFailure()
+    internal enum Failure { Patches, Font, Seed }
+
+    internal static void NotifyLoadFailure(Failure cause = Failure.Patches)
     {
-        if (!_loadFailureShown)
-            _loadFailureShown = NotificationService.Error("GCCanvas", "한글 패치를 불러오지 못했습니다. LemonLoader 로그를 확인해 주세요.");
+        if (_loadFailureShown) return;
+        string message = cause switch
+        {
+            Failure.Font => "한글 글꼴을 불러오지 못했습니다. 게임을 다시 실행하고, 반복되면 모드를 재설치해 주세요.",
+            Failure.Seed => "기본 번역을 열 수 없습니다. 저장 공간을 확인하고 최신 모드를 다시 설치해 주세요.",
+            _ => "게임의 핵심 번역 패치를 적용하지 못했습니다. 게임과 GCCanvas 버전이 호환되는지 확인해 주세요."
+        };
+        Logger.Error(message);
+        _loadFailureShown = NotificationService.Error("GCCanvas", message);
     }
 
     internal static void Shutdown()

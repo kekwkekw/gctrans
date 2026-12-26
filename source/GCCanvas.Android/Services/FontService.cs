@@ -36,7 +36,6 @@ internal static class FontService
         _pending = true;
         Ready = false;
         Failed = false;
-        _startedAt = Time.realtimeSinceStartup;
     }
 
     internal static void Tick()
@@ -55,6 +54,7 @@ internal static class FontService
                         throw new IOException("AssetBundle.LoadFromFile returned null");
                     _enumerating = false;
                     _request = _bundle.LoadAssetAsync(PrimaryAssetPath, Il2CppType.Of<Object>());
+                    _startedAt = Time.realtimeSinceStartup;
                 }
 
                 if (_request != null && !_request.isDone)
@@ -71,6 +71,7 @@ internal static class FontService
                     {
                         _enumerating = true;
                         _request = _bundle.LoadAllAssetsAsync(Il2CppType.Of<Object>());
+                        _startedAt = Time.realtimeSinceStartup;
                         return;
                     }
                 }

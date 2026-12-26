@@ -49,7 +49,24 @@ def installer_smoke(tmp, data):
     prune_game.mkdir()
     (prune_game / 'GC.exe').touch()
     setup = package / 'Setup.exe'
+    import os
     from verify_setup import run, STORE
+    faults = tmp/'faults'
+    faults.mkdir()
+    (faults/'payload.zip').write_bytes(payload.read_bytes())
+    compile_setup(faults, 'full', sha(binary), sha(payload.read_bytes()), faults=True)
+    run(prune_game, faults/'Setup.exe', 'apply', expected=1,
+        env=dict(os.environ, CANVAS_TEST_PREJOURNAL='1'))
+    need(not list((prune_game/STORE).glob('*/new')), 'Failed staging left orphan files')
+    future = prune_game/STORE/'0900000000000000000-aaaaaaaa'
+    future.mkdir()
+    (future/'journal').touch()
+    (future/'installed').touch()
+    run(prune_game, setup, 'apply')
+    newest = max(p.parent.name for p in (prune_game/STORE).glob('*/journal'))
+    need(newest > future.name, 'Clock regression hid newest transaction')
+    run(prune_game, setup, 'restore')
+    need((prune_game/STORE/newest/'restored').is_file(), 'Wrong transaction restored')
     for i in range(4):
         run(prune_game, setup, 'apply')
         run(prune_game, setup, 'restore')
@@ -66,6 +83,14 @@ def check_published_edition():
         return json.dumps(dict(minRuntime=version, sequence=14)).encode()
     old = pointer('1.0.9')
     check_runtime(pointer(PRODUCT['version']))
+    if PRODUCT['version']=='1.0.13':
+        compat = dict(sequence=17, minRuntime='1.0.12',
+                      inventorySha256='5881fb3d5e061ea060bd1a7cbf840a76e2500589a1e02180fc6cc4af4b3081b3')
+        check_runtime(json.dumps(compat).encode())
+        for override in (dict(sequence=18),dict(inventorySha256='0'*64)):
+            try: check_runtime(json.dumps(compat | override).encode())
+            except ValueError: continue
+            raise AssertionError('Compatibility exception outside verified edition 17')
     if not PRODUCT['phase']:
         check_runtime(old, old)
     for raw, published in [(old, None), (old, old+b'\n'), (pointer('99.0.0'), pointer('99.0.0')),

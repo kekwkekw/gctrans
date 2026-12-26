@@ -73,7 +73,8 @@ public sealed class AndroidCore : MelonMod
                 (FontService.Ready && Plugin.Trans.SeedLoaded)))
             {
                 bool ready = FontService.Ready && _corePatchesOk && Plugin.Trans.SeedLoaded;
-                if (!ready) Plugin.NotifyLoadFailure();
+                if (!ready) Plugin.NotifyLoadFailure(!_corePatchesOk ? Plugin.Failure.Patches :
+                    FontService.Failed ? Plugin.Failure.Font : Plugin.Failure.Seed);
                 Report(ready);
             }
             DialogueSettings.Tick();

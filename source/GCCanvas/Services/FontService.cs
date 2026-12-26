@@ -28,7 +28,6 @@ internal static class FontService
     {
         Shutdown();
         _pending = true;
-        _started = Time.realtimeSinceStartup;
     }
 
     internal static void Tick()
@@ -48,6 +47,7 @@ internal static class FontService
                     if (_bundle == null) throw new IOException("Unable to open font bundle");
                     _enumerating = false;
                     _request = _bundle.LoadAssetAsync(AssetPath, Il2CppType.Of<Object>());
+                    _started = Time.realtimeSinceStartup;
                 }
                 if (_request != null && !_request.isDone)
                 {
@@ -62,6 +62,7 @@ internal static class FontService
                     {
                         _enumerating = true;
                         _request = _bundle.LoadAllAssetsAsync(Il2CppType.Of<Object>());
+                        _started = Time.realtimeSinceStartup;
                         return;
                     }
                 }

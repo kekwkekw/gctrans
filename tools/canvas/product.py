@@ -31,6 +31,11 @@ public static class MyPluginInfo
     output=SRC/'Core/MyPluginInfo.cs'
     if not check: output.write_bytes(code.encode())
     if output.read_text(encoding='utf-8')!=code:raise ValueError("Stale product identity")
+    mobile=SRC.parent/'GCCanvas.Android/Core/MyPluginInfo.cs'
+    android=code.replace(
+        f'const string Build = "{build}";', f'const string Build = "{v}-android";')
+    if not check: mobile.write_bytes(android.encode())
+    if mobile.read_text(encoding='utf-8')!=android:raise ValueError("Stale Android identity")
     cfg=configparser.ConfigParser(interpolation=None)
     cfg.optionxform=str
     cfg.read(ROOT/'candidate/GCCanvas.cfg',encoding='utf-8')

@@ -65,6 +65,7 @@ source-state/
 private-source-cache/
 source-out/
 *.bundle
+!/source/GCCanvas.Fonts/RHR_Medium_GFSAFE_ADH.bundle
 *.assetbundle
 *.raw
 *.key
