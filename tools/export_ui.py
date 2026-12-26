@@ -5,6 +5,7 @@ import json
 import re
 from collections import defaultdict
 from pathlib import Path
+from contract_validation import read_master_json
 from source_text_policy import preserve_english_original
 
 # These fields supply UI labels. This is an authoring-time export, not a runtime
@@ -37,7 +38,7 @@ def export(root):
     groups = defaultdict(list)
     master_pairs = 0
     preserved_english = set()
-    master = read(root / 'master.json')
+    master = read_master_json(root / 'master.json')
     for table, field in MASTER_UI_FIELDS:
         for jp, ko in master.get(table, {}).get(field, {}).items():
             if preserve_english_original(jp):

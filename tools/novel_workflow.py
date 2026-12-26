@@ -18,7 +18,7 @@ import tempfile
 import uuid
 
 from build_manifests import build, encode
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from update.process_lock import ProcessFileLock
 
 POLICY_SHA256 = "3aca17a2f12c76ca9c17d939a8f68e769b1eeefe54c8b52f6912d5f73f77922e"
@@ -282,7 +282,7 @@ def prepare_batch(repo, batch, *, source_manifest=None, source_snapshot=None, so
         require(len(source_ids) == len(set(source_ids)), "Select unique source ids")
         require(raw_root is None, "Current Novel JP-key input does not use raw-root")
         require(reason == "legacy_retranslation", "Current Novel JP-key input requires legacy_retranslation reason")
-        master = read_json(repo / "translations/ko/master.json")
+        master = read_master_json(repo / "translations/ko/master.json")
         master_titles = master.get("mNovels", {}).get("ml_title[]")
         require(isinstance(master_titles, dict), "Missing Master mNovels.ml_title[] display-title reference")
         snapshot_items, captured = [], []

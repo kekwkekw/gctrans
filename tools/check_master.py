@@ -4,6 +4,7 @@ import configparser
 import json
 import re
 from pathlib import Path
+from contract_validation import read_master_json
 
 
 def inspect(package, config, table=None, field=None, jp=None, log=None):
@@ -17,7 +18,7 @@ def inspect(package, config, table=None, field=None, jp=None, log=None):
               "enabled_tables_setting": sorted(tables)}
     if not path.is_file():
         return dict(report, status="MASTER_PATH_MISSING")
-    master = json.loads(path.read_text(encoding="utf-8-sig"))
+    master = read_master_json(path)
     observed = set(re.findall(r"Master data translated: (\w+)", log.read_text(encoding="utf-8-sig", errors="replace"))) if log else set()
     rows = []
     for name, fields in sorted(master.items()):

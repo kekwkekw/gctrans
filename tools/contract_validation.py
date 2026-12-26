@@ -5,6 +5,7 @@ The checked subset is documented in contracts/VALIDATOR_CONTRACT.json.
 """
 from __future__ import annotations
 import json
+import math
 import re
 from pathlib import Path
 
@@ -23,12 +24,19 @@ def unique_object(pairs):
     return out
 
 def read_json(path: Path):
+    if path.stat().st_size > MAX_JSON_BYTES:
+        raise ContractError('JSON_BYTE_LIMIT:' + path.name)
     raw = path.read_bytes()
     if len(raw) > MAX_JSON_BYTES:
         raise ContractError('JSON_BYTE_LIMIT:' + path.name)
+    return _decode_json(raw)
+
+def _decode_json(raw: bytes):
     value = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_object,
                        parse_constant=lambda s: (_ for _ in ()).throw(ContractError('NONFINITE_NUMBER')))
     def strings(x):
+        if isinstance(x, float) and not math.isfinite(x):
+            raise ContractError('NONFINITE_NUMBER')
         if isinstance(x, str) and (len(x.encode('utf-8')) > MAX_STRING_BYTES or '\x00' in x):
             raise ContractError('STRING_BYTE_LIMIT_OR_NUL')
         if isinstance(x, dict):
@@ -37,6 +45,32 @@ def read_json(path: Path):
             for v in x: strings(v)
     strings(value)
     return value
+
+def decode_master_json(raw: bytes):
+    """Only for local Master dictionaries, never a general JSON size exception."""
+    value = _decode_json(raw)
+    if not isinstance(value, dict):
+        raise ContractError('MASTER_OBJECT_REQUIRED')
+    for table, fields in value.items():
+        if not table or not isinstance(fields, dict):
+            raise ContractError('MASTER_TABLE_CONTRACT')
+        for field, entries in fields.items():
+            if not field or not isinstance(entries, dict):
+                raise ContractError('MASTER_FIELD_CONTRACT')
+            if any(not jp or not isinstance(ko, str) for jp, ko in entries.items()):
+                raise ContractError('MASTER_LEAF_CONTRACT')
+    return value
+
+def read_master_json(path: Path):
+    return decode_master_json(path.read_bytes())
+
+def read_component_json(path: Path, relative: str):
+    return read_master_json(path) if relative == 'master.json' else read_json(path)
+
+def write_master_json(path: Path, value):
+    raw = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode('utf-8')
+    decode_master_json(raw)
+    path.write_bytes(raw)
 
 SUPPORTED = {'$schema','$id','title','description','$comment','type','properties','required',
              'additionalProperties','items','minItems','maxItems','uniqueItems','minLength',

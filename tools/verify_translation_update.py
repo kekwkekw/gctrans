@@ -11,7 +11,7 @@ import unittest
 
 CASES = (
     'test_translation_update.py', 'test_gcmod_release.py', 'test_export_ui.py',
-    'test_master_coverage.py', 'test_ng04_source.py', 'test_image_index.py',
+    'test_master_coverage.py', 'test_master_capacity.py', 'test_ng04_source.py', 'test_image_index.py',
     'test_novel_workflow.py', 'test_novel_cli_integration.py', 'test_translation_knowledge.py',
     'test_source_input.py', 'test_corpus_consistency.py', 'test_frozen_hold_policy.py',
     'test_font_glyphs.py', 'data_tools_tests.py', 'ng04_apply_tests.py', 'ng04_master_tests.py',

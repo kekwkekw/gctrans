@@ -3,6 +3,7 @@ import json,os,subprocess,zipfile,argparse,re
 from pathlib import Path
 from product import PRODUCT,ROOT,verify_build
 from edition import BASE,sha,need,put
+from edition_limits import check_edition, check_file
 HERE=Path(__file__).resolve().parent
 PLUGIN='BepInEx/plugins/GCCanvas/'
 CONFIG='BepInEx/config/'+PRODUCT['guid']+'.cfg'
@@ -70,6 +71,14 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
     raw_pointer=(edition/'edition.json').read_bytes()
     pointer=check_runtime(raw_pointer,stable.read_bytes() if stable is not None else None)
     need(pointer['inventorySha256']==sha(listing),'Wrong inventory')
+    metadata=json.loads(listing)
+    index=metadata['imageIndex']
+    need(re.fullmatch(r'image-indexes/[0-9a-f]{64}\.json',index),'Invalid image index')
+    for name,entry in metadata['files'].items():
+        check_file(name,entry['bytes'])
+    core={name:(edition/name).read_bytes() for name in ('names.json','master.json','ui.json',index)}
+    need(core.keys() <= metadata['files'].keys(),'Missing core inventory entry')
+    check_edition(core,index,listing,raw_pointer)
     if PRODUCT['phase']:
         need(pointer['sequence']==0 and pointer['sourceCommit']=='0'*40,'Preview requires a local edition')
     else:
@@ -92,9 +101,9 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
         add(CONFIG,(ROOT/'candidate/GCCanvas.cfg').read_bytes())
         add(PLUGIN+'data/ko/edition.json',raw_pointer)
         add(PLUGIN+'data/ko/inventory.json',listing)
-        for k,v in sorted(json.loads(listing)['files'].items()):
+        for k,v in sorted(metadata['files'].items()):
             need(re.fullmatch(r'(names|master|ui|novels/[0-9]+|image-indexes/[0-9a-f]{64})\.json|images/[0-9a-f]{64}\.png',k),k)
-            raw=(edition/k).read_bytes()
+            raw=core[k] if k in core else (edition/k).read_bytes()
             need(sha(raw)==v['sha256'] and len(raw)==v['bytes'],k)
             add(PLUGIN+'data/ko/'+k,raw)
     put(out/'notices/LICENSE',(ROOT/'LICENSE').read_bytes())

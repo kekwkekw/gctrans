@@ -9,7 +9,7 @@ import copy, os, re, shutil, stat, sys, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_manifests import build, previous_inventory, safe_path, encode, sha
-from contract_validation import read_json, validate_package, validate_shape, ContractError
+from contract_validation import read_json, read_component_json, read_master_json, validate_package, validate_shape, ContractError
 from authoring_package_validation import verify
 from update.diff_review import ReviewConflict, apply_row, fingerprint, find_source, validate_binding_provenance
 from update.process_lock import ProcessFileLock
@@ -187,7 +187,7 @@ def _apply_locked(package,review,current_source,output,state,fault):
         if file not in docs:
             raw=safe_path(staging,file).read_bytes(); payload_reads.append(file); desc=baseline.get(file)
             if desc is None or len(raw)!=desc['size'] or payload_hash(file,raw)!=desc['sha256']: raise CustodyIntegrityError('OWNED_CONSUMPTION_IDENTITY_MISMATCH:'+file)
-            docs[file]=read_json(staging/file)
+            docs[file]=read_component_json(staging/file, file)
             payload_reads.append(file)  # actual read_json reads the bytes again
         return docs[file]
     try:
@@ -281,7 +281,7 @@ def _apply_locked(package,review,current_source,output,state,fault):
         for file in changed&set(docs): safe_path(staging,file).write_bytes(encode(docs[file]))
         if 'master.json' in changed:
             from reconcile_master import verify_master_delta
-            master_guard=verify_master_delta(read_json(owned/'master.json'),docs['master.json'],approved_changes=master_approved,resources=document('ui/resources.json'),bindings=document('ui/bindings.json'))
+            master_guard=verify_master_delta(read_master_json(owned/'master.json'),docs['master.json'],approved_changes=master_approved,resources=document('ui/resources.json'),bindings=document('ui/bindings.json'))
         else: master_guard={'status':'NOT_RUN_MASTER_UNCHANGED'}
         semantic=None; register=[]; unregister=[]
         for key,g,op in requested:

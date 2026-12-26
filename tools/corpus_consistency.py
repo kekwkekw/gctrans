@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 from build_manifests import build, encode
-from contract_validation import read_json
+from contract_validation import read_json, read_component_json, read_master_json, write_master_json
 from export_ui import export
 from novel_workflow import (META_FILES, _checked_changes, _publish, check_text,
                             encode_novel_payload, file_hash, require)
@@ -73,7 +73,7 @@ def occurrences(repo):
     names = read_json(package/'names.json')
     for jp, ko in names.items():
         add('name', 'names.json', [jp], jp, ko)
-    master = read_json(package/'master.json')
+    master = read_master_json(package/'master.json')
     title_keys = set(master.get('mNovels', {}).get('title', {})) | set(master.get('mNovels', {}).get('ml_title[]', {}))
     title_keys = {jp.translate(TITLE_WIDTH) for jp in title_keys}
     for table, fields in master.items():
@@ -239,21 +239,23 @@ def _apply(repo, batch, review):
                 continue
             path = row['path']
             if path not in documents:
-                documents[path] = read_json(stage/path)
+                documents[path] = read_component_json(stage/path, path)
             document = documents[path]
             _put(document, row['pointer'], ko)
         if names != next_names:
             documents['names.json'] = next_names
         for relative, document in documents.items():
+            if relative == 'master.json':
+                write_master_json(stage/relative, document)
+                continue
             original = (stage/relative).read_bytes()
             raw = encode_novel_payload(document)
-            # Keep the current file's line endings; an exact-value correction
-            # must not turn the whole Master/authoring file into a format diff.
+            # Other authoring files retain their current line endings.
             if b'\r\n' in original and b'\n' not in original.replace(b'\r\n', b''):
                 raw = raw.replace(b'\n', b'\r\n')
             (stage/relative).write_bytes(raw)
         # Menu-title corrections must be reviewed together with their Novel title.
-        master = read_json(stage/'master.json')
+        master = read_master_json(stage/'master.json')
         title_changes = {row['jp'].translate(TITLE_WIDTH) for row, _ in corrections
                          if (row['kind'] == 'novel' and not row['dialogue'])
                          or (row.get('table') == 'mNovels' and row.get('field') in ('title', 'ml_title[]'))}

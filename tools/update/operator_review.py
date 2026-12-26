@@ -5,7 +5,7 @@ These plans never establish new source observation or native eligibility.
 from __future__ import annotations
 import copy
 from pathlib import Path
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from update.diff_review import ReviewConflict, fingerprint, apply_row, source_fingerprint, index
 
 def ui_basis(resources, bindings, resource_id):
@@ -71,7 +71,7 @@ def master_key_basis(doc,snapshot,keys):
             'runtime_key':{'table':table,'runtime_field':field,'exact_jp':jp},'peers':peers,'coverage':coverage},old
 
 def plan_master_key(package,snapshot,keys,new_ko):
-    basis,old=master_key_basis(read_json(Path(package)/'master.json'),snapshot,keys)
+    basis,old=master_key_basis(read_master_json(Path(package)/'master.json'),snapshot,keys)
     op={'review_id':'master-key:'+fingerprint(keys)[:16],'operation':'set_runtime_key_ko','decision':'HOLD',
         'target':{'file':'master.json','keys':keys},'source_basis':basis,'source_basis_sha256':fingerprint(basis),
         'old_ko_sha256':fingerprint(old),'new_ko':new_ko,'all_uses_same_ko':True}

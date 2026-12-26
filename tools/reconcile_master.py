@@ -174,13 +174,13 @@ def reconcile_candidate_lanes(accepted_master, current_root: Path, output: Path,
     Only a completed disposable staging directory is published locally.
     """
     from build_manifests import build, encode, previous_inventory
-    from contract_validation import read_json
+    from contract_validation import read_json, read_master_json
     current_root, output = current_root.resolve(), output.resolve()
     if output.exists() or output.is_relative_to(current_root) or current_root.is_relative_to(output):
         raise MasterReconciliationError('RECONCILIATION_OUTPUT_MUST_BE_NEW_AND_SEPARATE')
     before_entries, _ = previous_inventory(current_root)
     original_manifest = read_json(current_root/'manifest.json')
-    current_master = read_json(current_root/'master.json')
+    current_master = read_master_json(current_root/'master.json')
     merged, report = reconcile_master(accepted_master, current_master, baseline=baseline_master, accepted_authority=accepted_authority)
     output.parent.mkdir(parents=True, exist_ok=True)
     staging = output.with_name('.ng04-reconcile-'+uuid.uuid4().hex)
@@ -212,7 +212,7 @@ def reconcile_candidate_lanes(accepted_master, current_root: Path, output: Path,
 def restore_candidate(candidate: Path, accepted_path: Path, plan_path: Path, report_path: Path):
     """One-time exact restoration to the new candidate only; metadata via builder."""
     from build_manifests import build, previous_inventory, legacy_hash
-    from contract_validation import read_json
+    from contract_validation import read_json, read_master_json
     candidate = candidate.resolve()
     accepted_path = accepted_path.resolve()
     if accepted_path.is_relative_to(candidate):
@@ -223,8 +223,8 @@ def restore_candidate(candidate: Path, accepted_path: Path, plan_path: Path, rep
     if digest != plan['equivalent_available_source']['sha256'] or digest != plan['source']['sha256']:
         raise MasterReconciliationError('RESTORATION_SOURCE_IDENTITY')
     before_entries, _ = previous_inventory(candidate)
-    before = read_json(candidate/'master.json')
-    accepted = read_json(accepted_path)
+    before = read_master_json(candidate/'master.json')
+    accepted = read_master_json(accepted_path)
     # An interrupted payload copy may already have accepted bytes with stale
     # descriptors. Only a fully coherent restoration is a no-op.
     if ((candidate/'master.json').read_bytes() == raw

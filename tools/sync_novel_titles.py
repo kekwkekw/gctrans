@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
+from contract_validation import read_master_json, write_master_json
 from source_text_policy import preserve_english_original
 
 
@@ -13,7 +14,7 @@ def read(path):
 
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 
 def translation_hash(value):
@@ -28,7 +29,7 @@ def translation_hash(value):
 
 
 def sync(package, raw_path):
-    master = read(package / "master.json")
+    master = read_master_json(package / "master.json")
     rows = read(raw_path)
     if not isinstance(rows, list):
         raise ValueError("Expected mNovels source rows")
@@ -83,7 +84,7 @@ def sync(package, raw_path):
                 table[jp] = ko
         synced.append({"jp": jp, "ko": ko, "ids": values[ko]})
     if changes:
-        write(package / "master.json", master)
+        write_master_json(package / "master.json", master)
     manifest = read(package / "manifest.json")
     manifest["master"] = translation_hash(master)
     manifest["hash"] = translation_hash({k: v for k, v in manifest.items() if k != "hash"})

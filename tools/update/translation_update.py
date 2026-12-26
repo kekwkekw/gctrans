@@ -16,8 +16,9 @@ from update.master_coverage import read, save, sha, TOKENS, NUMBERS
 from update.source_input import source_item_eligible
 from update.process_lock import ProcessFileLock
 from reconcile_master import flatten_master
+from contract_validation import read_master_json, write_master_json
 from export_ui import export
-from build_manifests import build
+from build_manifests import build, master_size_report
 from translation_knowledge import translation_context, check_context, load_current
 from source_text_policy import preserve_english_original
 
@@ -51,7 +52,7 @@ def row_id(row):
 
 
 def make_plan(package, baseline, baseline_ref, scans=(), observations=(), probe_runtime=False):
-    master = flatten_master(read(package/'master.json'))
+    master = flatten_master(read_master_json(package/'master.json'))
     ui = read(package/'ui.json')
     candidates, sources, preserved = {}, [], {}
     ko_by_jp = {}
@@ -77,7 +78,7 @@ def make_plan(package, baseline, baseline_ref, scans=(), observations=(), probe_
             entry['existing_korean_suggestions'] = sorted(ko_by_jp[row['jp']])
         if evidence not in entry['evidence']:
             entry['evidence'].append(evidence)
-    for t,f,jp in flatten_master(read(baseline)):
+    for t,f,jp in flatten_master(read_master_json(baseline)):
         add({'kind':'master','table':t,'field':f,'jp':jp}, {'source':'baseline_coverage','ref':baseline_ref})
     for path in scans:
         document = read(path); snap = document.get('sourceSnapshot', document)
@@ -197,7 +198,7 @@ def _apply_review(package, batch, decisions):
     # Validate/export/build in a disposable copy before touching the real package.
     with tempfile.TemporaryDirectory(prefix='translation-update-',dir=package.parent) as temp:
         stage=Path(temp)/'ko';shutil.copytree(package,stage)
-        master=read(stage/'master.json'); reviewed=read(stage/'ui/general-exact.reviewed.json')
+        master=read_master_json(stage/'master.json'); reviewed=read(stage/'ui/general-exact.reviewed.json')
         for row in additions:
             if row['kind']=='master':
                 field = master.setdefault(row['table'],{}).setdefault(row['field'],{})
@@ -207,7 +208,7 @@ def _apply_review(package, batch, decisions):
                 if row['jp'] in read(stage/'ui.json') or row['jp'] in reviewed: raise ValueError('EXISTING_TRANSLATION_OVERWRITE')
                 reviewed[row['jp']]=row['ko']
         changed=[]
-        if any(r['kind']=='master' for r in additions):save(stage/'master.json',master);changed.append('master.json')
+        if any(r['kind']=='master' for r in additions):write_master_json(stage/'master.json',master);changed.append('master.json')
         if any(r['kind']=='ui' for r in additions):save(stage/'ui/general-exact.reviewed.json',dict(sorted(reviewed.items())))
         payload,_=export(stage)
         if payload!=(stage/'ui.json').read_bytes():(stage/'ui.json').write_bytes(payload);changed.append('ui.json')
@@ -215,6 +216,7 @@ def _apply_review(package, batch, decisions):
         if any(sha(package/p)!=h for p,h in preimages.items()):raise ValueError('PACKAGE_CHANGED_DURING_REVIEW')
         current_context()
         backups={p:(package/p).read_bytes() for p in PUBLISH}
+        master_size=master_size_report(len(backups['master.json']), (stage/'master.json').stat().st_size)
         try:
             for p in PUBLISH:
                 if (stage/p).read_bytes()!=backups[p]:shutil.copyfile(stage/p,package/p)
@@ -222,6 +224,7 @@ def _apply_review(package, batch, decisions):
             for p,raw in backups.items():(package/p).write_bytes(raw)
             raise
     return {'status':'REVIEW_APPLIED','added_master':sum(r['kind']=='master' for r in additions),
+        'master_size':master_size,
         'added_ui':sum(r['kind']=='ui' for r in additions),'holds':held,'pending':pending,'warnings':warnings,'removed':0,
         'master_sha256':sha(package/'master.json'),'ui_sha256':sha(package/'ui.json'),
         'native':'NOT_RUN_BY_THIS_TOOL'}
@@ -240,7 +243,7 @@ def main():
     a=p.parse_args()
     try:
         result=make_plan(a.package,a.baseline,a.baseline_ref,a.scan,a.observations,a.probe_runtime) if a.command=='plan' else review_template(read(a.batch)) if a.command=='review-template' else apply_review(a.package,read(a.batch),read(a.review))
-        save(a.output,result);print(json.dumps({k:v for k,v in result.items() if k in ('status','missing_master','missing_ui','added_master','added_ui','removed')},ensure_ascii=False))
+        save(a.output,result);print(json.dumps({k:v for k,v in result.items() if k in ('status','missing_master','missing_ui','added_master','added_ui','removed','master_size')},ensure_ascii=False))
     except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as e:
         print(json.dumps({'status':'FAILED','reason':str(e)},ensure_ascii=False));return 2
     return 0

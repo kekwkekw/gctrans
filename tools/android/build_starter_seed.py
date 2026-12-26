@@ -10,9 +10,9 @@ import zipfile
 import zlib
 from pathlib import Path
 
-ZIP_TIME = (2026, 1, 1, 0, 0, 0)
-COMPRESS_LEVEL = 9
-MAX_EDITION_BYTES = 4096
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from edition_limits import (COMPRESS_LEVEL, MAX_EDITION_BYTES, MAX_INVENTORY, MAX_SEED,
+                            build_seed_zip, check_file, check_seed_sizes, require_size)
 EDITION_KEYS = frozenset({"schema", "locale", "sequence", "sourceCommit", "inventorySha256", "minRuntime"})
 INVENTORY_KEYS = frozenset({"schema", "locale", "imageIndex", "files"})
 FILE_META_KEYS = frozenset({"bytes", "sha256"})
@@ -82,6 +82,7 @@ def parse_edition_strict(edition_raw: bytes) -> dict[str, object]:
 
 
 def parse_inventory_strict(inv_raw: bytes) -> tuple[str, dict[str, dict[str, object]]]:
+    require_size("ko/inventory.json", len(inv_raw), MAX_INVENTORY)
     inv = _loads_strict(inv_raw, "ko/inventory.json")
     if set(inv.keys()) != INVENTORY_KEYS:
         raise SystemExit(
@@ -100,8 +101,7 @@ def parse_inventory_strict(inv_raw: bytes) -> tuple[str, dict[str, dict[str, obj
             raise SystemExit(f"Invalid inventory entry metadata for {rel}")
         size = meta["bytes"]
         digest = meta["sha256"]
-        if type(size) is not int or not (0 < size <= 32 * 1024 * 1024):
-            raise SystemExit(f"Invalid file size in inventory for {rel}: {size!r}")
+        check_file(rel, size)
         if type(digest) is not str or not HEX64_RE.match(digest):
             raise SystemExit(f"Invalid file sha256 in inventory for {rel}: {digest!r}")
     return image_index, files_meta
@@ -157,16 +157,7 @@ def build_seed(repo: Path, ref: str, output: Path, stamp: Path | None, lock_path
             )
         entries[f"ko/{rel}"] = payload
 
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=COMPRESS_LEVEL) as zf:
-        for path in sorted(entries.keys()):
-            zi = zipfile.ZipInfo(path, ZIP_TIME)
-            zi.create_system = 0
-            zi.external_attr = 0o644 << 16
-            zi.compress_type = zipfile.ZIP_DEFLATED
-            zf.writestr(zi, entries[path], compress_type=zipfile.ZIP_DEFLATED, compresslevel=COMPRESS_LEVEL)
-
-    zip_bytes = buf.getvalue()
+    zip_bytes = build_seed_zip(entries)
     zip_sha = sha256_hex(zip_bytes)
     if lock_path is not None:
         lock = json.loads(lock_path.read_text(encoding="utf-8"))
@@ -215,7 +206,9 @@ def verify_seed(output: Path, lock_path: Path, stamp: Path | None, ref: str | No
         raise SystemExit(f"Seed lock not found: {lock_path}")
 
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    require_size("Android starter ZIP", output.stat().st_size, MAX_SEED)
     zip_bytes = output.read_bytes()
+    require_size("Android starter ZIP", len(zip_bytes), MAX_SEED)
     actual_zip_sha = sha256_hex(zip_bytes)
     locked_zip_sha = lock.get("zipSha256")
     if locked_zip_sha is not None and actual_zip_sha != locked_zip_sha:
@@ -228,6 +221,7 @@ def verify_seed(output: Path, lock_path: Path, stamp: Path | None, ref: str | No
         names = zf.namelist()
         if len(names) != len(set(names)):
             raise SystemExit(f"Duplicate entries detected in starter seed: {output}")
+        check_seed_sizes({entry.filename: entry.file_size for entry in zf.infolist()})
 
         try:
             edition_raw = zf.read("ko/edition.json")
@@ -313,4 +307,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc

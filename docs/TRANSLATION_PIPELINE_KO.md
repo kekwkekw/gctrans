@@ -1,5 +1,13 @@
 # Master·UI → GCMod 한국어 업데이트 배포 준비
 
+## Master 용량과 저장 형식
+
+로컬 번역용 `master.json`과 동일한 구조의 승인본·비교 기준본에는 파일 총량 상한을 두지 않는다. 전용 읽기 함수는 테이블 → 필드 → 원문 → 번역 문자열 구조를 확인한다. 일반 계약 JSON은 기존 8 MiB 제한을 유지한다. 두 경로 모두 중복 키, 비유한 수, NUL, UTF-8 65,536바이트 초과 문자열을 거부한다. 새 Master는 UTF-8과 LF로 저장한다. 원본을 해시로 고정해 복원할 때는 해당 바이트를 그대로 보존한다.
+
+검수 적용 결과의 `master_size`에서 이전 크기, 적용 후 크기, 증감량을 바이트 단위로 확인한다. 이전보다 25% 또는 1 MiB 이상 증가하면 `MASTER_SIZE_GROWTH`를 표시한다. 작은 입력은 증가량이 64 KiB 이상일 때부터 경고한다. 경고가 발생하면 불필요한 필드 복제나 저장 형식 변화를 살펴본다. 용량 경고는 승인 상태와 매니페스트에 영향을 주지 않는다.
+
+GCCanvas 에디션 생성과 패키징 단계에서는 변환을 마친 바이트를 검사한다. 개별 파일은 32 MiB, 인벤토리는 8 MiB, 에디션 포인터는 4,096바이트, 이미지 인덱스는 2 MiB, PNG는 8 MiB까지 허용한다. Android 초기 시드에 들어가는 포인터, 인벤토리, Master, UI, Names, 이미지 인덱스는 압축 전 합계와 ZIP 크기가 각각 32 MiB 이하여야 한다. 따라서 Master 하나가 32 MiB 이내여도 시드 합계로 배포가 중단될 수 있다. `EDITION_BYTE_LIMIT`이 발생하면 대상과 실제 바이트 수를 확인한다. 배포를 위해 번역을 잘라내거나 원장을 되돌리지 않는다.
+
 새 plan은 current Names/Knowledge 문맥을 포함한다. review의 `knowledge_review`에 신규 용어·중복·충돌 검토 결과를 적는다(신규 후보 없음도 허용). 이 경로의 소유 파일은 계속 Master/UI와 manifest뿐이다. Names/Knowledge 갱신이나 기존 번역값 교정은 [corpus 교정 절차](CORPUS_WORKFLOW_KO.md)에서 명시적으로 검수한다. 문맥 필드가 없는 기존 plan은 이전 계약으로 읽는다.
 
 Novel의 기존 운영 절차는 [OPERATOR_KO.md](OPERATOR_KO.md)를 유지한다. 아래 명령은 저장소 루트에서 실행한다. `work/translation-update`는 Git 제외 작업 폴더이며 크롤러 raw, state, 복호화 helper, 게임 참조 DLL은 공개 저장소에 넣지 않는다.
