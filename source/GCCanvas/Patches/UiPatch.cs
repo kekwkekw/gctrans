@@ -520,12 +520,14 @@ public static class UiPatch
         if (_clearing)
         {
             _legacyOriginals.Remove(id);
+            _legacyGenerations.Remove(id);
             return;
         }
         TextConfigPatch.Bind(__instance, value);
         if (UiTextScope.IsProtected(__instance) || string.IsNullOrEmpty(value))
         {
             _legacyOriginals.Remove(id);
+            _legacyGenerations.Remove(id);
             return;
         }
 

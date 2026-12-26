@@ -10,6 +10,23 @@ using UnityEngine;
 int assertions = 0;
 void Check(bool condition, string message) { assertions++; if (!condition) throw new Exception(message); }
 
+WindowResizeMathTests.Run(Check);
+var resizeDraft = new DialogueEditSession(0, 0, ReadabilityMode.Auto);
+Check(resizeDraft.WindowResizeMode == WindowResizeMode.Off && !resizeDraft.IsDirty, "Legacy constructor defaults to Off");
+resizeDraft.SetWindowResizeMode(WindowResizeMode.AspectRatio);
+Check(resizeDraft.IsDirty && resizeDraft.SavedWindowResizeMode == WindowResizeMode.Off, "Resize preview only changes the draft");
+resizeDraft.Accept();
+Check(!resizeDraft.IsDirty && resizeDraft.SavedWindowResizeMode == WindowResizeMode.AspectRatio, "Accept saves the resize mode");
+resizeDraft.SetWindowResizeMode(WindowResizeMode.Free);
+resizeDraft.Discard();
+Check(!resizeDraft.IsDirty && resizeDraft.WindowResizeMode == WindowResizeMode.AspectRatio, "Discard restores the accepted mode");
+bool invalidRejected = false;
+try { resizeDraft.SetWindowResizeMode((WindowResizeMode)99); }
+catch (ArgumentOutOfRangeException) { invalidRejected = true; }
+Check(invalidRejected && !resizeDraft.IsDirty, "Undefined resize mode is rejected without changing the draft");
+resizeDraft.Reload(0, 0, ReadabilityMode.Auto);
+Check(resizeDraft.WindowResizeMode == WindowResizeMode.Off && !resizeDraft.IsDirty, "Legacy Reload defaults to Off");
+
 var motion = new LanguageToastMotion();
 motion.Show(0);
 Check(motion.Y == 76, "F2 starts outside the top edge");
@@ -75,6 +92,11 @@ try
     byte[] original = File.ReadAllBytes(path);
     DialogueSettings.Begin();
     var draft = DialogueSettings.Edit;
+    Check(draft.WindowResizeMode == WindowResizeMode.AspectRatio, "PC config defaults to AspectRatio");
+    DialogueSettings.PreviewWindowResizeMode(WindowResizeMode.Free);
+    Check(DialogueSettings.CurrentWindowResizeMode == WindowResizeMode.Free && draft.IsDirty &&
+        Config.WindowResizeMode.Value == WindowResizeMode.AspectRatio, "Live resize preview leaves config unchanged");
+    draft.Discard();
     Check(draft.Readability == ReadabilityMode.Auto && !draft.IsDirty, "Initial draft uses persisted mode");
     foreach (float alpha in new[] { .74f, .75f, .75000006f, .754f, .756f, .76f, 1f })
     {
@@ -174,10 +196,13 @@ try
     Check(!DialogueSettings.ReadabilityEnabled, "Discard after save returns to the new saved baseline");
 
     DialogueSettings.Begin(); DialogueSettings.CycleReadability(); DialogueSettings.Preview(true, 0.5f);
+    DialogueSettings.PreviewWindowResizeMode(WindowResizeMode.Free);
     byte[] saved = File.ReadAllBytes(path);
     using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
     {
         Check(!DialogueSettings.Commit(), "Atomic replacement rejects a locked cfg");
+        Check(Config.WindowResizeMode.Value == WindowResizeMode.AspectRatio &&
+            DialogueSettings.CurrentWindowResizeMode == WindowResizeMode.Free, "Failed commit rolls back resize config and retains preview");
         Check(File.ReadAllBytes(path).AsSpan().SequenceEqual(saved), "Failed combined save preserves every byte");
         Check(!Config.AutoReadability.Value && !Config.ModifyText.Value && Config.CgModeAlpha.Value == 0f,
             "Failed save rolls back both mode flags and numeric config memory");
@@ -189,6 +214,8 @@ try
     Check(DialogueSettings.Commit(), "Same preview can be saved after unlocking");
     DialogueSettings.End();
     var retry = new ConfigFile(path, false);
+    Check(retry.Bind("General", "WindowResizeMode", WindowResizeMode.Off).Value == WindowResizeMode.Free,
+        "ConfigFileSnapshot writes Free with the other settings after retry");
     Check(retry.Bind("Message.Text", "AutoReadability", false).Value && retry.Bind("Message.Text", "Modified", false).Value
         && retry.Bind("Message.Window", "CgModeAlpha", 0f).Value == .5f, "Retry writes both flags and slider in one file");
     Check(retry.Bind("External", "Unbound", "lost").Value == "보존", "Atomic save preserves unbound user settings");
@@ -223,12 +250,11 @@ try
     DialogueSettings.CycleReadability();
     saved = File.ReadAllBytes(path);
     File.Delete(path);
-    Check(!DialogueSettings.Commit() && !Config.ModifyText.Value && DialogueSettings.Edit.IsDirty,
-        "Missing snapshot rejects save without accepting the preview");
-    File.WriteAllBytes(path, saved);
-    Check(DialogueSettings.Commit(), "Save recovers after missing cfg is restored");
+    Check(DialogueSettings.Commit() && File.Exists(path) && Config.ModifyText.Value && !DialogueSettings.Edit.IsDirty,
+        "Deleted cfg is recreated atomically from live bound entries");
     var reread = new ConfigFile(path, false);
-    Check(reread.Bind("Other", "Keep", "lost").Value == "사용자 설정", "Unrelated values survive saves, failure, retry and reload");
+    Check(reread.Bind("Message.Text", "Modified", false).Value && reread.Bind("Other", "Keep", "lost").Value == "사용자 설정",
+        "Unrelated values survive saves, failure, retry, deletion recovery and reload");
 
     // Exercise the actual FPS service and transaction with a native frame-target adapter.
     DialogueSettings.End();
@@ -340,12 +366,15 @@ try
     DialogueSettings.Begin();
     DialogueSettings.ToggleTranslation();
     Check(WindowTitleNative.Windows[1] == WindowTitleServiceTests.Japanese, "Options preview switches the title immediately");
+    DialogueSettings.ToggleShowFpsInTitle();
+    Check(!DialogueSettings.ShowFpsInTitleEnabled && Config.ShowFpsInTitle.Value && DialogueSettings.Edit.IsDirty,
+        "Options title FPS toggle previews without saving");
     WindowTitleService.Shutdown();
     DialogueSettings.ToggleHotkey();
     Check(!TranslationState.IsEnabled && !TranslationState.ToggleHotkeyEnabled && Config.Translation.Value,
         "Options translation/hotkey toggles preview live without saving");
-    Check(DialogueSettings.Commit() && !Config.Translation.Value && !Config.ToggleHotkeyEnabled.Value && TranslationState.SessionOverride == null,
-        "Committing Options persists translation/hotkey defaults and clears session override");
+    Check(DialogueSettings.Commit() && !Config.Translation.Value && !Config.ToggleHotkeyEnabled.Value && !Config.ShowFpsInTitle.Value && TranslationState.SessionOverride == null,
+        "Committing Options persists translation/hotkey/titleFps defaults and clears session override");
     DialogueSettings.End();
 
     Config.Translation.Value = true; Config.ToggleHotkeyEnabled.Value = true; DialogueSettings.Reload();
@@ -367,6 +396,21 @@ try
     DisplayForms.Clear();
     DisplayForms.Remember("A","가"); DisplayForms.Remember("A","나");
     Check(!DisplayForms.TryGet("A", out _),"Never guess ambiguous formatted labels");
+
+    DialogueSettings.Begin();
+    foreach (var mode in new[] { WindowResizeMode.Off, WindowResizeMode.AspectRatio, WindowResizeMode.Free })
+    {
+        DialogueSettings.PreviewWindowResizeMode(mode);
+        Check(DialogueSettings.Edit.IsDirty && DialogueSettings.Commit(), $"Commit resize mode {mode}");
+        var fallback = mode == WindowResizeMode.Off ? WindowResizeMode.Free : WindowResizeMode.Off;
+        Check(new ConfigFile(path, false).Bind("General", "WindowResizeMode", fallback).Value == mode,
+            $"Atomic resize mode round trip for {mode}");
+        DialogueSettings.PreviewWindowResizeMode(fallback);
+        Plugin.ConfigFile.Reload();
+        update();
+        Check(!DialogueSettings.Edit.IsDirty && DialogueSettings.CurrentWindowResizeMode == mode, $"Reload restores {mode}");
+    }
+    DialogueSettings.End();
 
     // Verify bounded shop / exchange / coupon / period rules in UiTextLookup.
     var emptyDict = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -394,4 +438,15 @@ finally
 {
     if (File.Exists(path)) File.Delete(path);
     Directory.Delete(directory);
+}
+
+// The settings tests leave the Win32 service inactive.
+namespace UnityEngine
+{
+    internal enum FullScreenMode { Windowed }
+    internal static class Screen
+    {
+        internal static bool fullScreen => false;
+        internal static FullScreenMode fullScreenMode => FullScreenMode.Windowed;
+    }
 }

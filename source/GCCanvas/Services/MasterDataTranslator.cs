@@ -10,6 +10,7 @@ public sealed partial class MasterDataTranslator
     private readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> _tables = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _plain = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
+    private readonly Dictionary<(int LineIndex, string SourceLine), string> _rareGetLines = new();
     private readonly HashSet<(string, string)> _delimited = new();
     private readonly DisplayTemplates _templates;
 
@@ -34,6 +35,19 @@ public sealed partial class MasterDataTranslator
                     string key = Normalize(jp), value = Normalize(ko);
                     if (field == "ml_name") AddUnique(_names, key, value);
                     AddUnique(map, key, value);
+                    if (table == "mLayers" && field == "ml_rare_get_message")
+                    {
+                        var jpLines = key.Trim().Split('\n');
+                        var koLines = value.Trim().Split('\n');
+                        for (int i = 0; i < jpLines.Length; i++)
+                        {
+                            var slot = (i, jpLines[i]);
+                            string koLine = i < koLines.Length ? koLines[i] : "";
+                            // Null marks a conflict. An empty translation intentionally clears the slot.
+                            if (!_rareGetLines.TryAdd(slot, koLine) && _rareGetLines[slot] != koLine)
+                                _rareGetLines[slot] = null;
+                        }
+                    }
                     // A voice credit can also be an unrelated name or ordinary UI text.
                     if (field == "ml_cv_name") continue;
                     AddUnique(_plain, key, value);
@@ -90,6 +104,31 @@ public sealed partial class MasterDataTranslator
         string source = cut < 0 ? original : original[..cut];
         if (!entries.TryGetValue(Normalize(source), out var ko) || string.IsNullOrEmpty(ko)) return false;
         translated = Styled(ko, source) + (cut < 0 ? "" : original[cut..]);
+        return true;
+    }
+
+    public bool TryRareGetLine(int lineIndex, string sourceLine, string[] allLines, out string translated)
+    {
+        translated = null;
+        if (lineIndex < 0 || string.IsNullOrEmpty(sourceLine)) return false;
+        string normSource = Normalize(sourceLine);
+        if (allLines != null && lineIndex < allLines.Length &&
+            Normalize(allLines[lineIndex] ?? "") == normSource)
+        {
+            int count = allLines.Length;
+            while (count > lineIndex + 1 && string.IsNullOrEmpty(allLines[count - 1])) count--;
+            string fullJoined = string.Join("\n", allLines, 0, count);
+            if (TryField("mLayers", "ml_rare_get_message", fullJoined, out var fullKo))
+            {
+                var koLines = Normalize(fullKo).Trim().Split('\n');
+                translated = lineIndex < koLines.Length ? Styled(koLines[lineIndex], sourceLine) : "";
+                return true;
+            }
+        }
+
+        // The first TMP slot can render before its sibling has been assigned.
+        if (!_rareGetLines.TryGetValue((lineIndex, normSource), out var koLine) || koLine == null) return false;
+        translated = Styled(koLine, sourceLine);
         return true;
     }
 

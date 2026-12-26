@@ -16,21 +16,21 @@ internal static class TextConfigTests
         var matcher = new TextConfigMatcher();
         const string source = "本日あと3回";
         void Wins(string expected) =>
-            Check(matcher.Match(10, source)?.Key == expected, "Expected winner " + expected);
+            Check(matcher.Match(1000, source)?.Key == expected, "Expected winner " + expected);
 
-        matcher.Observe(10, "本日あと{0}回", null, "specific");
-        matcher.Observe(10, "本日{0}回", null, "broad");
+        matcher.Observe(1000, "本日あと{0}回", null, "specific");
+        matcher.Observe(1000, "本日{0}回", null, "broad");
         Wins("specific");
-        matcher.Observe(10, "本日あと{0}{1}回", null, "adjacent");
+        matcher.Observe(1000, "本日あと{0}{1}回", null, "adjacent");
         Wins("specific");
-        matcher.Observe(10, "本日あと{1}回", null, "recent");
+        matcher.Observe(1000, "本日あと{1}回", null, "recent");
         Wins("recent");
-        matcher.Observe(10, source, "오늘 3회 남음", "literal");
-        matcher.Observe(10, "本日あと{0}回", null, "later");
+        matcher.Observe(1000, source, "오늘 3회 남음", "literal");
+        matcher.Observe(1000, "本日あと{0}回", null, "later");
         Wins("literal");
-        Check(matcher.Match(10, "1,000") == null, "Counter hijacked");
-        Check(matcher.Match(16, source)?.Key == "literal", "Expired on last valid frame");
-        Check(matcher.Match(17, source) == null && matcher.Count == 0, "Expired entries retained");
+        Check(matcher.Match(1000, "1,000") == null, "Counter hijacked");
+        Check(matcher.Match(1000 + TextConfigMatcher.MaxAgeMs, source)?.Key == "literal", "Expired on last valid ms");
+        Check(matcher.Match(1000 + TextConfigMatcher.MaxAgeMs + 1, source) == null && matcher.Count == 0, "Expired entries retained");
 
         foreach (var (template, value) in new[] {
             ("{0}", "任意"), ("{0}{1}", "任意"), ("{0} / {1}", "1 / 3"),
@@ -38,19 +38,21 @@ internal static class TextConfigTests
             ("{0}回", "あと4回"), ("{0}位", "順位"), ("残り" + string.Concat(Enumerable.Repeat("{0}", 13)), "残り1") })
         {
             matcher.Clear();
-            matcher.Observe(10, template, null, "weak");
-            Check(matcher.Match(10, value) == null, "Matched weak template " + template);
+            matcher.Observe(1000, template, null, "weak");
+            Check(matcher.Match(1000, value) == null, "Matched weak template " + template);
         }
         matcher.Clear();
         for (int i = 0; i <= TextConfigMatcher.Capacity; i++)
-            matcher.Observe(20, "候補" + i, "후보" + i, i.ToString());
-        Check(matcher.Count == 32 && matcher.Match(20, "候補0") == null &&
-            matcher.Match(20, "候補1")?.Key == "1" && matcher.Match(20, "候補32")?.Key == "32", "Ring eviction");
-        matcher.Observe(27, "新規", null, "only");
+            matcher.Observe(2000, "候補" + i, "후보" + i, i.ToString());
+        Check(matcher.Count == 32 && matcher.Match(2000, "候補0") == null &&
+            matcher.Match(2000, "候補1")?.Key == "1" && matcher.Match(2000, "候補32")?.Key == "32", "Ring eviction");
+        matcher.Observe(2000 + TextConfigMatcher.MaxAgeMs + 1, "新規", null, "only");
         Check(matcher.Count == 1, "Observe did not prune expired entries");
         matcher.Clear();
-        Check(matcher.Match(27, "新規") == null, "Clear retained observations");
+        Check(matcher.Match(2000 + TextConfigMatcher.MaxAgeMs + 1, "新規") == null, "Clear retained observations");
 
+        long nowMs = 5000;
+        TextConfigPatch.Now = () => nowMs;
         const string templateA = "あと{0}回", templateB = "本日あと{0}回";
         static MasterDataTranslator Edition(string prefix) => new(new()
         {
@@ -70,7 +72,8 @@ internal static class TextConfigTests
             label.SetText($"あと{i}回");
             Check(TextConfigPatch.TryGet(label, label.text, out var result) && result == $"A{i}회" &&
                 label.Visible == result && label.text == $"あと{i}回", "Repeated assignment " + i);
-            Time.frameCount++;
+            Time.frameCount += 6; // Simulate 240 FPS high frame advance (24 frames in 100ms)
+            nowMs += 20;
         }
         TextConfigPatch.Observe(source, "literal");
         TextConfigPatch.Observe(templateB, "B");
@@ -94,6 +97,7 @@ internal static class TextConfigTests
         UiPatch.RefreshActiveTexts();
         Check(labels.All(t => t.Visible == t.text) && labels[0].text == source, "F2 changed native source");
         TranslationState.IsEnabled = true;
+        TextConfigPatch.Now = static () => Environment.TickCount64;
         TextConfigPatch.Clear();
         UiPatch.Clear();
         Check(!TextConfigPatch.TryGet(labels[0], source, out _), "Clear retained binding");
@@ -108,11 +112,13 @@ internal static class TextConfigTests
         UiPatch.Publish(ui);
         TextConfigPatch.Initialize();
         TranslationState.IsEnabled = true;
+        long slotNowMs = 10000;
+        TextConfigPatch.Now = () => slotNowMs;
         var label = new TMP_Text();
 
         void VerifyCase(string key, string template, string jp, string expectedKo, bool checkExpiredFallback)
         {
-            // 1. Within 6-frame TextConfigMatcher window
+            // 1. Within 150ms TextConfigMatcher window (FPS-independent)
             TextConfigPatch.Observe(template, key);
             label.Set(jp);
             Check(label.Visible == expectedKo, $"[Active {key}] {jp} -> {label.Visible} (expected {expectedKo})");
@@ -126,10 +132,10 @@ internal static class TextConfigTests
             UiPatch.RefreshActiveTexts();
             Check(label.Visible == expectedKo, $"[F2 ON {key}] {label.Visible} != {expectedKo}");
 
-            // 3. After >6-frame async popup expiration
+            // 3. After >150ms async popup expiration
             if (checkExpiredFallback)
             {
-                Time.frameCount += TextConfigMatcher.MaxFrameAge + 2;
+                slotNowMs += TextConfigMatcher.MaxAgeMs + 20;
                 label.Set(jp);
                 Check(label.Visible == expectedKo, $"[Expired {key}] {jp} -> {label.Visible} (expected {expectedKo})");
             }
@@ -300,7 +306,7 @@ internal static class TextConfigTests
             "아르테의 장비를 다음과 교체하시겠습니까?\n\n장구：새장의 귀걸이",
             checkExpiredFallback: true);
 
-        Time.frameCount += TextConfigMatcher.MaxFrameAge + 2;
+        slotNowMs += TextConfigMatcher.MaxAgeMs + 20;
         label.Set("アルテの装備品を以下と入れ替えますか？\n\n装具：鳥籠のイヤリング\n装具：朝露のイヤリング");
         Check(label.Visible == "아르테의 장비를 다음과 교체하시겠습니까?\n\n장구：새장의 귀걸이\n장구：아침 이슬의 귀걸이",
             "Multi-line equipment replace fallback: " + label.Visible);
@@ -673,12 +679,12 @@ internal static class TextConfigTests
         var questSym = new Gc.Quest.QuestSymbol { symbolNameText = new TMP_Text() };
         questSym.symbolNameText.Parent = questSym;
         questSym.symbolNameText.Set("夢幻美術館");
-        Check(questSym.symbolNameText.Visible == "몽환미술관", "[1.0.8 QuestSymbol] " + questSym.symbolNameText.Visible);
+        Check(questSym.symbolNameText.Visible == "몽환 미술관", "[1.0.8 QuestSymbol] " + questSym.symbolNameText.Visible);
 
         var kwCell = new Gc.Database.NovelKeyWordCell { keywordText = new TMP_Text() };
         kwCell.keywordText.Parent = kwCell;
         kwCell.keywordText.Set("夢幻美術館");
-        Check(kwCell.keywordText.Visible == "몽환미술관", "[1.0.8 NovelKeyWordCell] " + kwCell.keywordText.Visible);
+        Check(kwCell.keywordText.Visible == "몽환 미술관", "[1.0.8 NovelKeyWordCell] " + kwCell.keywordText.Visible);
 
         // P2-1: ShopExchangeCharacterScrollCell secondary subunit slot binds to mFactors.ml_name (FactorMaster.get_Name).
         var shopAnim = new Gc.ExchangeCharacterNameAnimation { _text = new TMP_Text() };
@@ -884,6 +890,7 @@ internal static class TextConfigTests
         string pcu = "閉じる"; UiPatch.SetLegacyTextPrefix(preClearUnhook, ref pcu); preClearUnhook.text = pcu;
         preClearUnhook.text = "pre_clear_unhook"; // unhooked external write with zero prior refreshes
         TranslationState.IsEnabled = false;
+        TextConfigPatch.Now = static () => Environment.TickCount64;
         TextConfigPatch.Clear();
         UiPatch.Clear();
         TranslationState.IsEnabled = true;

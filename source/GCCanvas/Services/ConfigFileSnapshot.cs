@@ -12,11 +12,14 @@ public static class ConfigFileSnapshot
     public static void SaveAtomic(ConfigFile file)
     {
         string path = file.ConfigFilePath;
+        string dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            // Loading the copy lets BepInEx retain unbound keys as orphaned entries.
-            File.Copy(path, temp);
+            // Loading the existing copy lets BepInEx retain unbound keys as orphaned entries.
+            // If the live file was deleted externally, recreate it from bound entries instead of failing.
+            if (File.Exists(path)) File.Copy(path, temp);
             var metadata = (BepInPlugin)Attribute.GetCustomAttribute(typeof(Plugin), typeof(BepInPlugin));
             var staged = new ConfigFile(temp, false, metadata)
             {
@@ -42,7 +45,7 @@ public static class ConfigFileSnapshot
         }
         finally
         {
-            File.Delete(temp);
+            if (File.Exists(temp)) File.Delete(temp);
         }
     }
 }

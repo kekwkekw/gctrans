@@ -8,6 +8,8 @@ from image_data import collect_image_files, validate_image_index
 from legacy_semantic import compute, root_hash
 from build_manifests import previous_inventory
 from export_ui import export
+from contract_validation import decode_master_json
+from edition_limits import check_edition
 
 ZERO='0'*40
 BASE=json.loads(Path(__file__).with_name('baselines.json').read_bytes())
@@ -36,7 +38,7 @@ def source(root):
             ('novels/'+n+'.json',h) for n,h in m['novels'].items()]:
         need(re.fullmatch(r'(names|master|ui|novels/[0-9]{1,16})\.json',name),name)
         raw=read(name)
-        need(compute(json.loads(raw))==digest,name)
+        need(compute(decode_master_json(raw) if name == 'master.json' else json.loads(raw))==digest,name)
         data[name]=raw
     data['manifest.json']=read('manifest.json')
     return data,index
@@ -48,6 +50,7 @@ def generate(data,index,commit=ZERO,sequence=0):
         k:dict(bytes=len(v),sha256=sha(v)) for k,v in files.items()}))
     pointer=encode(dict(schema=1,locale='ko',sequence=sequence,sourceCommit=commit,
                         inventorySha256=sha(inventory),minRuntime=PRODUCT['version']))
+    check_edition(files,index,inventory,pointer)
     return files,inventory,pointer
 
 def require_community_archive(archive):
@@ -126,7 +129,7 @@ def canvas_data(data, index):
     merged = json.dumps(ui | extra, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     files = {**data, 'ui.json': merged.encode()}
     # Only replace untranslated source echoes. Future reviewed text wins.
-    master = json.loads(data['master.json'])
+    master = decode_master_json(data['master.json'])
     for table, fields in json.loads(Path(__file__).with_name('master-exact.ko.json').read_bytes()).items():
         for field, entries in fields.items():
             labels = master[table][field]

@@ -1,7 +1,7 @@
 """Exercise a real installer in pre-populated fixtures. Never operate on a game."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-import sys, subprocess, hashlib, configparser, json, time
+import sys, subprocess, hashlib, configparser, json, time, shutil, tempfile
 from product import PRODUCT, ROOT
 OLD='BepInEx/plugins/GCMod/GCMod.dll'
 NEW='BepInEx/plugins/GCCanvas/GCCanvas.dll'
@@ -35,6 +35,12 @@ def test(folder,package,fixture=False):
     def action(cmd):return run(folder,setup,cmd)
     action('plan')
     require(snapshot(folder)==before and not (folder/STORE).exists(),'Plan wrote files')
+    if folder.name=='fresh':
+        with tempfile.TemporaryDirectory(dir=folder) as inside:
+            copied=Path(inside)/'Setup.exe'
+            shutil.copyfile(setup,copied)
+            shutil.copyfile(package/'payload.zip',Path(inside)/'payload.zip')
+            run(folder,copied,'plan',expected=1)
     action('apply')
     require(sha(folder/NEW)==info['dll'] and not (folder/OLD).exists(),'Wrong plugin')
     require(all(sha(folder/k)==v for k,v in before.items() if k!=OLD),'Original file changed')

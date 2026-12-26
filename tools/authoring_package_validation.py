@@ -1,7 +1,7 @@
 """Whole-package checks for review imports and staged Novel updates."""
 from pathlib import Path, PurePosixPath
 import hashlib
-from contract_validation import read_json, validate_package
+from contract_validation import read_json, decode_master_json, validate_package
 
 def verify(root:Path, *, source_tree=False):
     root=root.resolve();release=read_json(root/'release-manifest.json')
@@ -17,6 +17,7 @@ def verify(root:Path, *, source_tree=False):
         raw=target.read_bytes();total+=len(raw)
         if len(raw)!=entry['size'] or hashlib.sha256(raw).hexdigest()!=entry['sha256']:
             raise ValueError('PAYLOAD_MISMATCH:'+path)
+        if path == 'master.json': decode_master_json(raw)
         entries[path]=entry
     actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
     if source_tree:

@@ -6,8 +6,20 @@ read unchanged Novel payloads or edit the legacy Novel registration manifest.
 from __future__ import annotations
 import argparse, hashlib, json, re, os, uuid
 from pathlib import Path, PurePosixPath
-from contract_validation import read_json, ContractError
+import warnings
+from contract_validation import read_json, read_component_json, ContractError
 from legacy_semantic import compute as legacy_hash, root_hash
+
+def master_size_report(before, after):
+    threshold = max(65536, min(1024 * 1024, (before + 3) // 4))
+    return dict(before_bytes=before, after_bytes=after, delta_bytes=after-before,
+                warning='MASTER_SIZE_GROWTH' if before > 0 and after-before >= threshold else None)
+
+def check_master_growth(before, after):
+    """A diagnostic only. Do not change the inventory or impose a local quota."""
+    if master_size_report(before, after)['warning']:
+        warnings.warn(f'MASTER_SIZE_GROWTH before={before} after={after} delta={after-before} bytes',
+                      RuntimeWarning, stacklevel=2)
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()
 def encode(x): return (json.dumps(x, ensure_ascii=False, sort_keys=True, indent=2)+'\n').encode('utf-8')
@@ -163,7 +175,7 @@ def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(
             raise ContractError('REGISTERED_NOVEL_REMOVE_REQUIRES_UNREGISTER')
     for path in add+modify:
         if path in {'master.json','names.json','ui.json','images.json'}:
-            value = sha(safe_path(root,path).read_bytes()) if path == 'images.json' else legacy_hash(read_json(safe_path(root, path)))
+            value = sha(safe_path(root,path).read_bytes()) if path == 'images.json' else legacy_hash(read_component_json(safe_path(root, path), path))
             if semantic.get(path[:-5]) != value: semantic[path[:-5]] = value; semantic_changed = True
         elif path.startswith('novels/') and Path(path).stem in semantic['novels']:
             value = legacy_hash(read_json(safe_path(root, path))); identity = Path(path).stem
@@ -181,6 +193,8 @@ def build(root: Path, legacy_receipt: Path | None = None, changed=(), *, added=(
     for path in add+modify:
         if path == 'manifest.json' and semantic_raw is not None: continue
         raw = safe_path(root, path).read_bytes()
+        if path == 'master.json' and path in entries:
+            check_master_growth(entries[path]['size'], len(raw))
         entries[path] = {'path':path,'size':len(raw),'sha256':sha(raw),'kind':component_kind(path)}
     current_ui = ['ui/resources.json','ui/bindings.json']
     current_ui += sorted(p.relative_to(root).as_posix() for p in (root/'layout').glob('*.json'))

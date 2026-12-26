@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -20,7 +21,7 @@ namespace GCCanvas;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BasePlugin
 {
-    private const int HttpTimeoutSeconds = 30;
+    private const int HttpTimeoutSeconds = 60;
 
     private const int PooledConnectionLifetimeMinutes = 5;
 
@@ -41,9 +42,13 @@ public class Plugin : BasePlugin
 
     public override void Load()
     {
-        if (File.Exists(Path.Combine(Paths.PluginPath, "GCMod", "GCMod.dll")))
-            throw new InvalidOperationException("Run the migration tool before loading GCCanvas.");
         Log = ((BasePlugin)this).Log;
+        if (File.Exists(Path.Combine(Paths.PluginPath, "GCMod", "GCMod.dll")))
+        {
+            const string message = "GCMod.dll과 GCCanvas.dll이 함께 설치되어 있습니다. GCMod.dll을 제거하거나 Setup.exe(migrate)로 이관하세요.";
+            Log.LogError(message);
+            throw new InvalidOperationException(message);
+        }
         _loadFailureShown = false;
         try
         {
@@ -59,6 +64,7 @@ public class Plugin : BasePlugin
             InputHost = (MonoBehaviour)(object)((BasePlugin)this).AddComponent<HotkeyAndQolController>();
             Initialize();
             PatchManager.Initialize();
+            WindowResizeService.Initialize();
             Trans.Initialize();
         }
         catch
@@ -98,11 +104,12 @@ public class Plugin : BasePlugin
         _httpClient = new HttpClient(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5.0),
-            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2.0)
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(PooledConnectionLifetimeMinutes),
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(PooledConnectionIdleTimeoutMinutes)
         })
         {
-            Timeout = TimeSpan.FromSeconds(30.0)
+            Timeout = TimeSpan.FromSeconds(HttpTimeoutSeconds)
         };
         Trans = new TranslationManager(() =>
         {
@@ -128,6 +135,7 @@ public class Plugin : BasePlugin
             return false;
         }
         WindowTitleService.Shutdown();
+        WindowResizeService.Shutdown();
         Trans?.Dispose();
         Trans = null;
         if (GCCanvas.Config.MasterDataTables != null) GCCanvas.Config.MasterDataTables.SettingChanged -= OnDataChanged;

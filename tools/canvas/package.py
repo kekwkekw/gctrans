@@ -3,9 +3,21 @@ import json,os,subprocess,zipfile,argparse,re
 from pathlib import Path
 from product import PRODUCT,ROOT,verify_build
 from edition import BASE,sha,need,put
+from edition_limits import check_edition, check_file
 HERE=Path(__file__).resolve().parent
 PLUGIN='BepInEx/plugins/GCCanvas/'
 CONFIG='BepInEx/config/'+PRODUCT['guid']+'.cfg'
+
+def render_install_readme(kind):
+    def version_key(version):
+        release, _, rc = version.partition('-rc.')
+        return tuple(map(int, release.split('.'))), not rc, int(rc or 0)
+    upgrades = ', '.join(sorted(BASE['upgrades'], key=version_key, reverse=True))
+    # The repository copy has a standalone header followed by the shared instructions.
+    _, instructions = (HERE/'INSTALL_KO.txt').read_text(encoding='utf-8').split('\n\n', 1)
+    return (f"GCCanvas {PRODUCT['version']}  |  걸즈 크리에이션 한국어 모드  |  Windows x64  |  .NET Framework 4.8\n"
+            f"패키지 종류  |  {kind}\n"
+            f"update 지원 버전  |  {upgrades}\n\n{instructions}")
 
 def compile_setup(dest,kind,dll,payload,qa=None,faults=False):
     # Bind executable to this exact payload, including all archive paths.
@@ -29,6 +41,7 @@ internal static class Product {{
     csc = Path(sdk.split('[', 1)[1].removesuffix(']'))/version/'Roslyn/bincore/csc.dll'
     refs=['mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.IO.Compression','System.IO.Compression.FileSystem']
     subprocess.run(['dotnet',str(csc),'/noconfig','/nostdlib+','/nologo','/deterministic+','/platform:x64','/optimize+','/target:exe',
+                    '/win32manifest:'+str(HERE/'setup'/'app.manifest'),
                     '/out:'+str(dest/'Setup.exe'),*(['/define:INSTALLER_TEST'] if faults else []),
                     *['/reference:'+str(fw/(n+'.dll')) for n in refs],str(generated),*map(str,sorted((HERE/'setup').glob('*.cs')))],check=True)
 
@@ -58,6 +71,14 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
     raw_pointer=(edition/'edition.json').read_bytes()
     pointer=check_runtime(raw_pointer,stable.read_bytes() if stable is not None else None)
     need(pointer['inventorySha256']==sha(listing),'Wrong inventory')
+    metadata=json.loads(listing)
+    index=metadata['imageIndex']
+    need(re.fullmatch(r'image-indexes/[0-9a-f]{64}\.json',index),'Invalid image index')
+    for name,entry in metadata['files'].items():
+        check_file(name,entry['bytes'])
+    core={name:(edition/name).read_bytes() for name in ('names.json','master.json','ui.json',index)}
+    need(core.keys() <= metadata['files'].keys(),'Missing core inventory entry')
+    check_edition(core,index,listing,raw_pointer)
     if PRODUCT['phase']:
         need(pointer['sequence']==0 and pointer['sourceCommit']=='0'*40,'Preview requires a local edition')
     else:
@@ -80,9 +101,9 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
         add(CONFIG,(ROOT/'candidate/GCCanvas.cfg').read_bytes())
         add(PLUGIN+'data/ko/edition.json',raw_pointer)
         add(PLUGIN+'data/ko/inventory.json',listing)
-        for k,v in sorted(json.loads(listing)['files'].items()):
+        for k,v in sorted(metadata['files'].items()):
             need(re.fullmatch(r'(names|master|ui|novels/[0-9]+|image-indexes/[0-9a-f]{64})\.json|images/[0-9a-f]{64}\.png',k),k)
-            raw=(edition/k).read_bytes()
+            raw=core[k] if k in core else (edition/k).read_bytes()
             need(sha(raw)==v['sha256'] and len(raw)==v['bytes'],k)
             add(PLUGIN+'data/ko/'+k,raw)
     put(out/'notices/LICENSE',(ROOT/'LICENSE').read_bytes())
@@ -96,7 +117,7 @@ def package(out,edition,base,kind,qa=None,faults=False,stable=None):
                 z.write(out/item,item)
             for f in sorted((out/'notices').rglob('*')):
                 if f.is_file():z.write(f,f.relative_to(out))
-            z.write(HERE/'INSTALL_KO.txt','INSTALL_KO.txt')
+            z.writestr('INSTALL_KO.txt',render_install_readme(kind).encode('utf-8'))
         put(out/'SHA256SUMS.txt',(sha(archive.read_bytes())+'  '+archive.name+'\n').encode())
     print(kind,info['payload'],flush=True)
 if __name__=='__main__':

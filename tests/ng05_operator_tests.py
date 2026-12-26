@@ -2,7 +2,7 @@
 import copy,subprocess,sys,tempfile,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'tools'));sys.path.insert(0,str(ROOT/'tests'))
-from contract_validation import read_json
+from contract_validation import read_json, read_master_json
 from build_manifests import encode
 from update.diff_review import fingerprint,source_snapshot_input,source_fingerprint,apply_row
 from update.apply_review import apply_review,freeze_input,validate_review
@@ -51,7 +51,7 @@ class OperatorTests(unittest.TestCase):
         review=self.ui();review['rows'][0]['source_basis']['kind']='observed_source';self.assertRaisesRegex(ValueError,'PACKAGE_TARGET',validate_review,review)
         review=self.ui();review['rows'][0]['unexpected']=[];self.assertRaisesRegex(ValueError,'CONTRACT',validate_review,review)
     def master(self):
-        doc=read_json(self.owned/'master.json');table=next(iter(doc));field=next(iter(doc[table]));jp=next(iter(doc[table][field]));keys=[table,field,jp]
+        doc=read_master_json(self.owned/'master.json');table=next(iter(doc));field=next(iter(doc[table]));jp=next(iter(doc[table][field]));keys=[table,field,jp]
         rows=[{'locator':{'table':table,'field':field,'id':i},'jp':jp,'context':{'record':i},'structure':{'field_type':'string'}} for i in ('record-1','record-2')]
         snap=source();snap['master']=rows;return doc,keys,snap
     def test_B01_full_key_explicit_scope_one_write(self):

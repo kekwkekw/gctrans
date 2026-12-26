@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)..\..\NuGet.Config</RestoreConfigFile>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\source\GCCanvas.Android\Core\MyPluginInfo.cs" Link="Android\MyPluginInfo.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Core\ModInfo.cs" Link="Android\ModInfo.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Core\Logger.cs" Link="Android\Logger.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Services\StarterSeed.cs" Link="Android\StarterSeed.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Services\ReceiptQueue.cs" Link="Android\ReceiptQueue.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Services\DialogueSettingsCommitter.cs" Link="Android\DialogueSettingsCommitter.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Services\StableChannel.cs" Link="Android\StableChannel.cs" />
+
+    <Compile Include="..\..\source\GCCanvas\Services\DialogueEditSession.cs" Link="Shared\DialogueEditSession.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\DisplayForms.cs" Link="Shared\DisplayForms.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\DisplayTemplates.cs" Link="Shared\DisplayTemplates.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\EditionFormat.cs" Link="Shared\EditionFormat.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\FrameBudgetPolicy.cs" Link="Shared\FrameBudgetPolicy.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\ImageCache.cs" Link="Shared\ImageCache.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\ImageCatalog.cs" Link="Shared\ImageCatalog.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\ImagePayloadStore.cs" Link="Shared\ImagePayloadStore.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\MasterComposition.cs" Link="Shared\MasterComposition.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\MasterDataTranslator.cs" Link="Shared\MasterDataTranslator.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\TextConfigForm.cs" Link="Shared\TextConfigForm.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\TextConfigMatcher.cs" Link="Shared\TextConfigMatcher.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\TextConfigSlots.cs" Link="Shared\TextConfigSlots.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\TranslationCache.cs" Link="Shared\TranslationCache.cs" />
+    <Compile Include="..\..\source\GCCanvas\Services\TranslationSession.cs" Link="Shared\TranslationSession.cs" />
+    <Compile Include="..\..\source\GCCanvas\Patches\UiTextLookup.cs" Link="Shared\UiTextLookup.cs" />
+  </ItemGroup>
+</Project>

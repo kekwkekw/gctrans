@@ -13,6 +13,7 @@ import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from export_ui import export, read
+from contract_validation import read_master_json
 from image_data import validate_images, collect_image_files
 from build_manifests import previous_inventory
 from update.process_lock import ProcessFileLock
@@ -35,7 +36,7 @@ def required_cfg(cfg):
 
 def verify_repo(repo):
     package=repo/'translations/ko'
-    validate_master_originals(read(package/'master.json'))
+    validate_master_originals(read_master_json(package/'master.json'))
     payload,info=export(package)
     if payload!=(package/'ui.json').read_bytes():raise ValueError('UI_EXPORT_STALE')
     previous_inventory(package)
@@ -50,7 +51,7 @@ def verify_repo(repo):
         if target.suffix=='.json':read(target)
     if not required_cfg(cfg_read((repo/'candidate/GCMod.cfg').read_bytes())):raise ValueError('RUNTIME_CFG_REQUIRES_KO_APPROVED_CDN_MASTER_ALL')
     if not (repo/'candidate/GCMod.dll').read_bytes().startswith(b'MZ'):raise ValueError('RUNTIME_DLL_REQUIRED')
-    return dict(info,status='PASS',master_keys=sum(len(v) for fs in read(package/'master.json').values() for v in fs.values()),
+    return dict(info,status='PASS',master_keys=sum(len(v) for fs in read_master_json(package/'master.json').values() for v in fs.values()),
                 novels=len(list((package/'novels').glob('*.json'))),native='NOT_RUN_OFFLINE')
 
 

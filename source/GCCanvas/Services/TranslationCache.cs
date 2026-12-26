@@ -16,6 +16,7 @@ public sealed class TranslationCache
     private readonly HttpClient _client;
     private readonly string _data, _cache;
     private readonly bool _personal, _preview;
+    private readonly long _imageDiskLimit;
     private Edition _edition;
     private Dictionary<string,DataFile> _files;
     private readonly ConcurrentDictionary<string, Dictionary<string,string>> _stories = new();
@@ -31,16 +32,19 @@ public sealed class TranslationCache
     internal string Commit => _edition.Commit;
     internal long Sequence => _edition.Sequence;
     internal bool RetryUpdate { get; private set; }
+    internal Version RequiredRuntime { get; private set; }
     internal bool Online { get; }
     private string Remote => Online ? _edition.Source : null;
 
-    public TranslationCache(string mode, string root, string language, HttpClient client, string cache, bool personal = false)
+    public TranslationCache(string mode, string root, string language, HttpClient client, string cache, bool personal = false,
+        long imageDiskLimit = (1024L - 8) * 1024 * 1024)
     {
         if (language != "ko" || !Path.IsPathFullyQualified(root))
             throw new ArgumentException("Expected Korean data and an absolute root");
         Root = root;
         _data = Path.Combine(root,Language);
         _personal = personal;
+        _imageDiskLimit = imageDiskLimit;
         _preview = mode == "preview" && !personal;
         Online = !personal && string.Equals("stable",mode,StringComparison.OrdinalIgnoreCase);
         _client = client;
@@ -110,7 +114,7 @@ public sealed class TranslationCache
         var catalog = ImageCatalog.ParseIndex(Utf8.GetString(await Payload(index,files[index],fetch,ct)));
         EditionFormat.Validate(catalog,files);
         ct.ThrowIfCancellationRequested();
-        ImageStore = new ImagePayloadStore(catalog,_client,Remote,_data,Path.Combine(_cache,"images"));
+        ImageStore = new ImagePayloadStore(catalog,_client,Remote,_data,Path.Combine(_cache,"images"),diskLimit: _imageDiskLimit);
         Names = names;
         Master = master;
         Ui = ui;
@@ -140,7 +144,7 @@ public sealed class TranslationCache
             if (!File.Exists(index)) return;
             var text = Utf8.GetString(Read(index,ImageCatalog.IndexMaxBytes) ?? throw new InvalidDataException()).TrimStart('\uFEFF');
             var catalog = indexes.Length == 1 ? ImageCatalog.ParseIndex(text) : ImageCatalog.Parse(text);
-            ImageStore = new ImagePayloadStore(catalog,_client,null,_data,Path.Combine(_cache,"images"));
+            ImageStore = new ImagePayloadStore(catalog,_client,null,_data,Path.Combine(_cache,"images"),diskLimit: _imageDiskLimit);
         }
         catch (Exception ex) { Logger.Warn("[Edition] personal images unavailable: " + ex.GetType().Name); }
     }
@@ -176,6 +180,7 @@ public sealed class TranslationCache
             Consider(Read(previous,4096),true);
         }
         RetryUpdate = false;
+        RequiredRuntime = null;
         if (Online && !localOnly)
         {
             try
@@ -186,7 +191,10 @@ public sealed class TranslationCache
                 if (high == null || remote.Sequence > high.Sequence || remote == high)
                 {
                     if (remote.Minimum > Version.Parse(MyPluginInfo.PLUGIN_VERSION))
+                    {
+                        RequiredRuntime = remote.Minimum;
                         Logger.Warn("[Edition] newer runtime required: " + remote.Minimum);
+                    }
                     else candidates.Insert(0,(remote,raw,true));
                 }
                 else Logger.Warn("[Edition] stale or conflicting response");
@@ -212,6 +220,7 @@ public sealed class TranslationCache
                         await ImageCache.Save(selected,item.raw,token);
                     }
                 }
+                if (!localOnly && !_personal && !_preview) PruneUnusedObjects(selected, previous);
                 return;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -224,6 +233,49 @@ public sealed class TranslationCache
             }
         }
         throw new InvalidDataException("No complete GCCanvas edition");
+    }
+
+    private void PruneUnusedObjects(string selectedPath, string previousPath)
+    {
+        try
+        {
+            string objectsDir = Path.Combine(_cache, "objects");
+            if (!Directory.Exists(objectsDir)) return;
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            if (!string.IsNullOrEmpty(_edition?.Digest)) keep.Add(_edition.Digest);
+            if (_files != null)
+                foreach (var entry in _files.Values) keep.Add(entry.Digest);
+            void RetainPointer(string pointerPath)
+            {
+                var raw = Read(pointerPath, 4096);
+                if (raw == null) return;
+                try
+                {
+                    var ed = EditionFormat.Parse(raw, true);
+                    keep.Add(ed.Digest);
+                    var listing = Read(Path.Combine(_data, "inventory.json"), MaxInventory);
+                    if (listing == null || EditionFormat.Hash(listing) != ed.Digest)
+                        listing = Read(Blob(ed.Digest), MaxInventory);
+                    if (listing == null || EditionFormat.Hash(listing) != ed.Digest) return;
+                    foreach (var entry in EditionFormat.Inventory(listing, out _).Values)
+                        keep.Add(entry.Digest);
+                }
+                catch { /* Ignore corrupt pointer during best-effort GC. */ }
+            }
+            RetainPointer(selectedPath);
+            RetainPointer(previousPath);
+            if (keep.Count == 0) return;
+            foreach (string file in Directory.EnumerateFiles(objectsDir))
+            {
+                string name = Path.GetFileName(file);
+                if (!EditionFormat.IsHash(name) || keep.Contains(name)) continue;
+                try { File.Delete(file); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { Logger.Warn("[Edition] object GC skipped: " + ex.Message); }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Logger.Warn("[Edition] object GC unavailable: " + ex.Message); }
     }
 
     internal Dictionary<string,string> ReadBundledStory(string id)

@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <LemonNet6 Condition="'$(LemonNet6)' == ''">D:\A90_ROOT\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6</LemonNet6>
+    <AndroidDependencyRoot Condition="'$(AndroidDependencyRoot)' == ''">$(GC_ANDROID_DEPENDENCY_ROOT)</AndroidDependencyRoot>
+    <AndroidDependencyRoot Condition="'$(AndroidDependencyRoot)' == ''">D:\A90_ROOT</AndroidDependencyRoot>
+    <LemonNet6 Condition="'$(LemonNet6)' == ''">$(LEMON_NET6_DIR)</LemonNet6>
+    <LemonNet6 Condition="'$(LemonNet6)' == ''">$(AndroidDependencyRoot)\_shared\tools\LemonLoader-v0.7.4-android.4\assets\LemonLoader\runtime\loader\net6</LemonNet6>
     <RestoreConfigFile>$(MSBuildThisFileDirectory)..\..\NuGet.Config</RestoreConfigFile>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>

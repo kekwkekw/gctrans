@@ -6,7 +6,8 @@ using DMM.OLG.Unity.Extensions.Novel;
 using UnityEngine;
 using System.Text.Json;
 
-var dictionary = JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(args[0]))!;
+string uiPath = args.Length > 0 ? args[0] : Path.Combine("translations", "ko", "ui.json");
+var dictionary = JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(uiPath))!;
 string Render(Component text, string value) => !UiTextScope.IsProtected(text) && UiTextLookup.TryTranslate(dictionary,value,out var translated) ? translated : value;
 var ordinary = new Component();
 foreach (var pair in dictionary.Where(p=>p.Key.Length==1))
@@ -135,11 +136,68 @@ Console.WriteLine("PASS: late publication, TMP buffer, wrapped skill, native set
 // Drive the actual TextConfig and UI patches with the published field, not a
 // reconstructed UI dictionary. Japanese backing buffers must survive toggles.
 var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,string>>>>(
-    File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(args[0])!, "master.json")))!;
+    File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(uiPath)!, "master.json")))!;
 {
     var cell = new TMPro.TMP_Text();
     TranslationState.IsEnabled = true;
     Plugin.Trans.Mapper = new MasterDataTranslator(master, ["*"]);
+    {
+        static void Check(bool ok, string message)
+        {
+            if (!ok) throw new Exception(message);
+        }
+
+        var messages = master["mLayers"]["ml_rare_get_message[]"];
+        Check(messages.Count == 228, $"Expected 228 rare messages, found {messages.Count}");
+        Check(messages.ContainsKey("夜は妖怪の世界だよ\n一緒に冒険に行かないかい？"), "Missing adventure message");
+        Check(messages.ContainsKey("もし、わたしがひな人形なら\n館長に隣にいてほしいな"), "Missing doll message");
+        int lines = 0;
+        foreach (var (jp, ko) in messages)
+        {
+            var jpLines = jp.Replace("\r\n", "\n").Trim().Split('\n');
+            var koLines = ko.Replace("\r\n", "\n").Trim().Split('\n');
+            var effect = new Gc.UnitGetEffect.FirstGetUnitEffect();
+            effect.messageTexts = jpLines.Select(line => new TMPro.TMP_Text { Parent = effect, text = line }).ToArray();
+            for (int i = 0; i < jpLines.Length; i++)
+            {
+                string expected = i < koLines.Length ? koLines[i] : "";
+                Check(MasterBindings.TryTranslate(effect.messageTexts[i], jpLines[i], out var actual) &&
+                    actual == expected, $"Rare message {jp}, slot {i}: {actual} != {expected}");
+                lines++;
+            }
+        }
+
+        var synthetic = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>
+        {
+            ["mLayers"] = new()
+            {
+                ["ml_rare_get_message[]"] = new()
+                {
+                    ["共通\n甲"] = "첫째\n가",
+                    ["共通\n乙"] = "둘째\n나",
+                    ["単独\r\n末尾"] = "한 줄"
+                }
+            }
+        };
+        var mapper = new MasterDataTranslator(synthetic, ["mLayers"]);
+        Check(mapper.TryRareGetLine(0, "共通", ["共通", "甲"], out var first) && first == "첫째",
+            "First complete rare message");
+        Check(mapper.TryRareGetLine(0, "共通", ["共通", "乙", null], out var second) && second == "둘째",
+            "Second complete rare message");
+        foreach (string pendingLine in new string[] { null, "" })
+        {
+            Check(!mapper.TryRareGetLine(0, "共通", ["共通", pendingLine], out _), "Ambiguous rare line");
+            Check(mapper.TryRareGetLine(0, "単独", ["単独", pendingLine], out var unique) && unique == "한 줄",
+                "Unique rare line during assignment");
+        }
+        Check(mapper.TryRareGetLine(1, "末尾", ["単独", "末尾"], out var blank) && blank == "",
+            "Short Korean rare message");
+        Check(mapper.TryRareGetLine(1, "末尾", null, out var fallback) && fallback == "",
+            "Short Korean rare message without context");
+        Check(!new MasterDataTranslator(synthetic, []).TryRareGetLine(0, "単独", ["単独", "末尾"], out _),
+            "Disabled mLayers");
+        Console.WriteLine($"PASS {messages.Count} rare messages, {lines} slots, context, conflicts, mid-loop and blank lines");
+    }
     UiPatch.Publish(dictionary);
     BioFlowTests.Check(master);
     SlotTests.CheckBindings(Plugin.Trans.Mapper);
@@ -439,15 +497,28 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             Equal(first.Visible, "비품");
             first.Parent = null;
 
-            TextConfigPatch.Observe("あと{0}回", "A");
-            first.Set("1,000");
-            Binding(first, a, null);
-            Time.frameCount += 3;
-            first.SetText(a);
-            Binding(first, a, "남은 횟수 3회");
-            Time.frameCount += 17;
-            first.Set(a);
-            Binding(first, a, null);
+            var prevNow = TextConfigPatch.Now;
+            long fakeNow = 10_000;
+            TextConfigPatch.Now = () => fakeNow;
+            try
+            {
+                TextConfigPatch.Observe("あと{0}回", "A");
+                first.Set("1,000");
+                Binding(first, a, null);
+                // 240 FPS resilience: 12 frames within 50 ms must still match.
+                Time.frameCount += 12;
+                fakeNow += 50;
+                first.SetText(a);
+                Binding(first, a, "남은 횟수 3회");
+                // Wall-clock expiry beyond MaxAgeMs (150 ms) must drop the entry.
+                fakeNow += 200;
+                first.Set(a);
+                Binding(first, a, null);
+            }
+            finally
+            {
+                TextConfigPatch.Now = prevNow;
+            }
 
             Binding(second, b, "5일 남음");
             second.SetText("閉じる");
@@ -476,14 +547,18 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
             Equal(cell.Visible, "비품");
         }
         cell.Parent = null;
+        long nowMs = 1000;
+        TextConfigPatch.Now = () => nowMs;
         TextConfigPatch.Observe("調度品", "Filter_Present_ProfileDecoration");
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
+        nowMs += 100; // 24 frames at 240 FPS — still within 150ms time window
         cell.Set("調度品");
         Equal(cell.Visible, "가구");
-        Time.frameCount += TextConfigMatcher.MaxFrameAge + 1;
+        nowMs += TextConfigMatcher.MaxAgeMs + 1;
         cell.Set("調度品");
         Equal(cell.Visible, "비품");
+        TextConfigPatch.Now = static () => Environment.TickCount64;
         TextConfigPatch.Clear();
         Console.WriteLine("PASS: separate artwork, shop category, static TextConfig and recycled source");
     }
@@ -779,8 +854,11 @@ namespace UnityEngine { public static class Time { public static int frameCount;
 namespace GCCanvas
 {
     public static class MyPluginInfo { public static string Build = "rc"; public const string PLUGIN_VERSION = "test"; }
-    public static class Plugin { public static Adapter Trans = new(), Log = new(); }
-    public class Adapter
+    public static class Plugin { public static TranslationManager Trans = new(), Log = new(); }
+}
+namespace GCCanvas.Services
+{
+    public class TranslationManager
     {
         public Dictionary<string,string> Names = new();
         public readonly List<string> Messages = new();
@@ -790,12 +868,28 @@ namespace GCCanvas
         public bool TryForwardLookupMaster(string s,out string text) { text=null;return Mapper != null && Mapper.TryForwardLookup(s,out text); }
         public bool TryName(string s,out string text) { text=null;return Mapper != null && Mapper.TryName(s,out text); }
         public MasterDataTranslator Mapper;
+        public bool TryRareGetLine(int index, string source, string[] lines, out string target)
+        {
+            target = null;
+            return Mapper?.TryRareGetLine(index, source, lines, out target) == true;
+        }
         public bool TryField(string t,string f,string s,out string text) {
             if (Mapper != null && s!="同文") return Mapper.TryField(t,f,s,out text);
             text=t=="slim_mLoadingTips" && s=="同文" ? f : null;return text!=null; }
     }
 }
 namespace GCCanvas.Services { public static class TranslationState { public static bool IsEnabled=true; } }
+namespace Gc.UnitGetEffect
+{
+    public class FirstGetUnitEffect : Component { public TMPro.TMP_Text[] messageTexts; }
+    public class GetUnitAppearanceMessage : Component { public TMPro.TMP_Text unitAppearanceMessage; }
+    public class UnitGetEffectCardData { public bool IsLayer; }
+    public class GetUnitInformation : Component
+    {
+        public UnitGetEffectCardData _cardData;
+        public TMPro.TMP_Text _mainNameText, _subNameText;
+    }
+}
 namespace Gc
 {
     public class NovelKeyWordDetailParts:Component { public TMPro.TMP_Text titleText, titleRubyText, detailText; }

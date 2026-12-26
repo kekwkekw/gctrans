@@ -32,6 +32,7 @@ public sealed class TranslationManager : IDisposable
     private long _storyRetry;
     private bool _online;
     private volatile bool _requested;
+    private bool _runtimeUpdateNotified;
 
     private void Start(bool localOnly)
     {
@@ -75,13 +76,22 @@ public sealed class TranslationManager : IDisposable
                 var ready = done.Result;
                 var c = ready.Cache;
                 if (c.RetryUpdate) _retryAt = Environment.TickCount64 + 60000;
-                if (_session == null || _session.Identity != ready.Identity || _session.Cache.Sequence != c.Sequence || _session.Cache.ImageStore == null && c.ImageStore != null)
+                if (c.RequiredRuntime != null && !_runtimeUpdateNotified)
                 {
+                    _runtimeUpdateNotified = true;
+                    NotificationService.Info("GCCanvas 업데이트 필요", $"최신 번역은 GCCanvas {c.RequiredRuntime} 이상이 필요합니다.");
+                }
+                if (_session == null || _session.Identity != ready.Identity ||
+                    _session.Cache.Sequence != c.Sequence || _session.Cache.Commit != c.Commit ||
+                    (_session.Cache.ImageStore == null && c.ImageStore != null))
+                {
+                    var previous = _session;
                     _session = ready;
                     DisplayForms.Clear();
                     GCCanvas.Patches.UiPatch.Publish(c.Ui);
                     try { GCCanvas.Patches.ImagePatch.Initialize(c.Root, c.Language, c.ImageStore); }
                     catch (Exception ex) { Logger.Warn("Image initialization failed: " + ex.Message); }
+                    finally { previous?.Cache.ImageStore?.Dispose(); }
                     Logger.Info($"[Edition] sequence={c.Sequence} inventory={c.Identity} commit={c.Commit} UI={c.Ui.Count} Names={c.Names.Count} Tables={c.Master.Count}");
                     PrepareNovel(CurrentNovelId);
                     changed = true;
@@ -149,6 +159,12 @@ public sealed class TranslationManager : IDisposable
         return _session?.Master.TryField(table, field, jp, out ko) == true;
     }
 
+    public bool TryRareGetLine(int lineIndex, string sourceLine, string[] allLines, out string translated)
+    {
+        translated = null;
+        return _session?.Master.TryRareGetLine(lineIndex, sourceLine, allLines, out translated) == true;
+    }
+
     public bool TryGetNovelTranslation(int id, out Dictionary<string, string> dictionary)
     {
         dictionary = id == CurrentNovelId ? _current : null;
@@ -201,8 +217,9 @@ public sealed class TranslationManager : IDisposable
                 if (t.IsCompletedSuccessfully) t.Result.Cache.ImageStore?.Dispose();
                 else _ = t.Exception;
             }, TaskScheduler.Default);
-            _stop.Dispose();
+            _session?.Cache.ImageStore?.Dispose();
             _session = null;
+            _stop.Dispose();
 
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,10 +35,11 @@ public sealed class TranslationManager : IDisposable
         _channel = new StableChannel(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2)
         });
-        _client = new HttpClient(_channel) { Timeout = TimeSpan.FromSeconds(30) };
+        _client = new HttpClient(_channel) { Timeout = TimeSpan.FromSeconds(60) };
         _client.DefaultRequestHeaders.UserAgent.ParseAdd($"{MyPluginInfo.PLUGIN_NAME}/{MyPluginInfo.Build}");
     }
 
@@ -47,6 +49,7 @@ public sealed class TranslationManager : IDisposable
     private Task<(TranslationSession Session, string Cdn)> _opening;
     private bool _local;
     private bool _cdnSettled;
+    private bool _runtimeUpdateNotified;
     private long _retryAt;
     private Task<Dictionary<string, string>> _story;
     private Dictionary<string, string> _current;
@@ -73,7 +76,7 @@ public sealed class TranslationManager : IDisposable
             token.ThrowIfCancellationRequested();
             string cacheRoot = Path.Combine(_userDataRoot, "cache", "v1");
             var cache = new TranslationCache(_online ? "stable" : "offline", _seedRoot, language,
-                _client, cacheRoot) { Lifetime = token };
+                _client, cacheRoot, imageDiskLimit: 256L * 1024 * 1024) { Lifetime = token };
             var session = await TranslationSession.OpenAsync(cache, enabled, localOnly, token, current).ConfigureAwait(false);
             try
             {
@@ -110,6 +113,11 @@ public sealed class TranslationManager : IDisposable
                 ReceiptBridge.SetCdnState(state);
                 if (state != "pending") _cdnSettled = true;
                 if (state == "deferred") _retryAt = Environment.TickCount64 + 60000;
+                if (c.RequiredRuntime != null && !_runtimeUpdateNotified)
+                {
+                    _runtimeUpdateNotified = true;
+                    NotificationService.Info("GCCanvas 업데이트 필요", $"최신 번역은 GCCanvas {c.RequiredRuntime} 이상이 필요합니다.");
+                }
                 if (_session == null || _session.Identity != ready.Identity ||
                     _session.Cache.Sequence != c.Sequence || _session.Cache.Commit != c.Commit ||
                     (_session.Cache.ImageStore == null && c.ImageStore != null))
@@ -190,6 +198,12 @@ public sealed class TranslationManager : IDisposable
     {
         ko = null;
         return _session?.Master.TryField(table, field, jp, out ko) == true;
+    }
+
+    public bool TryRareGetLine(int lineIndex, string sourceLine, string[] allLines, out string translated)
+    {
+        translated = null;
+        return _session?.Master.TryRareGetLine(lineIndex, sourceLine, allLines, out translated) == true;
     }
 
     public bool TryGetNovelTranslation(int id, out Dictionary<string, string> dictionary)

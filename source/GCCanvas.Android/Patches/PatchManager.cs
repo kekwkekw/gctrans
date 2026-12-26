@@ -10,6 +10,7 @@ public static class PatchManager
     private static readonly List<PatchOwner> Installed = new();
     private static bool _coreReady;
     internal static bool ImageReady { get; private set; }
+    internal static bool SignatureReady { get; private set; }
 
     private static bool Install(Type module)
     {
@@ -32,10 +33,11 @@ public static class PatchManager
     public static bool Initialize()
     {
         if (Installed.Count != 0) return _coreReady;
-        bool signature = Install(typeof(SignaturePatch));
+        SignatureReady = Install(typeof(SignaturePatch));
         bool story = Install(typeof(TranslationPatch));
         bool ui = Install(typeof(UiPatch));
-        if (!signature || !story || !ui) Plugin.NotifyLoadFailure();
+        if (!SignatureReady) Plugin.NotifySignatureFailure();
+        if (!story || !ui) Plugin.NotifyLoadFailure();
         Install(typeof(EnhancePatch));
         Install(typeof(VisualPatch));
         Install(typeof(CgMessageLayoutPatch));
@@ -54,12 +56,13 @@ public static class PatchManager
             Install(typeof(SkillArgumentPatch));
         }
         Install(typeof(SettingsUiPatch));
-        return _coreReady = signature && story && ui;
+        return _coreReady = SignatureReady && story && ui;
     }
 
     public static bool Uninstall()
     {
         _coreReady = false;
+        SignatureReady = false;
         ImageReady = false;
         // Release images while final-clear interception is still installed.
         try { ImagePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Image clear: {ex.Message}"); }

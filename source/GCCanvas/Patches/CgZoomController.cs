@@ -30,6 +30,7 @@ public static class CgZoomController
     private static readonly List<TargetState> Targets = new();
     private static UnityEngine.Object _owner;
     private static float _zoom = 1f;
+    private static int _lastScreenWidth, _lastScreenHeight;
     private static Vector2 _pan;
     private static readonly CgDragGesture Drag = new();
     private static Vector2 _dragStartMouse;
@@ -172,6 +173,10 @@ public static class CgZoomController
 
     public static void Tick(bool textInputFocused)
     {
+        int width = Screen.width, height = Screen.height;
+        if (IsZoomed && (width != _lastScreenWidth || height != _lastScreenHeight)) ResetTransformOnly();
+        _lastScreenWidth = width;
+        _lastScreenHeight = height;
         if (textInputFocused || !Application.isFocused) { EndDrag(); return; }
         if (!Config.CgZoomEnabled.Value)
         {

@@ -39,13 +39,15 @@ internal static class EditionFormat
     {
         using var doc = JsonDocument.Parse(bytes);
         var node = doc.RootElement;
-        Fields(node,"schema","locale","sequence","sourceCommit","inventorySha256","minRuntime");
+        Check(node.ValueKind == JsonValueKind.Object);
+        Check(node.TryGetProperty("schema", out var schema) && schema.GetInt32() == 1);
+        Check(node.TryGetProperty("minRuntime", out var minimum) && minimum.ValueKind == JsonValueKind.String);
+        Check(Version.TryParse(minimum.GetString(), out var version));
+        Check(node.GetProperty("locale").GetString() == "ko");
         var hash = node.GetProperty("inventorySha256").GetString();
         var commit = node.GetProperty("sourceCommit").GetString();
         var seq = node.GetProperty("sequence").GetInt64();
-        Check(node.GetProperty("schema").GetInt32() == 1 && node.GetProperty("locale").GetString() == "ko");
         Check(seq >= 0 && IsHash(hash) && commit != null && Regex.IsMatch(commit, @"\A[a-f0-9]{40}\z"));
-        Check(Version.TryParse(node.GetProperty("minRuntime").GetString(), out var version));
         var result = new Edition(seq, commit, hash, version);
         Check((result.Source != null) == (seq > 0) && (!published || seq > 0));
         return result;

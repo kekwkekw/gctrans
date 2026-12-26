@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from reconcile_master import flatten_master
+from contract_validation import read_master_json, write_master_json
 
 
 PLAN_SCHEMA = 'gc-master-coverage-v1'
@@ -31,7 +32,7 @@ def sha(path):
 
 def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    path.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
 
 
 def source_keys(snapshot):
@@ -42,8 +43,8 @@ def source_keys(snapshot):
 
 def plan(baseline, package, snapshot, baseline_ref):
     # Only the baseline keys are used to calculate coverage.
-    authority = set(flatten_master(read(baseline)))
-    current = flatten_master(read(package / 'master.json'))
+    authority = set(flatten_master(read_master_json(baseline)))
+    current = flatten_master(read_master_json(package / 'master.json'))
     observed = source_keys(snapshot)
     missing = sorted(authority - current.keys())
     return {'schema': PLAN_SCHEMA, 'baseline_ref': baseline_ref,
@@ -103,7 +104,7 @@ def apply_draft(package, proposal, rows):
     if sha(package / 'master.json') != proposal['current_master_sha256']:
         raise ValueError('MASTER_CHANGED_SINCE_PLAN')
     drafted = validate_draft(proposal, rows)
-    master = read(package / 'master.json')
+    master = read_master_json(package / 'master.json')
     before = flatten_master(master)
     for (t, f, jp), ko in drafted.items():
         if (t, f, jp) in before:
@@ -111,7 +112,7 @@ def apply_draft(package, proposal, rows):
         master.setdefault(t, {}).setdefault(f, {})[jp] = ko
     after = flatten_master(master)
     assert all(after[k] == v for k, v in before.items())
-    save(package / 'master.json', master)
+    write_master_json(package / 'master.json', master)
     from build_manifests import build
     build(package, modified=['master.json'])
     return {'status': 'DRAFT_APPLIED', 'added': len(drafted), 'modified': 0, 'removed': 0,
@@ -155,8 +156,8 @@ def apply_reviewed(package, proposal, additions, reviews):
     require_current_plan(proposal)
     if sha(package / 'master.json') != proposal['current_master_sha256']:
         raise ValueError('MASTER_CHANGED_SINCE_PLAN')
-    result, summary = reviewed_master(read(package / 'master.json'), proposal, additions, reviews)
-    save(package / 'master.json', result)
+    result, summary = reviewed_master(read_master_json(package / 'master.json'), proposal, additions, reviews)
+    write_master_json(package / 'master.json', result)
     from build_manifests import build
     build(package, modified=['master.json'])
     return dict(summary, status='REVIEW_APPLIED', master_sha256=sha(package / 'master.json'),

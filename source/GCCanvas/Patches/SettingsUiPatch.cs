@@ -21,8 +21,9 @@ public static class SettingsUiPatch
         public RectTransform Root, Body, ScreenRoot, ScreenBody;
         public ScreenSizeOptionArea ScreenArea;
         public NativeStyle Style;
-        public TextMeshProUGUI Status, ReadabilityValue, ReadabilityHint, TranslationValue, HotkeyValue, FrameRateHint;
+        public TextMeshProUGUI Status, ReadabilityValue, ReadabilityHint, TranslationValue, HotkeyValue, TitleFpsValue, FrameRateHint;
         public readonly TextMeshProUGUI[] FrameRateChoices = new TextMeshProUGUI[4];
+        public readonly TextMeshProUGUI[] ResizeChoices = new TextMeshProUGUI[3];
         public float Width;
         public readonly Slider[] Sliders = new Slider[2];
         public readonly TextMeshProUGUI[] Values = new TextMeshProUGUI[2];
@@ -72,7 +73,7 @@ public static class SettingsUiPatch
     public static bool IsOpen => current != null && current.Popup != null;
     private const float DialoguePanelHeight = 390f;
     private const float TranslationPanelHeight = 270f;
-    private const float FrameRatePanelHeight = 210f;
+    private const float FrameRatePanelHeight = 332f;
 
     [HarmonyPostfix, HarmonyPatch(typeof(OptionPopup), "SetupView")]
     public static void Setup(OptionPopup __instance)
@@ -240,15 +241,21 @@ public static class SettingsUiPatch
             view.HotkeyValue.text = edit.ToggleHotkeyEnabled ? "켜짐 (F2)" : "꺼짐";
             view.HotkeyValue.color = edit.ToggleHotkeyEnabled ? view.Style.Value.color : view.Style.Label.color;
         }
-        for (int i = 0; i < view.FrameRateChoices.Length; i++)
+        if (view.TitleFpsValue != null)
         {
-            var label = view.FrameRateChoices[i];
-            if (label == null) continue;
-            int fps = DialogueEditSession.SupportedFrameRates[i];
-            bool selected = edit.FrameRate == fps;
+            view.TitleFpsValue.text = edit.ShowFpsInTitle ? "켜짐" : "꺼짐";
+            view.TitleFpsValue.color = edit.ShowFpsInTitle ? view.Style.Value.color : view.Style.Label.color;
+        }
+        void StyleChoice(TextMeshProUGUI label, bool selected)
+        {
+            if (label == null) return;
             label.color = selected ? view.Style.Value.color : view.Style.Label.color;
             label.fontStyle = selected ? view.Style.Label.fontStyle | FontStyles.Bold : view.Style.Label.fontStyle;
         }
+        for (int i = 0; i < view.FrameRateChoices.Length; i++)
+            StyleChoice(view.FrameRateChoices[i], edit.FrameRate == DialogueEditSession.SupportedFrameRates[i]);
+        for (int i = 0; i < view.ResizeChoices.Length; i++)
+            StyleChoice(view.ResizeChoices[i], edit.WindowResizeMode == (WindowResizeMode)i);
         if (view.FrameRateHint != null)
             view.FrameRateHint.text = DialogueEditSession.IsSupportedFrameRate(edit.FrameRate)
                 ? "선택 즉시 미리보기됩니다. 설정 저장을 눌러 유지해 주세요."
@@ -313,7 +320,7 @@ public static class SettingsUiPatch
             new Vector2(0, -top), new Vector2(0, FrameRatePanelHeight - 16));
         display.pivot = new Vector2(0.5f, 1);
         CopyImage(display, view.Style.Panel).raycastTarget = false;
-        Label(view, display, "프레임 제한", 30, 14, width - 60, 40, 31).alignment = TextAlignmentOptions.Center;
+        Label(view, display, "화면 · 프레임", 30, 14, width - 60, 40, 31).alignment = TextAlignmentOptions.Center;
         var line = Rect("TitleLine", display, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(width - 100, 15));
         CopyImage(line, view.Style.TitleLine).raycastTarget = false;
         Label(view, display, "최대 프레임", 40, 82, width - 660, 52, 31);
@@ -326,7 +333,19 @@ public static class SettingsUiPatch
             view.FrameRateChoices[i] = Button(view, display, $"{fps} FPS", startX + i * (btnW + gap), 82, btnW, 52, null,
                 () => DialogueSettings.PreviewFrameRate(fps));
         }
-        view.FrameRateHint = Label(view, display, "", 40, 144, width - 80, 36, 26);
+        Label(view, display, "창 제목 FPS 표시", 40, 144, width - 380, 52, 31);
+        view.TitleFpsValue = Button(view, display, "", width - 310, 144, 270, 52, null, DialogueSettings.ToggleShowFpsInTitle);
+        Label(view, display, "창 크기 조절", 40, 206, width - 660, 52, 31);
+        float resizeWidth = (width - 40f - startX - 2 * gap) / 3;
+        void AddResizeChoice(WindowResizeMode mode, string text)
+        {
+            view.ResizeChoices[(int)mode] = Button(view, display, text, startX + (int)mode * (resizeWidth + gap),
+                206, resizeWidth, 52, null, () => DialogueSettings.PreviewWindowResizeMode(mode));
+        }
+        AddResizeChoice(WindowResizeMode.Off, "꺼짐");
+        AddResizeChoice(WindowResizeMode.AspectRatio, "비율 유지");
+        AddResizeChoice(WindowResizeMode.Free, "자유");
+        view.FrameRateHint = Label(view, display, "", 40, 268, width - 80, 36, 26);
     }
 
     private static void AddRow(View view, RectTransform parent, bool cg, float x)

@@ -2,13 +2,50 @@ using GCCanvas;
 using GCCanvas.Services;
 using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.IO.Compression;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
 static void Check(bool success, string reason)
 {
     if (!success) throw new Exception(reason);
+}
+static async Task CheckRedirects()
+{
+    const string origin = "https://raw.githubusercontent.com/kekwkekw/gctrans";
+    async Task Verify(bool allowed, params (int status, string location)[] replies)
+    {
+        int step = 0;
+        using var handler = new RedirectMock(uri =>
+        {
+            Check(step < replies.Length, "Unexpected extra HTTP request: " + uri);
+            var (status, location) = replies[step++];
+            var msg = new HttpResponseMessage((HttpStatusCode)status);
+            if (location != null) msg.Headers.TryAddWithoutValidation("Location", location);
+            if (status == 200) msg.Content = new ByteArrayContent(System.Text.Encoding.ASCII.GetBytes("ok"));
+            return msg;
+        });
+        using var client = new HttpClient(handler);
+        try
+        {
+            byte[] data = await ImageCache.Download(client, origin + "/start", 16, default);
+            Check(allowed && System.Text.Encoding.ASCII.GetString(data) == "ok" && step == replies.Length,
+                "Unexpected redirect success");
+        }
+        catch (HttpRequestException ex) when (!allowed && ex.Message == "Invalid or excessive download redirect")
+        {
+            Check(step == replies.Length, "Redirect stopped at wrong hop");
+        }
+    }
+    await Verify(true, (301, "/end"), (200, null));
+    await Verify(true, (302, "https://objects.githubusercontent.com/next"), (307, "/final"), (200, null));
+    await Verify(false, (308, "/one"), (301, "/two"), (302, "/three"));
+    await Verify(false, (302, "https://raw.githubusercontent.com.invalid/file"));
+    await Verify(false, (307, "http://raw.githubusercontent.com/file"));
+    await Verify(false, (308, null));
+    Console.WriteLine("PASS ImageCache GitHub-only redirect allowlist and hop limits");
 }
 var root=Path.GetFullPath(args[0]);
 if (args.Length == 2 && args[1] == "--live") { await LiveChannel.Verify(root); return; }
@@ -97,8 +134,11 @@ try
     Check((await Open()).Sequence==2,"Stale pointer");
     Publish(2,hash);
     Check((await Open()).Identity==next,"Conflicting sequence");
+    pointer["notes"]="future";
     Publish(3,hash,"b","99.0.0");
-    Check((await Open()).Identity==next,"Incompatible runtime");
+    Check(EditionFormat.Parse(server.Map[channel],true).Minimum == new Version(99,0,0),"Future pointer metadata");
+    var incompatible = await Open();
+    Check(incompatible.Identity==next && incompatible.RequiredRuntime == new Version(99, 0, 0),"Incompatible runtime");
     entries["files"]!["../GC.exe"]=entries["files"]!["ui.json"]!.DeepClone();
     var evil=Bytes(entries);
     var bad=EditionFormat.Hash(evil);
@@ -189,7 +229,19 @@ try
     var latest=await Open();
     Check(latest.ReadBundledStory("10004")==null && (await latest.LoadAsync("novels","10004",default))["原文"]=="수정2","edition change");
     Check(current.ReadBundledStory("10004")["原文"]=="수정1","isolation");
-    Console.WriteLine("PASS changed names/master, lazy story, cooldown, recovery, offline reuse and edition isolation");
+    // Verify CAS objects GC: create an unreferenced 64-hex orphan in objects/ and ensure online startup prunes it
+    // while preserving active (seq 6) and previous (seq 5) inventory objects.
+    string objectsDir = Path.Combine(cache, "ko", "stable", "objects");
+    string orphanHash = new string('9', 64);
+    string orphanPath = Path.Combine(objectsDir, orphanHash);
+    File.WriteAllBytes(orphanPath, [1, 2, 3]);
+    string activeInvPath = Path.Combine(objectsDir, latest.Identity);
+    string prevInvPath = Path.Combine(objectsDir, current.Identity);
+    Check(File.Exists(orphanPath) && File.Exists(activeInvPath) && File.Exists(prevInvPath), "GC preconditions");
+    _ = await Open();
+    Check(!File.Exists(orphanPath), "Unreferenced CAS object was not pruned");
+    Check(File.Exists(activeInvPath) && File.Exists(prevInvPath), "GC deleted active or previous edition object");
+    Console.WriteLine("PASS changed names/master, lazy story, cooldown, recovery, offline reuse, edition isolation and CAS GC");
     // Exercise the production manager. Hold A across A -> B -> A and then
     // switch editions while a different story from the old one is pending.
     using var transport = new Mock { Map = server.Map };
@@ -248,8 +300,108 @@ try
     await previous.LoadAsync("novels","1234567890",default);
     manager.Tick();
     Check(manager.TryGetNovelTranslation(1234567890,out var b) && b["原文"]=="최신","late result leaked");
+    // Verify minRuntime required toast triggers exactly once per session.
+    NotificationService.Infos.Clear();
+    Publish(8, latest.Identity, "a", "99.0.0");
+    transport.Map[channel] = server.Map[channel];
+    manager.Refresh();
+    await Until(() => NotificationService.Infos.Count == 1, "minRuntime toast");
+    Check(NotificationService.Infos[0].Message.Contains("99.0.0"), "minRuntime toast version");
+    manager.Refresh();
+    await Task.Delay(50);
+    manager.Tick();
+    Check(NotificationService.Infos.Count == 1, "minRuntime toast fired more than once");
     GCCanvas.Patches.ImagePatch.Store?.Dispose();
-    Console.WriteLine("PASS manager A-B-A, 404 across re-entry, deadline retry, late previous edition");
+    Console.WriteLine("PASS manager A-B-A, 404 across re-entry, deadline retry, late previous edition, minRuntime toast");
+    await CheckRedirects();
+    Console.WriteLine("PASS HTTPS redirect hops, host, downgrade and missing Location");
+    // Verify ImageCache.Download HTTP compression (GZip), size-proportional total timeout, idle stall timeout, and decompressed size cap.
+    Check(ImageCache.DefaultTotalTimeout(4096) == TimeSpan.FromSeconds(15), "Small timeout");
+    Check(ImageCache.DefaultTotalTimeout(8 * 1024 * 1024) == TimeSpan.FromSeconds(45), "Large timeout");
+    var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+    var origHeader = ImageCache.HeaderTimeout;
+    var origIdle = ImageCache.ReadIdleTimeout;
+    var origTotal = ImageCache.TotalTimeout;
+    try
+    {
+        using var realHandler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate
+        };
+        using var realHttp = new HttpClient(realHandler) { Timeout = TimeSpan.FromSeconds(30) };
+        byte[] plainPayload = System.Text.Encoding.UTF8.GetBytes(new string('A', 65536));
+        byte[] gzipPayload;
+        using (var ms = new MemoryStream())
+        {
+            using (var gz = new GZipStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+                gz.Write(plainPayload);
+            gzipPayload = ms.ToArray();
+        }
+        Check(gzipPayload.Length < 1024, "Expected high compression ratio");
+        string seenAcceptEncoding = "";
+        async Task ServeOne(Func<NetworkStream, string, Task> responder)
+        {
+            using var tcp = await listener.AcceptTcpClientAsync();
+            using var ns = tcp.GetStream();
+            var buf = new byte[4096];
+            int n = await ns.ReadAsync(buf);
+            string req = System.Text.Encoding.ASCII.GetString(buf, 0, n);
+            await responder(ns, req);
+        }
+        // 1. GZip response decompressed & verified
+        var srv1 = ServeOne(async (ns, req) =>
+        {
+            seenAcceptEncoding = req;
+            var hdr = $"HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {gzipPayload.Length}\r\nConnection: close\r\n\r\n";
+            await ns.WriteAsync(System.Text.Encoding.ASCII.GetBytes(hdr));
+            await ns.WriteAsync(gzipPayload);
+        });
+        var dl1 = await ImageCache.Download(realHttp, $"http://127.0.0.1:{port}/gz", plainPayload.Length, default);
+        await srv1;
+        Check(seenAcceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase), "Accept-Encoding missing gzip");
+        Check(dl1.SequenceEqual(plainPayload), "GZip decompressed payload mismatch");
+        // 2. Decompressed payload exceeding maxBytes (ZIP-bomb guard) is rejected even when compressed size is tiny
+        var srv2 = ServeOne(async (ns, _) =>
+        {
+            var hdr = $"HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {gzipPayload.Length}\r\nConnection: close\r\n\r\n";
+            await ns.WriteAsync(System.Text.Encoding.ASCII.GetBytes(hdr));
+            await ns.WriteAsync(gzipPayload);
+        });
+        bool bombRejected = false;
+        try { await ImageCache.Download(realHttp, $"http://127.0.0.1:{port}/bomb", 4096, default); }
+        catch (IOException) { bombRejected = true; }
+        await srv2;
+        Check(bombRejected, "Decompressed size cap failed to reject oversized gzip payload");
+        // 3. Per-read idle stall timeout cancels stalled body while total ceiling is generous
+        ImageCache.HeaderTimeout = TimeSpan.FromSeconds(5);
+        ImageCache.ReadIdleTimeout = TimeSpan.FromMilliseconds(150);
+        ImageCache.TotalTimeout = _ => TimeSpan.FromSeconds(10);
+        var stallDone = new TaskCompletionSource<bool>();
+        var srv3 = ServeOne(async (ns, _) =>
+        {
+            var hdr = "HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\nhello";
+            await ns.WriteAsync(System.Text.Encoding.ASCII.GetBytes(hdr));
+            await ns.FlushAsync();
+            await Task.WhenAny(stallDone.Task, Task.Delay(5000));
+        });
+        bool stalled = false;
+        try { await ImageCache.Download(realHttp, $"http://127.0.0.1:{port}/stall", 100, default); }
+        catch (OperationCanceledException) { stalled = true; }
+        finally { stallDone.TrySetResult(true); }
+        await srv3;
+        Check(stalled, "Idle read stall did not cancel");
+        Console.WriteLine("PASS ImageCache GZip decompression, decompressed size cap, and 3-tier timeout");
+    }
+    finally
+    {
+        ImageCache.HeaderTimeout = origHeader;
+        ImageCache.ReadIdleTimeout = origIdle;
+        ImageCache.TotalTimeout = origTotal;
+        listener.Stop();
+    }
     Console.WriteLine("PASS loose user folder, BOM, missing optional files, no network");
     Console.WriteLine("PASS 404, verified repair, stale/conflict, unsupported runtime, bad path, explicit rollback, custom isolation");
 }
@@ -275,6 +427,11 @@ sealed class Mock: HttpMessageHandler
             ?new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(data)}
             :new HttpResponseMessage(HttpStatusCode.NotFound));
     }
+}
+sealed class RedirectMock(Func<Uri, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage msg, CancellationToken ct) =>
+        Task.FromResult(respond(msg.RequestUri!));
 }
 namespace GCCanvas
 {

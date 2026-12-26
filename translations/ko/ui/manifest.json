@@ -1749,20 +1749,20 @@
     {
       "kind": "legacy_index",
       "path": "legacy-components.json",
-      "sha256": "83d8e5828829ed709daf486be75d753ff7d82de27b31c629d29d8713d0bba696",
-      "size": 353463
+      "sha256": "80fbb265e23c4ef7c00cda684149aa718963776de8e309fd03610ef088f43bd3",
+      "size": 358447
     },
     {
       "kind": "master",
       "path": "master.json",
-      "sha256": "9af4c61177ac3dc8656e3e93bd7aac64383cb8570d900fbda4b76bdd3a3035f0",
-      "size": 8148665
+      "sha256": "f596273ec205cc357e65aef44d6a2c190d12de662593fbc6c2f85b7e57061c11",
+      "size": 8386362
     },
     {
       "kind": "general_ui",
       "path": "ui.json",
-      "sha256": "23b1c256d57818d8f2a7f2679339a0cb1fcd6494e65912abeb43dac63b1d6b40",
-      "size": 883886
+      "sha256": "b8e0c47d78c72d23c2ac1bf645a454eda5d041b39ebc87a81a6b7ff88443e9b5",
+      "size": 884821
     },
     {
       "kind": "general_ui_templates",
@@ -1785,6 +1785,6 @@
   ],
   "locale": "ko",
   "origin": "local",
-  "revision": "ng03-ecc9985d66e29fd77e5f1c40",
+  "revision": "ng03-dfff0c2953301fa5143f76ea",
   "schema_version": 1
 }

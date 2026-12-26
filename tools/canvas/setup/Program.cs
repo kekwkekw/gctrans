@@ -35,19 +35,53 @@ namespace GCCanvas.Setup
                 }
                 else
                 {
-                    if(args.Length<2 || args.Length>3 || (args.Length==3 && args[2]!="--offline")
+                    if(args.Length<2 || args.Skip(2).Any(flag=>flag!="--offline" && flag!="--force" && flag!="--reset-invalid-config")
                         || !new[]{"plan","apply","restore"}.Contains(args[0]))
-                        throw new ArgumentException("Setup.exe plan|apply|restore <game-folder> [--offline]");
+                        throw new ArgumentException("Setup.exe plan|apply|restore <game-folder> [--offline] [--force] [--reset-invalid-config]");
                     game=args[1];apply=args[0]=="apply";restore=args[0]=="restore";
                 }
-                var install=new Install(game,args.Contains("--offline"));
+                var flags=args.Skip(2).ToArray();
+                bool offline=flags.Contains("--offline"),force=flags.Contains("--force");
+                bool lenient=flags.Contains("--reset-invalid-config"),stable=false;
+                var install=new Install(game,offline,force,lenient,stable);
                 string msg;
                 if(!restore && !apply)msg=install.Run(false);
                 else using(install.Lock())
                 {
                     if(graphical && apply)
                     {
-                        var plan=install.Run(false);
+                        string plan;
+                        while(true)
+                        {
+                            try { plan=install.Run(false); break; }
+                            catch(InvalidDataException ex)
+                            {
+                                if(Install.IsForceable(ex))
+                                {
+                                    if(MessageBox.Show(ex.Message+"\n\n기존 파일을 .GCCanvas-recovery에 백업한 뒤 덮어쓰기 설치를 진행할까요?",
+                                        "GCCanvas",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return 0;
+                                    force=true;
+                                }
+                                else if(Preferences.IsCustomCdn(ex))
+                                {
+                                    var choice=MessageBox.Show("기존 GCMod.cfg에 사용자 지정 CDN 주소가 있습니다.\n\n예 — 원본 주소를 보존하고 오프라인 모드로 이관\n아니요 — 공식 안정판 채널(stable)로 전환하여 이관\n취소 — 설치 중단",
+                                        "GCCanvas",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Warning);
+                                    if(choice==DialogResult.Cancel)return 0;
+                                    offline=choice==DialogResult.Yes;
+                                    stable=choice==DialogResult.No;
+                                }
+                                else
+                                {
+                                    var keys=Preferences.GetInvalidConfigKeys(ex);
+                                    if(keys==null || keys.Count==0)throw;
+                                    if(MessageBox.Show("기존 GCMod.cfg의 일부 항목을 읽을 수 없습니다: "+string.Join(", ",keys)+
+                                        "\n\n문제가 있는 항목만 기본값으로 두고 나머지 설정을 이관할까요?\n(원본 GCMod.cfg는 복구 폴더에 백업됩니다)",
+                                        "GCCanvas",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return 0;
+                                    lenient=true;
+                                }
+                                install=new Install(game,offline,force,lenient,stable);
+                            }
+                        }
                         if(MessageBox.Show(plan+"\n계속할까요?","GCCanvas",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 0;
                     }
                     msg=restore?install.Restore():install.Run(true);
@@ -58,8 +92,11 @@ namespace GCCanvas.Setup
             }
             catch(Exception ex)
             {
-                if(graphical)MessageBox.Show(ex.Message,"GCCanvas",MessageBoxButtons.OK,MessageBoxIcon.Error);
-                else Console.Error.WriteLine(ex.Message);
+                string message=ex.Message;
+                if(ex is UnauthorizedAccessException)
+                    message+="\n폴더 쓰기 권한이 부족합니다. 게임이 Program Files에 있다면 Setup.exe를 관리자 권한으로 실행하거나, ZIP 파일 속성에서 '차단 해제'를 확인하세요.";
+                if(graphical)MessageBox.Show(message,"GCCanvas",MessageBoxButtons.OK,MessageBoxIcon.Error);
+                else Console.Error.WriteLine(message);
                 return 1;
             }
         }

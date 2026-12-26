@@ -8,7 +8,9 @@ namespace GCCanvas.Patches;
 public static class PatchManager
 {
     private static readonly List<Harmony> Installed = new();
+    internal static bool ImageReady { get; private set; }
     internal static bool ZoomReady { get; private set; }
+    internal static bool WindowResizeReady { get; private set; }
 
     private static bool Install(Type module)
     {
@@ -38,7 +40,7 @@ public static class PatchManager
         Install(typeof(VisualPatch));
         Install(typeof(CgMessageLayoutPatch));
         Install(typeof(TextStylePatch));
-        Install(typeof(ImagePatch));
+        ImageReady = Install(typeof(ImagePatch));
         Install(typeof(FrameBudgetPatch));
         if (story) Install(typeof(ChoicePatch));
         if (ui)
@@ -52,6 +54,7 @@ public static class PatchManager
             Install(typeof(SkillArgumentPatch));
         }
         Install(typeof(SettingsUiPatch));
+        WindowResizeReady = Install(typeof(WindowResizePatch));
         ZoomReady = Install(typeof(CgZoomController));
     }
 
@@ -63,7 +66,11 @@ public static class PatchManager
         try { CleanScreenshotController.ForceRestore(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Screenshot restore: {ex.Message}"); }
         try { CgZoomController.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Zoom clear: {ex.Message}"); }
         try { ImagePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Image clear: {ex.Message}"); }
+        ImageReady = false;
         ZoomReady = false;
+        WindowResizeReady = false;
+        try { WindowResizePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Window resize clear: {ex.Message}"); }
+        WindowResizeService.Shutdown();
         foreach (var owner in Installed.ToArray())
         {
             try { owner.UnpatchSelf(); Installed.Remove(owner); }

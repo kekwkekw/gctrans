@@ -18,6 +18,9 @@
     <Compile Include="../../../source/GCCanvas/Services/FrameRateSettings.cs" Link="FrameRateSettings.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TranslationState.cs" Link="TranslationState.cs" />
     <Compile Include="../../../source/GCCanvas/Services/WindowTitleService.cs" Link="WindowTitleService.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/WindowResizeMath.cs" Link="WindowResizeMath.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/WindowResizeNative.cs" Link="WindowResizeNative.cs" />
+    <Compile Include="../../../source/GCCanvas/Services/WindowResizeService.cs" Link="WindowResizeService.cs" />
     <Compile Include="../../../source/GCCanvas/Services/DisplayTemplates.cs" Link="DisplayTemplates.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigSlots.cs" Link="TextConfigSlots.cs" />
     <Compile Include="../../../source/GCCanvas/Patches/UiTextLookup.cs" Link="UiTextLookup.cs" />
