@@ -1749,26 +1749,26 @@
     {
       "kind": "legacy_index",
       "path": "legacy-components.json",
-      "sha256": "73f56e0dbe3f8fa627e71bd3d13edd38e23beaa11203339eff9c1694389efe60",
-      "size": 353463
+      "sha256": "80fbb265e23c4ef7c00cda684149aa718963776de8e309fd03610ef088f43bd3",
+      "size": 358447
     },
     {
       "kind": "legacy_manifest",
       "path": "manifest.json",
-      "sha256": "a74cd1fe4236de700e03431d84daa88517815a42d3875551101d518af50b6eeb",
-      "size": 103245
+      "sha256": "2b637629062d3f9e75cee8d07cb1c35be5ba8ea77c1e6035ed0adfe918bcb419",
+      "size": 104701
     },
     {
       "kind": "master",
       "path": "master.json",
-      "sha256": "3411c4128b3c2e3afdb267a83cf579fcfa6d43201e8840182a22580ccd10234e",
-      "size": 8112859
+      "sha256": "f596273ec205cc357e65aef44d6a2c190d12de662593fbc6c2f85b7e57061c11",
+      "size": 8386362
     },
     {
       "kind": "names",
       "path": "names.json",
-      "sha256": "ab2f7348a2857a870dab21abc7cbbdce3adaf0c922ef75ab43bdd9627c6375f3",
-      "size": 45477
+      "sha256": "4da0c94d4e4ef19e02724fd5179084257c1b4c0736a58834a9cb8c518df834da",
+      "size": 45978
     },
     {
       "kind": "novel",
@@ -5018,6 +5018,42 @@
     },
     {
       "kind": "novel",
+      "path": "novels/20003901.json",
+      "sha256": "0ae989221f92ec2aa56d1946ada9f1e10d1261b88179dc3e0eae687748b81f66",
+      "size": 16598
+    },
+    {
+      "kind": "novel",
+      "path": "novels/20003902.json",
+      "sha256": "73804f7a6ce0e74848bc00e6a90a85a40eafc6f89c82821646a568a6ad461858",
+      "size": 15682
+    },
+    {
+      "kind": "novel",
+      "path": "novels/20003903.json",
+      "sha256": "ce458bb4ebc8eceff03e6d6f5ab8cb6c34ae341a9924d9b7625f401d77095c7c",
+      "size": 13610
+    },
+    {
+      "kind": "novel",
+      "path": "novels/20003904.json",
+      "sha256": "b000f32b2b7b89afada4a5eaa2f309334383738e72565af3039df6728fdf4c03",
+      "size": 12048
+    },
+    {
+      "kind": "novel",
+      "path": "novels/20003905.json",
+      "sha256": "61bab30aea60459ad9b18dab6493246515f753883da0e4442f7a18279d801179",
+      "size": 19438
+    },
+    {
+      "kind": "novel",
+      "path": "novels/20003906.json",
+      "sha256": "0571e7841fae00244e7d4c3c07791f841a2db3fac58d4b6cf4541df230f25cd8",
+      "size": 16560
+    },
+    {
+      "kind": "novel",
       "path": "novels/21.json",
       "sha256": "597d250d92d22826031f5ac73275baa2a362f1cdd47734065917d1f6fbfe1db6",
       "size": 465
@@ -7502,6 +7538,18 @@
     },
     {
       "kind": "novel",
+      "path": "novels/23001401.json",
+      "sha256": "5f26b431f929eee62dae8e7c088d9ff254415b117062ce677319f776b0339b4b",
+      "size": 16304
+    },
+    {
+      "kind": "novel",
+      "path": "novels/23001402.json",
+      "sha256": "564aaf6a6cf789bdc8fccae2a67bb5fbb5038a737072997a6d9dc1b90ebe90e6",
+      "size": 28850
+    },
+    {
+      "kind": "novel",
       "path": "novels/29000101.json",
       "sha256": "ecc945cdd3ea40577a458557ce8ba8d4bbb3f44418360b5bb07a95b2f1bd90b6",
       "size": 22143
@@ -7697,6 +7745,36 @@
       "path": "novels/29001602.json",
       "sha256": "b77322e66542b6db3167cfe1cbeb04399e7ff9b367af355c09c31dc7f231e907",
       "size": 24848
+    },
+    {
+      "kind": "novel",
+      "path": "novels/29001701.json",
+      "sha256": "3f70f82a095287c5c55c27b02fcca780c8daf242dd542781b0d0297f24357913",
+      "size": 19558
+    },
+    {
+      "kind": "novel",
+      "path": "novels/29001702.json",
+      "sha256": "dbe8cd1627073c6527100b66eacbbaa8ca94f6883defccdc7a2fcdfe7f2e4114",
+      "size": 28306
+    },
+    {
+      "kind": "novel",
+      "path": "novels/29001703.json",
+      "sha256": "c78172f63f487a9651b7f32baad9cc33b97bfe0dd4095ea78b7fb5ecde1fcd74",
+      "size": 21887
+    },
+    {
+      "kind": "novel",
+      "path": "novels/29001801.json",
+      "sha256": "ed758a26b82956507fcdf54ff732cdc9e92ddb2c2e373dabc03b02bfd17dfba3",
+      "size": 20841
+    },
+    {
+      "kind": "novel",
+      "path": "novels/29001802.json",
+      "sha256": "d934bf1ba23943d82672e071042d38170efb8f5794830deeb36e32f20a72ff7a",
+      "size": 32264
     },
     {
       "kind": "novel",
@@ -8132,6 +8210,24 @@
     },
     {
       "kind": "novel",
+      "path": "novels/40101161.json",
+      "sha256": "097049b91c065b583d0db77cc613939826edc964080306f716c851b28ec983c8",
+      "size": 21465
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40101162.json",
+      "sha256": "c844d63ea8cb01ff83ace9fc16987955ec4402673288c02893f6c7dbca00081f",
+      "size": 17295
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40101163.json",
+      "sha256": "d15bd5e5d5fc4ab0b41b85f45050bc493c16116e896cb16d9cb9ed34b04bfa22",
+      "size": 28232
+    },
+    {
+      "kind": "novel",
       "path": "novels/40102001.json",
       "sha256": "e476410aa548a79a2b411d79856f2fdc4d0dbc03edb540ca2e93e1f445d128d8",
       "size": 26260
@@ -8381,6 +8477,24 @@
       "path": "novels/40102153.json",
       "sha256": "98249e8241e41f42ae78dd991bd00c8dc854da2cd48654c59a71bc8d385292e7",
       "size": 26397
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40102161.json",
+      "sha256": "8dd705ef25b9fb211c3beec0a2707e4b07dca839672ccb2087b1ab08822701ef",
+      "size": 18581
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40102162.json",
+      "sha256": "ed6844b6134e2644343118f0f6585635c09da5a7cd7cabde3862222120552bda",
+      "size": 18685
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40102163.json",
+      "sha256": "e13893c32acfa29e0cf3ea532318bcae9f6a3e5ce7d10262d16f82eb8ffbfd94",
+      "size": 27434
     },
     {
       "kind": "novel",
@@ -8913,8 +9027,8 @@
     {
       "kind": "novel",
       "path": "novels/40105022.json",
-      "sha256": "b4044e4c2810b7c501b2e352b147b676a66e036a3a776b049015a5198f69d111",
-      "size": 17320
+      "sha256": "916681259d3a16971953e8282bc8a170c8fc08ff1a7e3fb3d34473313e64d145",
+      "size": 17281
     },
     {
       "kind": "novel",
@@ -9104,6 +9218,24 @@
     },
     {
       "kind": "novel",
+      "path": "novels/40105131.json",
+      "sha256": "05b0ec2cfa1c47ce8ce2aafd8fead690c361ace8d4c459355061ab267004c5ef",
+      "size": 18144
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40105132.json",
+      "sha256": "ae7a9fa15e9cbec0cf75ddf456689896259adb432945bd3bf3d4252c56667fa4",
+      "size": 22139
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40105133.json",
+      "sha256": "7c1f48e829aff49cd0615fb2bcc88279206f76c1e3024329341057763e6eb7a3",
+      "size": 24551
+    },
+    {
+      "kind": "novel",
       "path": "novels/40106001.json",
       "sha256": "16e4d3d2cf2584ecb1d71334febe1dd714631c376d54ffa9e796b96a2d61e926",
       "size": 26705
@@ -9111,8 +9243,8 @@
     {
       "kind": "novel",
       "path": "novels/40106011.json",
-      "sha256": "3fc1d7841de0115c2b2807ca8f752ee5c3c77134fc9697480dd11c4d4957b424",
-      "size": 23450
+      "sha256": "8af2c28df10b155d08a4c592f13c2dd48e9c81e884d4ef27af3cbda183b27440",
+      "size": 23465
     },
     {
       "kind": "novel",
@@ -9123,8 +9255,8 @@
     {
       "kind": "novel",
       "path": "novels/40106021.json",
-      "sha256": "a2e199d6d1d1e0bd6923de4c719c1a5e6085b64cc1f541eeae8d87f2977dc9f0",
-      "size": 23680
+      "sha256": "b23001851a3a21c1567ba85b234dcc40b25bb21e1791d5ee362bf070ca58aadd",
+      "size": 23678
     },
     {
       "kind": "novel",
@@ -9135,8 +9267,8 @@
     {
       "kind": "novel",
       "path": "novels/40106023.json",
-      "sha256": "31ad7423acdf1f9566c24304ff29514c006893fe5e3ee57a87f8a790f9023be2",
-      "size": 26933
+      "sha256": "a7a3c2acd7c542f6b98d1c388f94108ba48708f11c396471cb672317cd0b08d8",
+      "size": 26934
     },
     {
       "kind": "novel",
@@ -9873,8 +10005,8 @@
     {
       "kind": "novel",
       "path": "novels/40109023.json",
-      "sha256": "f94dfd38b38f775882b38cbc3c409cfd13e92d10fb94362b5fbae02977ba82f1",
-      "size": 24276
+      "sha256": "ad374256d0c24c1700bbea9b0909db5939fe60bb8985210b72b408988f690b55",
+      "size": 24270
     },
     {
       "kind": "novel",
@@ -10125,8 +10257,8 @@
     {
       "kind": "novel",
       "path": "novels/40110023.json",
-      "sha256": "c74e50a7657720aa0a6972b2e7bf65d8415fa7cdd3caa2ee25feffd5e312fa7a",
-      "size": 27102
+      "sha256": "38735d67938bafd7f4c15a774a521c65f1489349c0cfe0454a0db385e5a143d2",
+      "size": 27114
     },
     {
       "kind": "novel",
@@ -10611,8 +10743,8 @@
     {
       "kind": "novel",
       "path": "novels/40112023.json",
-      "sha256": "42d8cd9e111bf7f82a3ad3fa6c01b4ef2a628c1bbe061caaee448d27fcb4f1c3",
-      "size": 23792
+      "sha256": "863d150014fdd9d88d3692ffd5278869a99058c093faba01e81716db3f8f12f9",
+      "size": 23774
     },
     {
       "kind": "novel",
@@ -11009,6 +11141,24 @@
       "path": "novels/40113123.json",
       "sha256": "431333dee510689492aea6d5d2ce4558a67aeb95c1680b57af805a4992299a3d",
       "size": 21712
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40113131.json",
+      "sha256": "6cd5db52a0417f414635b1405ecc3ff97f5c8cd8e1b0bdf099fb7d768c9b2eee",
+      "size": 13670
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40113132.json",
+      "sha256": "4cc12c213fc41ef395b0b3e16c5f91297030982ce5176358b3063cecc6eecf2c",
+      "size": 11701
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40113133.json",
+      "sha256": "7fdf46a5717b7cf6a1b8877a1e95879cf328f29da5e7e4b6d7ccfcbafbf951c9",
+      "size": 22022
     },
     {
       "kind": "novel",
@@ -11931,8 +12081,8 @@
     {
       "kind": "novel",
       "path": "novels/40200031.json",
-      "sha256": "9ee21593fc37343fe2aaa8dc30eb9424f6d8cd31f9232a42fcacc58b1e5c1497",
-      "size": 23490
+      "sha256": "664a92e6570612bbd0f44e54ea7111247bc4da33973126bbbdd36ce327581ad7",
+      "size": 23480
     },
     {
       "kind": "novel",
@@ -11979,8 +12129,8 @@
     {
       "kind": "novel",
       "path": "novels/40200053.json",
-      "sha256": "6082f3a8ca103a586dac9da417bf1d040c52cdc013e10b7416fc96093c7d5fbb",
-      "size": 31960
+      "sha256": "9a187ca87abd7a1b70609195147c95388925757fffa92769303c12073e5ea6af",
+      "size": 31959
     },
     {
       "kind": "novel",
@@ -12063,14 +12213,14 @@
     {
       "kind": "novel",
       "path": "novels/40200102.json",
-      "sha256": "348b82463bb77f8cfa920e96ccddfa5aa3fdf44d2710942278c013615551a1c5",
-      "size": 14558
+      "sha256": "3cf63f46caecd5018e94cd30e799a1697a0a1e8cd69cf63c7e9b653e701d96fd",
+      "size": 14540
     },
     {
       "kind": "novel",
       "path": "novels/40200103.json",
-      "sha256": "470f9fa70c3ecc85e5d13de624f020b8937a20a1992e43c312d5bdbdc639e486",
-      "size": 24401
+      "sha256": "f00455fe5e1ef6ca410a24fbdf97822a699813878cbd5c9f9a70e787a0aa3aaf",
+      "size": 24398
     },
     {
       "kind": "novel",
@@ -12087,8 +12237,8 @@
     {
       "kind": "novel",
       "path": "novels/40200113.json",
-      "sha256": "47772186e48c569dfc91850a8cc3731de6e30864eb46bb71c6ac131f6fca3b79",
-      "size": 33560
+      "sha256": "2a8eead1249d587ba1cd20ce953decd6be663c6633041f5477bda587cd5892aa",
+      "size": 33567
     },
     {
       "kind": "novel",
@@ -12183,8 +12333,8 @@
     {
       "kind": "novel",
       "path": "novels/40200171.json",
-      "sha256": "b69c4bacf340b1c606c5eba4c1c80a3016bbe7f5bc62cca908fdaa3c11b16239",
-      "size": 13063
+      "sha256": "533da64b033fcc7e0cd707b92c6d81fc358daead889a1009d33f29f2eaf86b1f",
+      "size": 13079
     },
     {
       "kind": "novel",
@@ -12249,8 +12399,8 @@
     {
       "kind": "novel",
       "path": "novels/40200203.json",
-      "sha256": "33ae9f3b2c17cf20e4b31010145be219f69359f2f44e6384d974705669d355e1",
-      "size": 35660
+      "sha256": "e3ab2be256d34d00e654a9fef11e11e63a45ba10cc7f0f614b75da1eca1adb99",
+      "size": 35654
     },
     {
       "kind": "novel",
@@ -12285,8 +12435,8 @@
     {
       "kind": "novel",
       "path": "novels/40200223.json",
-      "sha256": "4af976082754a96059d21c5aad8fba6481d5aa928c70c0d24d86bae42b29696a",
-      "size": 30190
+      "sha256": "8542e1e9d87cf7898ef526e416ca74763136228611ac305f34e072fe1369bd9c",
+      "size": 30194
     },
     {
       "kind": "novel",
@@ -12465,8 +12615,8 @@
     {
       "kind": "novel",
       "path": "novels/40200323.json",
-      "sha256": "58e7e519c98549e68322ec97e02794ed35b83065e11f238bbecbc3cd574d7fc5",
-      "size": 35315
+      "sha256": "50edcffe96ee83a4533cfcd320e05f4bae57023467ae0c0f54bdebc7c8b7197e",
+      "size": 35271
     },
     {
       "kind": "novel",
@@ -12495,8 +12645,8 @@
     {
       "kind": "novel",
       "path": "novels/40200342.json",
-      "sha256": "caeeba30c3d3ce97753da8592530096baa34a1e7d8e450f233bead556c4541de",
-      "size": 13321
+      "sha256": "9923b59beed7a4f3e935c3014ab6bbf29d8841b885243f35ba66eb6261c7c6af",
+      "size": 13305
     },
     {
       "kind": "novel",
@@ -12771,8 +12921,8 @@
     {
       "kind": "novel",
       "path": "novels/40200503.json",
-      "sha256": "9af1b95f7a96b1f090ad1bcf4ff21d450aaf023167c52e652b4398820b019f46",
-      "size": 29035
+      "sha256": "fa6c1199eb124f7da949eef8241ad310ff6e217c2eb1416d753a5b20686f56aa",
+      "size": 29043
     },
     {
       "kind": "novel",
@@ -13604,6 +13754,24 @@
     },
     {
       "kind": "novel",
+      "path": "novels/40200981.json",
+      "sha256": "e0be53f0301c10fef2fb6f037854b5196dcd933875878cce00338422af262d62",
+      "size": 15715
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40200982.json",
+      "sha256": "d9e7bb24ae3b7b1cb54ea7e813816bf87f0cb56c4329ae4b2e862bf239002731",
+      "size": 20657
+    },
+    {
+      "kind": "novel",
+      "path": "novels/40200983.json",
+      "sha256": "a32d9ee054bbc7b3c3813159b697e76deb36f9258461f44c52fb2b9cb6997b03",
+      "size": 21673
+    },
+    {
+      "kind": "novel",
       "path": "novels/40500101.json",
       "sha256": "84be0701d42f8b01245bbec57a5f76e7e4d3c196d88055303fafa8be26d3c041",
       "size": 15171
@@ -13701,8 +13869,8 @@
     {
       "kind": "general_ui",
       "path": "ui.json",
-      "sha256": "23b1c256d57818d8f2a7f2679339a0cb1fcd6494e65912abeb43dac63b1d6b40",
-      "size": 883886
+      "sha256": "b8e0c47d78c72d23c2ac1bf645a454eda5d041b39ebc87a81a6b7ff88443e9b5",
+      "size": 884821
     },
     {
       "kind": "general_ui_templates",
@@ -13727,12 +13895,12 @@
   "legacy_manifest_builder_input": "current release/index; explicit add/modify/remove; optional initial bootstrap receipt",
   "locale": "ko",
   "profile": "NextgenCandidate",
-  "revision": "ng03-eb55730c050bbb19fd90d215",
+  "revision": "ng03-dfff0c2953301fa5143f76ea",
   "schema_version": 2,
   "status": "OFFLINE_PARTIAL_NOT_ACCEPTED_REPLACEMENT",
   "ui_manifest": {
     "path": "ui/manifest.json",
-    "sha256": "09b1255690f2b0c2aea49862579d93f9205243fc36d411601735a10b58d4e0c8",
+    "sha256": "7d784b4f53787ec692c8797e369f663c43c29fb24e607908dd420256266d467a",
     "size": 70487
   }
 }

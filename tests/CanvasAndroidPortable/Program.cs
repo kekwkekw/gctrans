@@ -217,7 +217,7 @@ internal static class Program
             File.ReadAllBytes(masterPath))!;
         var real = new MasterDataTranslator(master, ["mLayers"]);
         var messages = master["mLayers"]["ml_rare_get_message[]"];
-        Check(messages.Count == 224, $"Expected 224 rare messages, found {messages.Count}");
+        Check(messages.Count == 228, $"Expected 228 rare messages, found {messages.Count}");
         Check(messages.ContainsKey("夜は妖怪の世界だよ\n一緒に冒険に行かないかい？"), "Missing adventure message");
         Check(messages.ContainsKey("もし、わたしがひな人形なら\n館長に隣にいてほしいな"), "Missing doll message");
         int lines = 0;
