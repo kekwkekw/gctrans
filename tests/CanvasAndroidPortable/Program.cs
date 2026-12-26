@@ -40,6 +40,8 @@ internal static class Program
 
         // 1. PC & Android version parity + seed-lock schema/compatibility checks
         string pcVersion = product["version"]!.GetValue<string>();
+        Check(ModInfo.Version == pcVersion,
+            $"Runtime receipt version ({ModInfo.Version}) != product.json ({pcVersion})");
         Check(MyPluginInfo.PLUGIN_VERSION == pcVersion,
             $"Android MyPluginInfo.PLUGIN_VERSION ({MyPluginInfo.PLUGIN_VERSION}) != product.json ({pcVersion})");
         Check(MyPluginInfo.Build == pcVersion + "-android",

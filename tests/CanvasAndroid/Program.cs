@@ -33,7 +33,7 @@ internal static class Program
     {
         if (args.Length < 3)
         {
-            Console.Error.WriteLine("Usage: CanvasAndroid <GCCanvas.dll> <korean_charset_full.txt> <seed-lock.json>");
+            Console.Error.WriteLine("Usage: CanvasAndroid <GCCanvas.dll> <korean_charset_full.txt> <seed-lock.json> [interop-directory]");
             return 2;
         }
 
@@ -344,7 +344,9 @@ internal static class Program
             Check(missingCore.Count == 0, "Missing Korean glyphs in charset: " + string.Join(",", missingCore));
             Console.WriteLine($"[PASS] 6. Font charset & locked bundle hash verified (charset={charset.Count}, missing=0, includes 뾱/푱)");
 
-            VerifyPatches(dllPath, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(charsetPath), "..", "interop", "1.6.3")));
+            string interop = args.Length > 3 ? args[3] :
+                Path.Combine(Path.GetDirectoryName(charsetPath), "..", "interop", "1.6.3");
+            VerifyPatches(dllPath, Path.GetFullPath(interop));
             VerifyReceiptQueueAndSettingsCommit(Path.Combine(tempRoot, "txn_tests"));
             Console.WriteLine("ALL E5/P2 ANDROID TESTS PASSED.");
             return 0;
@@ -795,7 +797,7 @@ internal static class Program
         finally { foreach (var module in modules.Values) module.Dispose(); }
 
         Check(declarations == 77 && targets.Count == 65, $"Unexpected patch set: {declarations} attributes, {targets.Count} targets (expected 77 / 65)");
-        Console.WriteLine($"[PASS] 7. P2 patch types={required.Length}, SmokePatch absent, Harmony declarations={declarations}, R18 1.6.3 unique targets={targets.Count}, unresolved=0");
+        Console.WriteLine($"[PASS] 7. P2 patch types={required.Length}, SmokePatch absent, Harmony declarations={declarations}, R18 {new DirectoryInfo(interop).Name} unique targets={targets.Count}, unresolved=0");
     }
 
     private static void VerifyBindings(Cecil.MethodDefinition patch, Cecil.MethodDefinition target)

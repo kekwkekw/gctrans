@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\source\GCCanvas.Android\Core\MyPluginInfo.cs" Link="Android\MyPluginInfo.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Core\ModInfo.cs" Link="Android\ModInfo.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Core\Logger.cs" Link="Android\Logger.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Services\StarterSeed.cs" Link="Android\StarterSeed.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Services\ReceiptQueue.cs" Link="Android\ReceiptQueue.cs" />
