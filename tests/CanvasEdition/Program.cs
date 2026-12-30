@@ -173,6 +173,23 @@ try
         Check(image.Matches(await im.GetAsync(image.Key)) && File.ReadAllText(blocked)=="unchanged","image read-only");
     }
     Console.WriteLine("PASS read-only image cache returns validated payload");
+    long ticks = (long)int.MaxValue - 1;
+    var retryServer = new Mock();
+    using (var retryHttp = new HttpClient(retryServer))
+    using (var im = new ImagePayloadStore(initial.ImageStore.Catalog, retryHttp, "https://example.test",
+        Path.Combine(cache, "empty"), Path.Combine(cache, "cooldown")) { TickMilliseconds = () => ticks })
+    {
+        Check(await im.GetAsync(image.Key) == null && retryServer.Requests.Count == 1, "Missing image");
+        retryServer.Map["https://example.test/" + image.File] = File.ReadAllBytes(Path.Combine(folder, image.File));
+        ticks += 29_999;
+        Check(await im.GetAsync(image.Key) == null && retryServer.Requests.Count == 1, "Early retry");
+        ticks++;
+        Check(image.Matches(await im.GetAsync(image.Key)) && retryServer.Requests.Count == 2, "Retry deadline");
+    }
+    Check(LoadFailure.Patches.Message().Contains("게임 버전") && LoadFailure.Font.Message().Contains("글꼴") &&
+        LoadFailure.Data.Message().Contains("번역 파일") && LoadFailure.Other.Message().Contains("LogOutput.log"),
+        "Failure-specific PC guidance");
+    Console.WriteLine("PASS monotonic image cooldown and PC failure guidance");
     entries=JsonNode.Parse(raw)!;
     var updates=new Dictionary<string,byte[]>();
     void Put(string path,byte[] data){

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../source/GCCanvas/Core/MyPluginInfo.cs" />
+    <Compile Include="../../source/GCCanvas/Core/LoadFailure.cs" />
     <Compile Include="../../source/GCCanvas/Services/EditionFormat.cs" />
     <Compile Include="../../source/GCCanvas/Services/TranslationCache.cs" />
     <Compile Include="../../source/GCCanvas/Services/ImageCatalog.cs" />

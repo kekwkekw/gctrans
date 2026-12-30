@@ -101,7 +101,7 @@ public sealed class TranslationManager : IDisposable
             else
             {
                 Logger.Warn("Translation edition unavailable: " + done.Exception?.GetBaseException().Message);
-                if (_session == null && !next) Plugin.NotifyLoadFailure();
+                if (_session == null && !next) Plugin.NotifyLoadFailure(LoadFailure.Data);
                 if (_online) _retryAt = Environment.TickCount64 + 60000;
             }
             if (next) Start(false);

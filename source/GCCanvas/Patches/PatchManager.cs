@@ -35,7 +35,7 @@ public static class PatchManager
         if (Installed.Count != 0) return;
         bool story = Install(typeof(TranslationPatch));
         bool ui = Install(typeof(UiPatch));
-        if (!story || !ui) Plugin.NotifyLoadFailure();
+        if (!story || !ui) Plugin.NotifyLoadFailure(LoadFailure.Patches);
         bool tracking = Install(typeof(EnhancePatch));
         Install(typeof(VisualPatch));
         Install(typeof(CgMessageLayoutPatch));

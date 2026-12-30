@@ -66,7 +66,9 @@ namespace GCCanvas.Setup
         {
             string io = Io(file);
             if(!File.Exists(io))return "-";
-            using(var stream=File.OpenRead(io))return Hash(stream);
+            string digest = null;
+            RetryIo(() => { using(var stream=File.OpenRead(io)) digest=Hash(stream); }, locksOnly:true);
+            return digest;
         }
         [StructLayout(LayoutKind.Explicit,Size=592)]
         struct WIN32_FIND_DATAW
@@ -147,12 +149,17 @@ namespace GCCanvas.Setup
                 }
         }
         static readonly int[] RetryDelays={50,150,300};
-        static void RetryIo(Action action)
+        static void RetryIo(Action action, bool locksOnly=false)
         {
             for(int i=0;;i++)
             {
                 try { action(); return; }
-                catch(IOException) when(i<RetryDelays.Length) { System.Threading.Thread.Sleep(RetryDelays[i]); }
+                // Hashing retries only sharing/lock violations. Never hide a disappearing file.
+                catch(IOException ex) when(i<RetryDelays.Length && (!locksOnly ||
+                    ex.HResult==unchecked((int)0x80070020) || ex.HResult==unchecked((int)0x80070021)))
+                {
+                    System.Threading.Thread.Sleep(RetryDelays[i]);
+                }
             }
         }
         void TryCheckFreeSpace(long neededBytes)
@@ -222,7 +229,10 @@ namespace GCCanvas.Setup
             foreach(var path in Plugins(At("BepInEx/plugins")))
                 Check(Same.Equals(path,At(Legacy)) || Same.Equals(path,At(Dll)), "별도 경로에 중복 모드가 있습니다.");
             if(Product.Kind=="full")
-                Check(old=="-" || allowForce,"기존 로더 또는 모드를 확인하세요. 기존 설치에는 migrate를 사용하세요.");
+            {
+                if(old!="-" && !allowForce)
+                    throw Forceable("기존 GCMod가 있습니다. 로더가 정상이면 migrate를 사용하세요. 로더 복구와 이관을 함께 하려면 전체 설치를 계속하세요. 명령줄에서는 --force 옵션이 필요합니다.");
+            }
             else
             {
                 string loader=Hash(At("BepInEx/core/BepInEx.Core.dll"));
@@ -342,6 +352,7 @@ namespace GCCanvas.Setup
             var changes=new List<Change>();
             var keys=new HashSet<string>(Same);
             string mode="신규 설정 유지", custom="";
+            int leftovers=0;
             string oldCfg=Hash(At(OldCfg)),newCfg=Hash(At(Cfg));
             if(old!="-")changes.Add(new Change{Key=Legacy,Before=old,After="-"});
             string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"payload.zip");
@@ -381,8 +392,17 @@ namespace GCCanvas.Setup
                         {
                             if(!allowForce)throw Forceable("기존 모드 또는 로더 파일이 감지되었습니다. 기존 파일은 .GCCanvas-recovery에 백업한 뒤 전체 복구 설치를 진행합니다(기존 GCCanvas.cfg 및 번역 캐시는 유지). 계속하려면 --force 옵션을 사용하세요.");
                         }
-                        else Check(before=="-" || (k.StartsWith(Prefix,StringComparison.Ordinal) && File.Exists(Io(At(Dll)))),
-                                   "기존 파일과 충돌합니다. "+k);
+                        else if(before!="-")
+                        {
+                            Check(k.StartsWith(Prefix,StringComparison.Ordinal),"기존 파일과 충돌합니다. "+k);
+                            if(!File.Exists(Io(At(Dll))))
+                            {
+                                Check(Product.Kind=="migrate" && old!="-","설치 상태가 변경됐습니다. 다시 확인하세요.");
+                                if(!allowForce)
+                                    throw Forceable("GCCanvas.dll 없이 이전 설치 파일이 남아 있습니다. "+k+" 등 배포본과 다른 파일을 백업하고 교체하려면 계속하세요. 명령줄에서는 --force 옵션이 필요합니다.");
+                                leftovers++;
+                            }
+                        }
                         changes.Add(new Change{Key=k,Before=before,After=after,Entry=e,Config=config,NewBytes=config?.LongLength??e.Length});
                     }
                     Check(keys.Contains(Dll)&&keys.Contains(Cfg)&&keys.Contains(Prefix+"data/ko/edition.json"),"필수 파일 누락");
@@ -406,6 +426,7 @@ namespace GCCanvas.Setup
             }
             if(changes.Count==0)return "이미 같은 버전입니다. 변경 없음.";
             var plan="GCCanvas "+Product.Version+" ("+Product.Kind+")\n"+root+"\n변경 파일 "+changes.Count+
+                (leftovers==0?"":"\nGCCanvas 잔여 파일 "+leftovers+"개 백업 후 교체")+
                 "\n데이터 모드 "+mode+(custom!=""?" / 사용자 자료 우선":"")+
                 (old=="-"?"":"\n기존 GCMod.dll 비활성화. 기존 설정·번역·Utility 보존.")+
                 "\n복구 위치: "+(apply?txn:Store);
