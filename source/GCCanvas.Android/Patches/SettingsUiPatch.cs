@@ -259,10 +259,10 @@ public static class SettingsUiPatch
             label.fontStyle = selected ? view.Style.Label.fontStyle | FontStyles.Bold : view.Style.Label.fontStyle;
         }
         if (view.FrameRateHint != null)
-            view.FrameRateHint.text = DialogueEditSession.IsSupportedFrameRate(edit.FrameRate)
+            view.FrameRateHint.text = FrameRateSettings.Hint(edit.FrameRate) ?? (DialogueEditSession.IsSupportedFrameRate(edit.FrameRate)
                 ? "선택 즉시 미리보기됩니다. 설정 저장을 눌러 유지해 주세요."
                 : edit.FrameRate <= 0 ? "현재 게임 기본값 사용 중 · 선택 전까지 기존 설정을 유지합니다."
-                : $"현재 사용자 지정 {edit.FrameRate} FPS · 선택 전까지 기존 설정을 유지합니다.";
+                : $"현재 사용자 지정 {edit.FrameRate} FPS · 선택 전까지 기존 설정을 유지합니다.");
     }
 
     private static RectTransform WrapOptions(View view, Transform area, float height, float extraHeight,

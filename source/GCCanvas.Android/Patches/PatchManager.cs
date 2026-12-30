@@ -38,12 +38,17 @@ public static class PatchManager
         bool ui = Install(typeof(UiPatch));
         if (!SignatureReady) Plugin.NotifySignatureFailure();
         if (!story || !ui) Plugin.NotifyLoadFailure();
-        Install(typeof(EnhancePatch));
+        bool tracking = Install(typeof(EnhancePatch));
         Install(typeof(VisualPatch));
         Install(typeof(CgMessageLayoutPatch));
         Install(typeof(TextStylePatch));
         ImageReady = Install(typeof(ImagePatch));
-        Install(typeof(FrameBudgetPatch));
+        bool budget = Install(typeof(FrameBudgetPatch));
+        FrameRateSettings.Configure(tracking, budget);
+        if (!tracking) Logger.Warn("[FPS] Native target tracking unavailable, keeping game settings.");
+        if (!budget) Logger.Warn("[FPS] Loading guard unavailable. Overrides capped at 60, paused loading unprotected.");
+        BattleTimingPatch.Configure(AndroidCore.UserDataRoot);
+        if (BattleTimingPatch.Enabled && !Install(typeof(BattleTimingPatch))) BattleTimingPatch.Stop();
         if (story) Install(typeof(ChoicePatch));
         if (ui)
         {
@@ -63,6 +68,8 @@ public static class PatchManager
     {
         _coreReady = false;
         SignatureReady = false;
+        FrameRateSettings.Configure(false, false);
+        BattleTimingPatch.Stop();
         ImageReady = false;
         // Release images while final-clear interception is still installed.
         try { ImagePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Image clear: {ex.Message}"); }

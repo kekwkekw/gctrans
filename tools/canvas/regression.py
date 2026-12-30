@@ -22,6 +22,53 @@ def run(project, *args):
     subprocess.run(cmd, cwd=ROOT, check=True)
 
 
+def legacy_recovery(tmp, package, binary):
+    from verify_setup import OLD, NEW, run, snapshot
+    game = tmp / 'legacy-recovery'
+    game.mkdir()
+    (game / 'GC.exe').touch()
+    legacy = game / OLD
+    legacy.parent.mkdir(parents=True)
+    legacy.write_bytes(b'fixture legacy')
+    full = package / 'Setup.exe'
+    before = snapshot(game)
+    run(game, full, 'plan', expected=1)
+    run(game, full, 'apply', '--force')
+    need(not legacy.exists() and (game / NEW).read_bytes() == binary, 'Full recovery with legacy')
+    run(game, full, 'restore')
+    need(snapshot(game) == before, 'Full recovery restore changed original files')
+
+    # Synthetic loader is unregistered. Even explicit consent cannot skip missing files.
+    folder = tmp / 'migrate'
+    folder.mkdir()
+    payload = (package / 'payload.zip').read_bytes()
+    (folder / 'payload.zip').write_bytes(payload)
+    compile_setup(folder, 'migrate', sha(binary), sha(payload))
+    migrate = folder / 'Setup.exe'
+    run(game, migrate, 'plan', '--force', expected=1)
+    for name in ('BepInEx/core/BepInEx.Core.dll', 'winhttp.dll', 'doorstop_config.ini'):
+        file = game / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b'fixture loader')
+    (game / 'dotnet').mkdir()
+    leftover = game / PLUGIN / 'data/ko/edition.json'
+    leftover.parent.mkdir(parents=True, exist_ok=True)
+    leftover.write_bytes(b'old data')
+    personal = leftover.with_name('user.json')
+    personal.write_bytes(b'keep')
+    before = snapshot(game)
+    run(game, migrate, 'apply', '--force')
+    need(not legacy.exists() and personal.read_bytes() == b'keep', 'Migration scope')
+    with zipfile.ZipFile(folder / 'payload.zip') as archive:
+        need(leftover.read_bytes() == archive.read(PLUGIN + 'data/ko/edition.json'), 'Leftover not replaced')
+    run(game, migrate, 'restore')
+    need(snapshot(game) == before, 'Migration restore changed original files')
+    (game / NEW).write_bytes(binary)
+    run(game, migrate, 'plan', '--force', expected=1)
+    run(game, full, 'plan', '--force', expected=1)
+    print('PASS legacy recovery, scoped leftover migration, restore and duplicate guards', flush=True)
+
+
 def installer_smoke(tmp, data):
     # Compile the real Windows setup without distributing the game or its loader.
     # This minimal fixture is disposable and never passed to the package publisher.
@@ -38,6 +85,7 @@ def installer_smoke(tmp, data):
         archive.write(data / 'ko/edition.json', PLUGIN + 'data/ko/edition.json')
     compile_setup(package, 'full', sha(binary), sha(payload.read_bytes()))
     test(game, package, fixture=True)
+    legacy_recovery(tmp, package, binary)
     # Verify >260-char MAX_PATH resilience and completed recovery pruning (retain newest 2).
     deep = tmp / ('a' * 45) / ('b' * 45) / ('c' * 45) / 'deep_game'
     deep.mkdir(parents=True)
@@ -83,6 +131,15 @@ def check_published_edition():
         return json.dumps(dict(minRuntime=version, sequence=14)).encode()
     old = pointer('1.0.9')
     check_runtime(pointer(PRODUCT['version']))
+    if PRODUCT['version']=='1.0.14':
+        published = json.dumps(dict(sequence=18, minRuntime='1.0.13',
+            inventorySha256='3d0839efe5129721c9522652381439b319b6d043ecc82567ce4d9344fbb114b6',
+            sourceCommit='6cf00825e224d616eab8971fd7229e13fdc20515')).encode()
+        check_runtime(published, published)
+        for altered in (None, published+b'\n'):
+            try: check_runtime(published, altered)
+            except ValueError: continue
+            raise AssertionError('Unpinned edition 18 accepted')
     if PRODUCT['version']=='1.0.13':
         compat = dict(sequence=17, minRuntime='1.0.12',
                       inventorySha256='5881fb3d5e061ea060bd1a7cbf840a76e2500589a1e02180fc6cc4af4b3081b3')

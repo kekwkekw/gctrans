@@ -13,6 +13,15 @@ internal static class WindowResizePatch
 {
     private static bool _explicitNativeEdit;
     private static InertToggle _clicked;
+    // A custom size has no native radio selection. Unity would otherwise select
+    // preset zero again when the screen tab is re-enabled.
+    private static ToggleGroup _customGroup;
+
+    internal static void ReleaseGroup()
+    {
+        if (_customGroup != null) _customGroup.allowSwitchOff = false;
+        _customGroup = null;
+    }
     private static readonly Dictionary<int, ScreenSizeOptionArea> Areas = new();
     private static readonly List<(InertToggle Toggle, UnityAction<bool> Listener)> Listeners = new();
 
@@ -40,7 +49,9 @@ internal static class WindowResizePatch
         if (toggle == null) return;
         UnityAction<bool> listener = (UnityAction<bool>)(Action<bool>)(_ =>
         {
-            if (_clicked == toggle) _explicitNativeEdit = true;
+            if (_clicked != toggle) return;
+            _explicitNativeEdit = true;
+            ReleaseGroup();
         });
         toggle.onValueChanged.AddListener(listener);
         Listeners.Add((toggle, listener));
@@ -70,17 +81,28 @@ internal static class WindowResizePatch
             Areas[id] = __instance;
         }
 
-        if (_explicitNativeEdit || !IsCustomWindowedSize()) return;
+        if (_explicitNativeEdit || !IsCustomWindowedSize())
+        {
+            ReleaseGroup();
+            return;
+        }
         for (int i = 0; i < resolutions.Count; i++)
         {
             var toggle = resolutions[i];
-            if (toggle == null || !toggle.isOn) continue;
+            if (toggle == null) continue;
             var group = toggle.group;
-            bool requireSelection = group != null && !group.allowSwitchOff;
-            if (requireSelection) group.allowSwitchOff = true;
-            try { toggle.SetIsOnWithoutNotify(false); }
-            finally { if (requireSelection) group.allowSwitchOff = false; }
+            if (group != null && !group.allowSwitchOff)
+            {
+                ReleaseGroup();
+                _customGroup = group;
+                group.allowSwitchOff = true;
+            }
+            if (toggle.isOn) toggle.SetIsOnWithoutNotify(false);
         }
+        // The native IsValueChanged compares both fields BEFORE IsScreenMatch.
+        // Keep the last native preset while the window has no matching preset.
+        if (__instance._isWindow && __instance._isWindowPrev)
+            __instance._currentResolution = __instance._currentResolutionPrev;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(ScreenSizeOptionArea), nameof(ScreenSizeOptionArea.IsScreenMatch))]
@@ -123,6 +145,7 @@ internal static class WindowResizePatch
     internal static void Clear()
     {
         _explicitNativeEdit = false;
+        ReleaseGroup();
         _clicked = null;
         foreach (var (toggle, listener) in Listeners)
             if (toggle != null) toggle.onValueChanged.RemoveListener(listener);

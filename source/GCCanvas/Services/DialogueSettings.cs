@@ -200,24 +200,6 @@ public static class DialogueSettings
         }
     }
 
-    // ConfigFileSnapshot copies primitive entries. Project the enum as its serialized
-    // name for that single atomic write, keeping the live binding strongly typed.
-    private sealed class SnapshotEntries : ConfigFile
-    {
-        public SnapshotEntries(ConfigFile source) : base(source.ConfigFilePath, false)
-        {
-            SaveOnConfigSet = false;
-            GenerateSettingDescriptions = source.GenerateSettingDescriptions;
-            foreach (var entry in source.Values)
-            {
-                if (entry is ConfigEntry<WindowResizeMode> mode)
-                    Bind(mode.Definition, mode.DefaultValue.ToString(), mode.Description).Value = mode.GetSerializedValue();
-                else
-                    Entries.Add(entry.Definition, entry);
-            }
-        }
-    }
-
     // Save only at the explicit UI boundary. Keep the existing config's other entries.
     public static bool Commit() => Commit(Edit);
     private static bool Commit(DialogueEditSession edit)
@@ -247,7 +229,7 @@ public static class DialogueSettings
             Config.WindowResizeMode.Value = edit.WindowResizeMode;
             if (changeDefault) Config.Translation.Value = edit.TranslationEnabled;
             Config.ToggleHotkeyEnabled.Value = edit.ToggleHotkeyEnabled;
-            ConfigFileSnapshot.SaveAtomic(new SnapshotEntries(file));
+            ConfigFileSnapshot.SaveAtomic(file);
             edit.Accept();
             if (changeDefault) TranslationState.ClearSessionOverride();
             else TranslationState.Preview(null);

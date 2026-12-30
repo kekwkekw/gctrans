@@ -23,7 +23,8 @@ public sealed class ImagePayloadStore : IDisposable
     private readonly Dictionary<string, ImageEntry> _entries;
     private readonly Dictionary<string, Payload> _memory = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Work> _pending = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, DateTime> _retryAfter = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _retryAfter = new(StringComparer.Ordinal);
+    internal Func<long> TickMilliseconds { get; init; } = () => Environment.TickCount64;
     private readonly Channel<Work> _queue = Channel.CreateBounded<Work>(new BoundedChannelOptions(128)
     { FullMode = BoundedChannelFullMode.Wait, SingleReader = false, SingleWriter = false });
     private readonly SemaphoreSlim _diskGate = new(1);
@@ -68,7 +69,7 @@ public sealed class ImagePayloadStore : IDisposable
         lock (_gate)
         {
             if (_pending.TryGetValue(entry.File, out var work)) return work;
-            if (_memory.ContainsKey(entry.File) || (_retryAfter.TryGetValue(entry.File, out var retry) && retry > DateTime.UtcNow)) return null;
+            if (_memory.ContainsKey(entry.File) || (_retryAfter.TryGetValue(entry.File, out var retry) && retry > TickMilliseconds())) return null;
             work = new Work { Entry = entry, Cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token) };
             _pending.Add(entry.File, work);
             if (_queue.Writer.TryWrite(work)) return work;
@@ -149,7 +150,7 @@ public sealed class ImagePayloadStore : IDisposable
                     lock (_gate)
                     {
                         _pending.Remove(work.Entry.File);
-                        if (bytes == null && !token.IsCancellationRequested) _retryAfter[work.Entry.File] = DateTime.UtcNow.AddSeconds(30);
+                        if (bytes == null && !token.IsCancellationRequested) _retryAfter[work.Entry.File] = TickMilliseconds() + 30_000;
                     }
                     if (token.IsCancellationRequested) bytes = null;
                     work.Completion.TrySetResult(bytes);

@@ -103,7 +103,7 @@ internal static class FontService
             Logger.Error("[Font] Japanese fallback: " + ex.GetType().Name + " " + ex.Message);
             Shutdown();
             Failed = true;
-            Plugin.NotifyLoadFailure();
+            Plugin.NotifyLoadFailure(LoadFailure.Font);
             return;
         }
         DialogueSettings.ApplyLanguage();

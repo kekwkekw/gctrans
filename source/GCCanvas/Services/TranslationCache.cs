@@ -31,6 +31,8 @@ public sealed class TranslationCache
     internal string Identity => _edition.Digest;
     internal string Commit => _edition.Commit;
     internal long Sequence => _edition.Sequence;
+    // Set only after verification and active.json selection, including manual redirects.
+    internal byte[] SelectedRemotePointer { get; private set; }
     internal bool RetryUpdate { get; private set; }
     internal Version RequiredRuntime { get; private set; }
     internal bool Online { get; }
@@ -185,6 +187,7 @@ public sealed class TranslationCache
 
     public async Task PrepareStartupAsync(CancellationToken token, bool localOnly = false)
     {
+        SelectedRemotePointer = null;
         token.ThrowIfCancellationRequested();
         if (_personal && !File.Exists(Path.Combine(_data,"edition.json")))
         {
@@ -256,6 +259,7 @@ public sealed class TranslationCache
                             await ImageCache.Save(previous,prior,token);
                         await ImageCache.Save(selected,item.raw,token);
                     }
+                    SelectedRemotePointer = item.raw;
                 }
                 if (!localOnly && !_personal && !_preview) PruneUnusedObjects(selected, previous);
                 return;

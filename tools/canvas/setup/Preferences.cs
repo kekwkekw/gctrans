@@ -67,15 +67,15 @@ namespace GCCanvas.Setup
                     throw ex;
                 case "Translation.CustomPath":
                     if(value=="") return "";
-                    if(!Regex.IsMatch(value,@"\A[A-Za-z]:[\\/]") || !Directory.Exists(Path.Combine(value,"ko")))
+                    if(!Regex.IsMatch(value,@"\A[A-Za-z]:[\\/]") || !Directory.Exists(Install.Io(Path.GetFullPath(Path.Combine(value,"ko")))))
                         throw new InvalidDataException("사용자 번역 폴더를 확인하세요.");
                     return value;
                 case "Translation.Font.AssetBundlePath":
                     string path=Path.GetFullPath(Path.Combine(game,"BepInEx","plugins",value));
                     string standard=Path.Combine(game,"BepInEx","plugins","GCMod","fonts",Product.Font);
                     if(string.Equals(path,standard,StringComparison.OrdinalIgnoreCase) &&
-                       (!File.Exists(path)||Product.Fonts.Contains(Install.Hash(path)))) return original;
-                    if(!File.Exists(path)) throw new InvalidDataException("사용자 지정 폰트가 없습니다.");
+                       (!File.Exists(Install.Io(path))||Product.Fonts.Contains(Install.Hash(path)))) return original;
+                    if(!File.Exists(Install.Io(path))) throw new InvalidDataException("사용자 지정 폰트가 없습니다.");
                     return value;
                 case "Translation.MasterData.EnabledTables":
                     return string.Join(", ", value.Split(',').Select(x=>x.Trim()).Where(x=>x.Length>0));

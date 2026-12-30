@@ -77,6 +77,7 @@ public sealed class AndroidCore : MelonMod
                     FontService.Failed ? Plugin.Failure.Font : Plugin.Failure.Seed);
                 Report(ready);
             }
+            FrameRateSettings.CheckDisplay();
             DialogueSettings.Tick();
             ImagePatch.Tick();
             NotificationService.Tick();

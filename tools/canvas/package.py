@@ -1,7 +1,7 @@
 """Build offline Windows x64 setup packages from a pinned loader and checked edition."""
 import json,os,subprocess,zipfile,argparse,re
 from pathlib import Path
-from product import PRODUCT,ROOT,verify_build
+from product import PRODUCT,ROOT,verify_build,install_header
 from edition import BASE,sha,need,put,minimum_runtime
 from edition_limits import check_edition, check_file
 HERE=Path(__file__).resolve().parent
@@ -9,15 +9,9 @@ PLUGIN='BepInEx/plugins/GCCanvas/'
 CONFIG='BepInEx/config/'+PRODUCT['guid']+'.cfg'
 
 def render_install_readme(kind):
-    def version_key(version):
-        release, _, rc = version.partition('-rc.')
-        return tuple(map(int, release.split('.'))), not rc, int(rc or 0)
-    upgrades = ', '.join(sorted(BASE['upgrades'], key=version_key, reverse=True))
     # The repository copy has a standalone header followed by the shared instructions.
     _, instructions = (HERE/'INSTALL_KO.txt').read_text(encoding='utf-8').split('\n\n', 1)
-    return (f"GCCanvas {PRODUCT['version']}  |  걸즈 크리에이션 한국어 모드  |  Windows x64  |  .NET Framework 4.8\n"
-            f"패키지 종류  |  {kind}\n"
-            f"update 지원 버전  |  {upgrades}\n\n{instructions}")
+    return install_header(kind, BASE['upgrades']) + instructions
 
 def compile_setup(dest,kind,dll,payload,qa=None,faults=False):
     # Bind executable to this exact payload, including all archive paths.

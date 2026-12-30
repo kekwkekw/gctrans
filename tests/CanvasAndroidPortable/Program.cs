@@ -149,6 +149,7 @@ internal static class Program
             Check(!File.Exists(oldDex) && File.ReadAllText(activeDex) == "active" && File.Exists(otherDex), "DEX pruning");
             Console.WriteLine("[PASS] ReceiptBridge stale DEX pruning verified");
 
+            FrameRateTests.Run();
             // 3. StableChannel + TranslationCache minRuntime state
             var mock = new MockHandler();
             mock.Responses[MyPluginInfo.Channel + "/v1/ko.json"] = JsonSerializer.SerializeToUtf8Bytes(new
@@ -160,21 +161,60 @@ internal static class Program
                 inventorySha256 = EditionFormat.Hash(invBytes),
                 minRuntime = "99.0.0"
             });
-            using var channel = new StableChannel(mock);
-            using var client = new HttpClient(channel);
+            using var client = new HttpClient(mock);
             string cacheRoot = Path.Combine(tempRoot, "cache", "v1");
-            channel.BeginCheck();
             var cache = new TranslationCache("stable", resolved, "ko", client, cacheRoot);
             await cache.PrepareStartupAsync(default, localOnly: false);
             Check(cache.RequiredRuntime == new Version(99, 0, 0), "RequiredRuntime must report 99.0.0");
-            Check(channel.State(cache, cacheRoot, localOnly: false) == "deferred", "Newer minRuntime must remain deferred");
+            Check(StableChannel.State(cache, cacheRoot, localOnly: false) == "deferred", "Newer minRuntime must remain deferred");
             Check(!StableChannel.ShouldRetry("deferred", cache), "Runtime update should not schedule polling");
             mock.Responses.Clear();
-            channel.BeginCheck();
             await cache.PrepareStartupAsync(default, localOnly: false);
-            Check(cache.RetryUpdate && StableChannel.ShouldRetry(channel.State(cache, cacheRoot), cache),
+            Check(cache.RetryUpdate && StableChannel.ShouldRetry(StableChannel.State(cache, cacheRoot), cache),
                 "An unavailable channel should still retry");
             Check(!StableChannel.ShouldRetry("current", cache), "No retry for a settled channel");
+            const string pointer = MyPluginInfo.Channel + "/v1/ko.json";
+            const string edge = "https://objects.githubusercontent.com/example/ko.json";
+            mock.Responses[edge] = edBytes;
+            foreach (int status in new[] { 301, 302, 307, 308 })
+            {
+                mock.Redirects[pointer] = (status, edge);
+                await cache.PrepareStartupAsync(default);
+                Check(StableChannel.State(cache, cacheRoot) == "current" && !cache.RetryUpdate,
+                    $"Verified pointer via {status} must settle");
+            }
+            mock.Redirects[edge] = (302, "next");
+            const string next = "https://objects.githubusercontent.com/example/next";
+            mock.Responses[next] = edBytes;
+            await cache.PrepareStartupAsync(default);
+            Check(StableChannel.State(cache, cacheRoot) == "current", "Two hops including a relative redirect");
+            mock.Redirects[next] = (301, edge);
+            await cache.PrepareStartupAsync(default);
+            Check(cache.RetryUpdate && StableChannel.State(cache, cacheRoot) == "deferred", "Reject a third hop");
+            mock.Redirects.Clear();
+            foreach (string bad in new[] { "https://example.org/ko.json", "http://objects.githubusercontent.com/ko.json" })
+            {
+                mock.Redirects[pointer] = (302, bad);
+                mock.Responses[bad] = edBytes;
+                await cache.PrepareStartupAsync(default);
+                Check(cache.RetryUpdate && StableChannel.State(cache, cacheRoot) == "deferred", "Reject unsafe redirect");
+            }
+            mock.Redirects[pointer] = (302, edge);
+            var stale = JsonNode.Parse(edBytes);
+            stale["sequence"] = 14;
+            mock.Responses[edge] = JsonSerializer.SerializeToUtf8Bytes(stale);
+            await cache.PrepareStartupAsync(default);
+            Check(cache.Sequence == 15 && cache.SelectedRemotePointer == null && !cache.RetryUpdate &&
+                StableChannel.State(cache, cacheRoot) == "deferred", "A redirected stale pointer cannot settle");
+            mock.Responses[edge] = new byte[4097];
+            await cache.PrepareStartupAsync(default);
+            Check(cache.RetryUpdate && StableChannel.State(cache, cacheRoot) == "deferred", "Redirect keeps size limit");
+            mock.Responses[edge] = edBytes;
+            await cache.PrepareStartupAsync(default);
+            Check(StableChannel.State(cache, cacheRoot) == "current", "Recovery after bad response");
+            await cache.PrepareStartupAsync(default, localOnly: true);
+            Check(cache.SelectedRemotePointer == null && StableChannel.State(cache, cacheRoot, true) == "pending",
+                "A new local pass cannot reuse a successful remote check");
             Console.WriteLine("[PASS] 3. StableChannel and TranslationCache minRuntime handling verified");
 
             // 4. ReceiptQueue & DialogueSettingsCommitter
@@ -293,9 +333,16 @@ internal static class Program
     private sealed class MockHandler : HttpMessageHandler
     {
         public readonly Dictionary<string, byte[]> Responses = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, (int Code, string Location)> Redirects = new(StringComparer.Ordinal);
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             string url = request.RequestUri!.AbsoluteUri;
+            if (Redirects.TryGetValue(url, out var redirect))
+            {
+                var response = new HttpResponseMessage((HttpStatusCode)redirect.Code);
+                response.Headers.Location = new Uri(redirect.Location, UriKind.RelativeOrAbsolute);
+                return Task.FromResult(response);
+            }
             return Task.FromResult(Responses.TryGetValue(url, out byte[] payload)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound));

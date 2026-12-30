@@ -42,6 +42,11 @@ internal sealed class DisplayTemplates
     private const string Number = @"[+\-−]?[０-９0-9][０-９0-9.,]{0,19}";
     private const string Styled = @"\u200B?<material=[\w-]{1,80}><gradient=[\w-]{1,80}><size=\d{1,3}%>";
     private const string EndStyle = @"</size></gradient></material>";
+    private const string GachaMaterial = "<material=GameFont_OutLineGachaSkill";
+    private static readonly Regex GachaValue = new(
+        @"(?<open>\u200B?<material=GameFont_OutLineGachaSkill\w{0,32}><gradient=[\w-]{1,80}><size=\d{1,3}%>)" +
+        @"(?<value>" + Number + @"[%％]?)(?<unit>ターン|回)?(?<close>" + EndStyle + @"\u200B?)");
+    private static readonly Regex NumericText = new(Number + @"[%％]?");
 
     public void Add(string jp, string ko, bool active = false)
     {
@@ -108,10 +113,65 @@ internal sealed class DisplayTemplates
         bucket.Add(new Rule(new Regex(pattern.ToString(), RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(25)), required, ko, indices, active));
     }
 
+    // A gacha label may style the turn suffix or a fixed percentage in addition
+    // to the argument. Only use an entire, unambiguous active skill template.
+    private bool TryGacha(string text, Dictionary<string, string> values, out string translated)
+    {
+        translated = null;
+        if (!CanStart(text, 0) || !text.Contains(GachaMaterial, StringComparison.Ordinal)) return false;
+        var spans = new Dictionary<int, Match>();
+        var plain = new StringBuilder();
+        int pos = 0;
+        foreach (Match span in GachaValue.Matches(text))
+        {
+            plain.Append(text, pos, span.Index - pos);
+            spans.Add(plain.Length, span);
+            plain.Append(span.Groups["value"].Value).Append(span.Groups["unit"].Value);
+            pos = span.Index + span.Length;
+        }
+        if (pos == 0) return false;
+        string jp = plain.Append(text, pos, text.Length - pos).ToString();
+        if (jp.Contains('<') || jp.Contains('>')) return false;
+        bool lines = jp.Contains('\n') && !jp.Contains('/');
+        if (!MatchRules(lines ? jp.Replace('\n', '/') : jp, values, out var ko, true) ||
+            ko.Contains('<') || ko.Contains('>')) return false;
+        if (lines) ko = ko.Replace('/', '\n');
+
+        // Reattach only at identical numeric occurrences in identical order.
+        // Never infer which value a changed, missing or reordered argument was.
+        var source = NumericText.Matches(jp);
+        var target = NumericText.Matches(ko);
+        if (source.Count != target.Count) return false;
+        var result = new StringBuilder();
+        pos = 0;
+        for (int i = 0; i < source.Count; ++i)
+        {
+            if (source[i].Value != target[i].Value) return false;
+            if (!spans.Remove(source[i].Index, out var span)) continue;
+            if (source[i].Value != span.Groups["value"].Value) return false;
+            var unit = span.Groups["unit"].Value switch { "ターン" => "턴", "回" => "회", _ => "" };
+            int end = target[i].Index + target[i].Length;
+            if (!ko.AsSpan(end).StartsWith(unit.AsSpan(), StringComparison.Ordinal)) return false;
+            result.Append(ko, pos, target[i].Index - pos).Append(span.Groups["open"].Value)
+                  .Append(target[i].Value).Append(unit).Append(span.Groups["close"].Value);
+            pos = end + unit.Length;
+        }
+        if (spans.Count != 0) return false;
+        translated = result.Append(ko, pos, ko.Length - pos).ToString();
+        return true;
+    }
+
     public bool TryRender(string text, Dictionary<string, string> values, out string translated, bool activeOnly = false)
     {
         translated = null;
         if (text.Length == 0 || text.Length > 1536) return false;
+        return MatchRules(text, values, out translated, activeOnly) ||
+               (!activeOnly && TryGacha(text, values, out translated));
+    }
+
+    private bool MatchRules(string text, Dictionary<string, string> values, out string translated, bool activeOnly)
+    {
+        translated = null;
         for (int pass = 0; pass < 2; pass++)
         {
             if (pass == 1 && (text[^1] == text[0] || !_suffix.Contains(text[^1]))) break;

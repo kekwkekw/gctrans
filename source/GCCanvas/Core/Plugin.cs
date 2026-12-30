@@ -78,12 +78,12 @@ public class Plugin : BasePlugin
                 Log.LogWarning("Cleanup after GCCanvas load failure failed: " + cleanupError);
             }
             _loadFailureShown = false;
-            NotifyLoadFailure();
+            NotifyLoadFailure(LoadFailure.Other);
             throw;
         }
     }
 
-    internal static void NotifyLoadFailure()
+    internal static void NotifyLoadFailure(LoadFailure cause)
     {
         if (_loadFailureShown)
         {
@@ -91,7 +91,7 @@ public class Plugin : BasePlugin
         }
         try
         {
-            _loadFailureShown = NotificationService.Error("GCCanvas", "한글 패치 로드 중 오류가 발생했습니다. BepInEx/LogOutput.log를 확인해 주세요.");
+            _loadFailureShown = NotificationService.Error("GCCanvas", cause.Message());
         }
         catch (Exception notificationError)
         {

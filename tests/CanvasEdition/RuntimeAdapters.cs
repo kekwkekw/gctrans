@@ -6,7 +6,7 @@ namespace GCCanvas
 {
     internal static class Plugin
     {
-        internal static void NotifyLoadFailure() => throw new Exception("Load failure");
+        internal static void NotifyLoadFailure(LoadFailure cause) => throw new Exception(cause.Message());
     }
 
     internal static class Config

@@ -33,6 +33,7 @@ public static class ConfigFileSnapshot
             {
                 switch (entry)
                 {
+                    case ConfigEntry<WindowResizeMode> mode: Copy(mode); break;
                     case ConfigEntry<bool> flag: Copy(flag); break;
                     case ConfigEntry<int> integer: Copy(integer); break;
                     case ConfigEntry<float> number: Copy(number); break;
