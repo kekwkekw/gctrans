@@ -631,8 +631,25 @@ var master = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dict
         Equal(cell.Visible, jp);
     }
     string style(string value) => "\u200b<material=GameFont_OutLineGachaSkillStrong><gradient=Gradient-Strong-Vertical><size=120%>" + value + "</size></gradient></material>";
+    // Screw Storm (20512001, level 20). The log ends inside the first percentage;
+    // exercise both formatter layouts using the rest of the master description.
+    string screw = $"範囲内の敵に威力{style("400.6%")}の物理ダメージ（物理エレメント）/熱情消費{style("25")}/位置移動（直線）" +
+        $"/自身に移動{style("1")}増加＜{style("6ターン")}＞・必殺{style("25")}増加＜{style("3ターン")}＞（解除不可・重複可）" +
+        $"/{style("100%")}の確率で再行動（上限{style("1回")}）/敵撃破時に入魂ゲージ{style("100%")}以上ならば入魂発動";
+    string storm = $"범위 내 적에게 위력{style("400.6%")}의 물리 피해（물리엘리먼트）/열정 소비{style("25")}/위치 이동（직선）" +
+        $"/자신에게 이동{style("1")} 증가＜{style("6턴")}＞・필살{style("25")} 증가＜{style("3턴")}＞（해제 불가・중첩 가능）" +
+        $"/{style("100%")}의 확률로 재행동（상한 {style("1회")}）/적 격파 시 입혼 게이지가 {style("100%")} 이상이면 입혼 발동";
+    string skillLines(string s) => s.Replace("/", "\n").Replace("<\n", "</").Replace("</material>", "</material>\u200b");
+    foreach (string unknown in new[] { screw[..120], screw + "追記", screw.Replace("6ターン", "6秒"),
+             screw.Replace("GachaSkillStrong", "Unknown"), screw.Replace("400.6%", "威力"), screw.Replace("</material>", "") })
+    {
+        cell.Set(unknown);
+        Equal(cell.Visible, unknown);
+    }
     string power = style("192.8%"), debuff = style("40%");
     foreach (var (source, expected) in new (string,string)[]{
+        (screw, storm), (skillLines(screw), skillLines(storm)),
+        (screw.Replace(style("6ターン"), style("6")+"ターン"), storm.Replace(style("6턴"), style("6")+"턴")),
         ("藝晶石 ×500","예정석 ×500"),
         ("藝晶石 x 1","예정석 x 1"),
         ("銀貨 x 1,000","은화 x 1,000"),

@@ -256,6 +256,24 @@ try
     Check(reread.Bind("Message.Text", "Modified", false).Value && reread.Bind("Other", "Keep", "lost").Value == "사용자 설정",
         "Unrelated values survive saves, failure, retry, deletion recovery and reload");
 
+    Check(FrameRateSettings.Resolve(240, 30, false, true, 0) == 30, "No native tracking, no FPS override");
+    Check(FrameRateSettings.Resolve(120, 15, true, false, 0) == 60, "Loading guard failure caps high targets");
+    Check(FrameRateSettings.Resolve(30, 60, true, false, 60) == 30, "Lower request survives loading guard failure");
+    Check(FrameRateSettings.Resolve(240, 30, true, true, 60) == 60, "60 Hz device ceiling");
+    Check(FrameRateSettings.Resolve(240, 30, true, true, 120) == 120, "120 Hz device ceiling");
+    Check(FrameRateSettings.Resolve(0, 15, true, true, 60) == 15, "Native mode preserves 15");
+    Check(FrameRateSettings.Resolve(120, 60, true, true, 0) == 120, "Desktop high frame rate allowed");
+    FrameRateSettings.Configure(false, false);
+    UnityEngine.Application.targetFrameRate = 30;
+    FrameRateSettings.Apply();
+    Check(UnityEngine.Application.targetFrameRate == 30, "Disabled tracking preserves native target");
+    FrameRateSettings.Configure(true, true);
+    FrameRateSettings.NativeSettingsApplied();
+    Check(UnityEngine.Application.targetFrameRate == 60, "Ready patches enable configured frame rate");
+    FrameRateSettings.Configure(false, false);
+    Check(UnityEngine.Application.targetFrameRate == 30, "Losing tracking restores native target");
+    FrameRateSettings.Configure(true, true);
+    UnityEngine.Application.targetFrameRate = 30;
     // Exercise the actual FPS service and transaction with a native frame-target adapter.
     DialogueSettings.End();
     FrameRateSettings.NativeSettingsApplied();
@@ -405,6 +423,9 @@ try
         var fallback = mode == WindowResizeMode.Off ? WindowResizeMode.Free : WindowResizeMode.Off;
         Check(new ConfigFile(path, false).Bind("General", "WindowResizeMode", fallback).Value == mode,
             $"Atomic resize mode round trip for {mode}");
+        if (Plugin.ConfigFile.GenerateSettingDescriptions)
+            Check(File.ReadAllText(path).Contains("# Setting type: WindowResizeMode"),
+                "Atomic save retains the typed resize setting description");
         DialogueSettings.PreviewWindowResizeMode(fallback);
         Plugin.ConfigFile.Reload();
         update();

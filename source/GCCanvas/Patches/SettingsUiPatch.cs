@@ -150,6 +150,8 @@ public static class SettingsUiPatch
     [HarmonyPostfix, HarmonyPatch(typeof(ScreenSizeOptionArea), "IsValueChanged")]
     public static void ScreenChanged(ScreenSizeOptionArea __instance, ref bool __result)
     {
+        if (BattleTimingPatch.Enabled)
+            Logger.Info($"[OptionCheck] screen={__result} draft={DialogueSettings.Edit?.IsDirty} window={__instance._isWindow}/{__instance._isWindowPrev} resolution={__instance._currentResolution}/{__instance._currentResolutionPrev} size={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
         if (current?.ScreenArea == __instance) __result |= DialogueSettings.Edit?.IsDirty == true;
     }
 
@@ -162,6 +164,7 @@ public static class SettingsUiPatch
     [HarmonyPostfix, HarmonyPatch(typeof(SoundAndTextOptionArea), "IsValueChanged")]
     public static void Changed(SoundAndTextOptionArea __instance, ref bool __result)
     {
+        if (BattleTimingPatch.Enabled) Logger.Info($"[OptionCheck] sound={__result} draft={DialogueSettings.Edit?.IsDirty}");
         if (current?.Area == __instance) __result |= DialogueSettings.Edit?.IsDirty == true;
     }
 
@@ -186,6 +189,7 @@ public static class SettingsUiPatch
         current = null;
         DialogueSettings.End();
         if (old == null) return;
+        WindowResizePatch.ReleaseGroup();
         // Restore the original hierarchy before the popup is removed or on a partial build failure.
         if (old.Body != null && old.Area != null)
             while (old.Body.childCount > 0) old.Body.GetChild(0).SetParent(old.Area.transform, false);
@@ -257,10 +261,10 @@ public static class SettingsUiPatch
         for (int i = 0; i < view.ResizeChoices.Length; i++)
             StyleChoice(view.ResizeChoices[i], edit.WindowResizeMode == (WindowResizeMode)i);
         if (view.FrameRateHint != null)
-            view.FrameRateHint.text = DialogueEditSession.IsSupportedFrameRate(edit.FrameRate)
+            view.FrameRateHint.text = FrameRateSettings.Hint(edit.FrameRate) ?? (DialogueEditSession.IsSupportedFrameRate(edit.FrameRate)
                 ? "선택 즉시 미리보기됩니다. 설정 저장을 눌러 유지해 주세요."
                 : edit.FrameRate <= 0 ? "현재 게임 기본값 사용 중 · 선택 전까지 기존 설정을 유지합니다."
-                : $"현재 사용자 지정 {edit.FrameRate} FPS · 선택 전까지 기존 설정을 유지합니다.";
+                : $"현재 사용자 지정 {edit.FrameRate} FPS · 선택 전까지 기존 설정을 유지합니다.");
     }
 
     private static RectTransform WrapOptions(View view, Transform area, float height, float extraHeight,

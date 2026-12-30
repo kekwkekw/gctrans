@@ -27,6 +27,11 @@ foreach (var label in new[] { "Box", "EX", "Box 1", "EX 1", "Box1", "Box x 1", "
 if (!UiTextLookup.MatchShop("銀貨x1と交換しました", QuantityName, out var exchange) || exchange != "은화 x1 교환 완료")
     throw new Exception("Compact exchange quantity lost");
 var cases=new Dictionary<string,string> {
+ ["<color=#FFBBBBFF>21不足</color>"]="<color=#FFBBBBFF>21 부족</color>",
+ ["1,234不足"]="1,234 부족",
+ ["<color=#FFBBBBFF>28不足</color>"]="<color=#FFBBBBFF>28 부족</color>",
+ ["<color=#FFBBBBFF>7不足</color>"]="<color=#FFBBBBFF>7 부족</color>",
+ ["8不足"]="8 부족", ["2不足"]="2 부족",
  ["炎"]="염", ["雷"]="번개", ["月"]="월", ["日"]="일", ["第9章"]="제9장", ["第10章"]="제10장", ["第11章"]="제11장",
  ["メインクエスト"]="메인 퀘스트",
  ["  メインクエスト\n"]="  메인 퀘스트\n",
@@ -128,7 +133,7 @@ foreach(var nl in new[]{"\n", "\r\n"}) {
  if(!UiTextLookup.TryTranslate(ui,jp,out var ko)||ko!=expected)throw new Exception("Coupon newline changed");
 }
 Console.WriteLine("PASS: shop patterns, dates, rejection boundaries, and coupon newlines");
-var negative=new[]{"未登録※フロア10まで有効","※フロア3まで有効です","※フロア1234まで有効","更新まで12:01","文章2026/11/01 03:59まで","シーズン1234","現在：1周目フロア4の話","シーズン27.5","あと7日以内","あと7時間で完成","あと時間","あと-7分","攻略あと7時間",
+var negative=new[]{"-1不足","1,23不足","1.5不足","1234567890不足","未登録※フロア10まで有効","※フロア3まで有効です","※フロア1234まで有効","更新まで12:01","文章2026/11/01 03:59まで","シーズン1234","現在：1周目フロア4の話","シーズン27.5","あと7日以内","あと7時間で完成","あと時間","あと-7分","攻略あと7時間",
  "回数回復まで12:01", "回数回復まで00:60", "APを151回復しました。", "APを-1回復しました。", "BPを107回復しました。",
  "1日目の話", "10000日目", "本文 次回リセット：2026/11/01 04:00", "リセット：2026/11/01 04:00",
  "次回リセット：2026/11/01 04:00 まで", "次回リセット：2026/11/01", "15/月の話", "満月", "1,2/月", "<color=red>炎</u>", "FLOOR", "FLOOR 4",

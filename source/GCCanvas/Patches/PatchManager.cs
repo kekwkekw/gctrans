@@ -36,12 +36,17 @@ public static class PatchManager
         bool story = Install(typeof(TranslationPatch));
         bool ui = Install(typeof(UiPatch));
         if (!story || !ui) Plugin.NotifyLoadFailure();
-        Install(typeof(EnhancePatch));
+        bool tracking = Install(typeof(EnhancePatch));
         Install(typeof(VisualPatch));
         Install(typeof(CgMessageLayoutPatch));
         Install(typeof(TextStylePatch));
         ImageReady = Install(typeof(ImagePatch));
-        Install(typeof(FrameBudgetPatch));
+        bool budget = Install(typeof(FrameBudgetPatch));
+        FrameRateSettings.Configure(tracking, budget);
+        if (!tracking) Logger.Warn("[FPS] Native target tracking unavailable, keeping game settings.");
+        if (!budget) Logger.Warn("[FPS] Loading guard unavailable. Overrides capped at 60, paused loading unprotected.");
+        BattleTimingPatch.Configure(BepInEx.Paths.ConfigPath);
+        if (BattleTimingPatch.Enabled && !Install(typeof(BattleTimingPatch))) BattleTimingPatch.Stop();
         if (story) Install(typeof(ChoicePatch));
         if (ui)
         {
@@ -66,6 +71,8 @@ public static class PatchManager
         try { CleanScreenshotController.ForceRestore(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Screenshot restore: {ex.Message}"); }
         try { CgZoomController.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Zoom clear: {ex.Message}"); }
         try { ImagePatch.Clear(); } catch (Exception ex) { Logger.Warn($"[GCCanvas] Image clear: {ex.Message}"); }
+        FrameRateSettings.Configure(false, false);
+        BattleTimingPatch.Stop();
         ImageReady = false;
         ZoomReady = false;
         WindowResizeReady = false;

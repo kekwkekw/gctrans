@@ -202,7 +202,7 @@ internal static class UiTextLookup
             501 => "mArtPieces",
             101 or 102 or 111 or 112 or 113 or 114 or 115 or 116 or 118 or 119 or 120 or
             121 or 122 or 123 or 124 or 131 or 132 or 133 or 151 or 152 or 161 or 162 or
-            163 or 171 or 172 or 173 or 181 or 182 or 601 or 602 or 603 or 604 or 621 or
+            163 or 171 or 172 or 173 or 181 or 182 or 191 or 601 or 602 or 603 or 604 or 621 or
             622 or 623 or 624 or 625 or 702 or 703 or 801 or 802 or 803 or 901 => "mItems",
             _ => null
         };
@@ -1054,6 +1054,7 @@ internal static class UiTextLookup
     // Anchored full-string format rules for verified assembly format templates,
     // multi-fragment native popups, and server-generated Present Box / marquee notices.
     private const string ShortNum = @"(?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})";
+    private static readonly Regex MissingAmount = new(@"\A(?<n>" + ShortNum + @")不足\z");
     private const string DecimalNum = @"[0-9]{1,6}(?:\.[0-9]{1,3})?";
     private static readonly Regex ErrorCodeParen = new(@"\A\(エラーコード:(?<c>[A-Za-z0-9_\-]{1,32})\)\z");
     private static readonly Regex ErrorCodeBracketMsg = new(@"\A(?<msg>[^\0]{1,220}?)(?<nl>\r?\n)\k<nl>\[エラーコード:(?<c>[A-Za-z0-9_\-]{1,32})\]\z");
@@ -1192,6 +1193,13 @@ internal static class UiTextLookup
         translated = null;
         if (string.IsNullOrEmpty(original)) return false;
         Match m;
+
+        if (original.EndsWith("不足", StringComparison.Ordinal) && (m = MissingAmount.Match(original)).Success
+            && dictionary.TryGetValue("不足", out string missing))
+        {
+            translated = m.Groups["n"].Value + " " + missing;
+            return true;
+        }
 
         // Error codes & auth notices
         if (original.Contains("エラーコード", StringComparison.Ordinal))

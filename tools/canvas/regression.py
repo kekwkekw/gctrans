@@ -83,6 +83,15 @@ def check_published_edition():
         return json.dumps(dict(minRuntime=version, sequence=14)).encode()
     old = pointer('1.0.9')
     check_runtime(pointer(PRODUCT['version']))
+    if PRODUCT['version']=='1.0.14':
+        published = json.dumps(dict(sequence=18, minRuntime='1.0.13',
+            inventorySha256='3d0839efe5129721c9522652381439b319b6d043ecc82567ce4d9344fbb114b6',
+            sourceCommit='6cf00825e224d616eab8971fd7229e13fdc20515')).encode()
+        check_runtime(published, published)
+        for altered in (None, published+b'\n'):
+            try: check_runtime(published, altered)
+            except ValueError: continue
+            raise AssertionError('Unpinned edition 18 accepted')
     if PRODUCT['version']=='1.0.13':
         compat = dict(sequence=17, minRuntime='1.0.12',
                       inventorySha256='5881fb3d5e061ea060bd1a7cbf840a76e2500589a1e02180fc6cc4af4b3081b3')

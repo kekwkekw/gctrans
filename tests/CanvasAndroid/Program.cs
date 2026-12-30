@@ -712,7 +712,7 @@ internal static class Program
             "TextConfigPatch", "MessageRevealerPatch", "TypedItemPatch", "SkillDescriptionPatch",
             "UltimateDescriptionPatch", "SkillArgumentPatch", "VisualPatch", "TextStylePatch",
             "CgMessageLayoutPatch", "EnhancePatch", "FrameBudgetPatch", "SettingsUiPatch",
-            "ElementLabelPatch", "MasterBindings", "PatchManager"
+            "ElementLabelPatch", "MasterBindings", "PatchManager", "BattleTimingPatch"
         };
         using var resolver = new Cecil.DefaultAssemblyResolver();
         // The MethodType enum in custom attributes comes from the loader's 0Harmony.
@@ -746,7 +746,20 @@ internal static class Program
 
         var modules = new Dictionary<string, Cecil.ModuleDefinition>();
         var targets = new HashSet<string>();
-        int declarations = 0;
+        // Keep the production surface pinned independently of the opt-in observers.
+        var observers = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "BattleSystem.UpdateSystem", "BattleSystem.BeginBattle", "BattleSystem.OnDestroy",
+            "BattleSystem.NextTurnChange", "BattleCommandFlow.OnStartConduct",
+            "BattleCommandFlow.OnStartCommand", "BattleCommandFlow/StandbyState.Enter",
+            "BattleCommandFlow/ConductEndState.Enter", "BattleSetting.SetPause",
+            "UI.BottomView.ChangeMode", "UI.BottomView.OnConductStart",
+            "Object.UseCase.UnitMoveState.Enter", "Object.UseCase.UnitDamageState.Enter",
+            "Object.UseCase.UnitDeadState.Enter", "Command.Processor.SkillAttack.SkillAttackCalculator.CalculateImpl",
+            "SkillWidget.CutInMoviePlayer.PlayAsync", "SkillWidget.CutInMoviePlayer.OnFinishedPlaying",
+            "SkillWidget.CutInMoviePlayer.Skip"
+        };
+        int declarations = 0, observed = 0;
         try
         {
             foreach (var type in types)
@@ -789,6 +802,18 @@ internal static class Program
                         (signature == null || m.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(signature))).ToArray();
                     Check(matches.Length == 1, $"R18 {owner.FullName}.{name}: {matches.Length} matches for {patch}");
                     VerifyBindings(patch, matches[0]);
+                    if (type.FullName == "GCCanvas.Patches.BattleTimingPatch")
+                    {
+                        const string prefix = "Il2CppGc.Battle.";
+                        string key = owner.FullName + "." + name;
+                        Check(key.StartsWith(prefix, StringComparison.Ordinal) && observers.Remove(key.Substring(prefix.Length)),
+                            "Unexpected or duplicate battle observer: " + key);
+                        Check(patch.IsStatic && patch.ReturnType.FullName == "System.Void" && patch.Parameters.Count == 0 &&
+                            patch.CustomAttributes.Any(a => a.AttributeType.FullName == "HarmonyLib.HarmonyPrefix"),
+                            "Observer must be a parameterless void prefix: " + patch.FullName);
+                        observed++;
+                        continue;
+                    }
                     targets.Add(matches[0].FullName);
                     declarations++;
                 }
@@ -796,8 +821,9 @@ internal static class Program
         }
         finally { foreach (var module in modules.Values) module.Dispose(); }
 
+        Check(observed == 18 && observers.Count == 0, "Missing battle observers: " + string.Join(", ", observers));
         Check(declarations == 77 && targets.Count == 65, $"Unexpected patch set: {declarations} attributes, {targets.Count} targets (expected 77 / 65)");
-        Console.WriteLine($"[PASS] 7. P2 patch types={required.Length}, SmokePatch absent, Harmony declarations={declarations}, R18 {new DirectoryInfo(interop).Name} unique targets={targets.Count}, unresolved=0");
+        Console.WriteLine($"[PASS] 7. P2 patch types={required.Length}, SmokePatch absent, Harmony declarations={declarations}, R18 {new DirectoryInfo(interop).Name} unique targets={targets.Count}, optional observers={observed}, unresolved=0");
     }
 
     private static void VerifyBindings(Cecil.MethodDefinition patch, Cecil.MethodDefinition target)
