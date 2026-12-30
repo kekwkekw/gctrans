@@ -23,11 +23,11 @@ public static partial class FrameRateSettings
         else if (nativeTarget.HasValue) Apply();
     }
 
-    internal static int Resolve(int requested, int native, bool tracking, bool budget, int displayHz)
+    internal static int Resolve(int requested, int native, bool tracking, bool budget)
     {
         if (!tracking || requested <= 0) return native;
-        int limit = budget ? requested : System.Math.Min(requested, 60);
-        return displayHz > 0 ? System.Math.Min(limit, displayHz) : limit;
+        // An adaptive display may stay at its idle rate until we request more frames.
+        return budget ? requested : System.Math.Min(requested, 60);
     }
 
 #if !GCCANVAS_ANDROID
@@ -39,10 +39,10 @@ public static partial class FrameRateSettings
         if (requested <= 0) return null;
         if (!trackingReady) return "프레임 제어를 사용할 수 없어 게임 기본값을 따릅니다.";
         int hz = DisplayHz;
-        int effective = Resolve(requested, 0, trackingReady, budgetReady, hz);
+        int effective = Resolve(requested, 0, trackingReady, budgetReady);
         if (!budgetReady && requested > 60)
             return $"로딩 보정 비활성 · 적용 상한 {effective} FPS · 저장값은 유지됩니다.";
-        return hz > 0 ? $"현재 화면 {hz} Hz · 적용 상한 {effective} FPS · 저장하려면 설정 저장을 눌러 주세요." : null;
+        return hz > 0 ? $"현재 화면 {hz} Hz · 요청 {effective} FPS · 저장하려면 설정 저장을 눌러 주세요." : null;
     }
 
     internal static int? NativeTarget => nativeTarget;
@@ -63,7 +63,7 @@ public static partial class FrameRateSettings
         if (!nativeTarget.HasValue || !appliedTarget.HasValue || current != appliedTarget.Value)
             nativeTarget = current;
         int requested = DialogueSettings.Edit?.FrameRate ?? Config.FrameRate.Value;
-        int target = Resolve(requested, nativeTarget.Value, trackingReady, budgetReady, DisplayHz);
+        int target = Resolve(requested, nativeTarget.Value, trackingReady, budgetReady);
         if (current != target) GcOptionData.ChangeApplicationTargetFrameRate(target);
         appliedTarget = requested > 0 ? target : null;
     }

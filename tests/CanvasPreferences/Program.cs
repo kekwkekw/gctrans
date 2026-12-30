@@ -85,6 +85,7 @@ namespace GCCanvas.Setup
     }
     static class Install
     {
+        internal static string Io(string path)=>path; // .NET 9 supports long paths directly.
         internal static string Hash(string path)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
     }
 }

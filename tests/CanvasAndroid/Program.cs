@@ -109,8 +109,7 @@ internal static class Program
 
         string tempRoot = Directory.CreateTempSubdirectory("gccanvas-e5-").FullName;
         var server = new MockHandler();
-        var channel = new StableChannel(server);
-        using var http = new HttpClient(channel);
+        using var http = new HttpClient(server);
         var activeCaches = new List<TranslationCache>();
 
         try
@@ -127,7 +126,6 @@ internal static class Program
 
             async Task<TranslationCache> OpenAsync(string mode = "stable", bool localOnly = false)
             {
-                channel.BeginCheck();
                 var c = new TranslationCache(mode, seedRoot, "ko", http, cacheRoot);
                 await c.PrepareStartupAsync(CancellationToken.None, localOnly);
                 activeCaches.Add(c);
@@ -135,9 +133,9 @@ internal static class Program
             }
 
             var offlineBoot = await OpenAsync("offline");
-            Check(channel.State(offlineBoot, cacheRoot) == "local", "Expected local for offlineBoot");
+            Check(StableChannel.State(offlineBoot, cacheRoot) == "local", "Expected local for offlineBoot");
             var firstStable = await OpenAsync("stable", localOnly: true);
-            Check(channel.State(firstStable, cacheRoot, localOnly: true) == "pending" && firstStable.Sequence == lockedSeq,
+            Check(StableChannel.State(firstStable, cacheRoot, localOnly: true) == "pending" && firstStable.Sequence == lockedSeq,
                 "Stable startup must publish a local edition before checking the channel");
             Check(server.Requests.Count == 0, "Offline boot must make 0 network requests");
             Check(offlineBoot.Sequence == lockedSeq, $"Starter sequence must equal locked {lockedSeq}, got {offlineBoot.Sequence}");
@@ -257,45 +255,45 @@ internal static class Program
             server.Responses[MyPluginInfo.Origin + "/" + commitA + "/content/ko/ui.json"] = sameLenTamperedUi;
 
             var afterTamper = await OpenAsync("stable");
-            Check(channel.State(afterTamper, cacheRoot) == "deferred", "Expected deferred for afterTamper");
+            Check(StableChannel.State(afterTamper, cacheRoot) == "deferred", "Expected deferred for afterTamper");
             Check(afterTamper.Sequence == seedSeq && afterTamper.Identity == seedHash && afterTamper.RetryUpdate,
                 "Same-length tampered payload must be rejected by SHA-256 while preserving starter seed");
 
             server.Responses[MyPluginInfo.Origin + "/" + commitA + "/content/ko/ui.json"] = nextUiBytes;
             var upgraded = await OpenAsync("stable");
-            Check(channel.State(upgraded, cacheRoot) == "current", "Expected current for upgraded");
+            Check(StableChannel.State(upgraded, cacheRoot) == "current", "Expected current for upgraded");
             Check(upgraded.Sequence == seedSeq + 1 && upgraded.Identity == nextHash && upgraded.Ui["__e5_test_key__"] == "검증성공",
                 "Valid higher-sequence upgrade must succeed");
 
             server.Requests.Clear();
             var offlineAfterUpgrade = await OpenAsync("offline");
-            Check(channel.State(offlineAfterUpgrade, cacheRoot) == "local", "Expected local for offlineAfterUpgrade");
+            Check(StableChannel.State(offlineAfterUpgrade, cacheRoot) == "local", "Expected local for offlineAfterUpgrade");
             Check(server.Requests.Count == 0 && offlineAfterUpgrade.Sequence == seedSeq + 1 && offlineAfterUpgrade.Identity == nextHash,
                 "Offline mode must retain last-known-good upgraded edition");
 
             var upToDate = await OpenAsync("stable");
-            Check(channel.State(upToDate, cacheRoot) == "current", "Unchanged stable pointer is current");
+            Check(StableChannel.State(upToDate, cacheRoot) == "current", "Unchanged stable pointer is current");
             server.Responses.Remove(channelUrl);
             var unavailable = await OpenAsync("stable");
-            Check(channel.State(unavailable, cacheRoot) == "deferred" && unavailable.Identity == nextHash,
+            Check(StableChannel.State(unavailable, cacheRoot) == "deferred" && unavailable.Identity == nextHash,
                 "Unreachable channel must retain the active edition");
             Publish(seedSeq + 1, nextHash, "a", "1.0.8");
             var changedMinimum = await OpenAsync("stable");
-            Check(channel.State(changedMinimum, cacheRoot) == "deferred", "Same edition with conflicting minRuntime");
+            Check(StableChannel.State(changedMinimum, cacheRoot) == "deferred", "Same edition with conflicting minRuntime");
 
             Publish(seedSeq, seedHash, "b");
             var afterRollback = await OpenAsync("stable");
-            Check(channel.State(afterRollback, cacheRoot) == "deferred", "Expected deferred for afterRollback");
+            Check(StableChannel.State(afterRollback, cacheRoot) == "deferred", "Expected deferred for afterRollback");
             Check(afterRollback.Sequence == seedSeq + 1 && afterRollback.Identity == nextHash, "Lower sequence rollback must be rejected");
 
             Publish(seedSeq + 1, seedHash, "b");
             var afterConflict = await OpenAsync("stable");
-            Check(channel.State(afterConflict, cacheRoot) == "deferred", "Expected deferred for afterConflict");
+            Check(StableChannel.State(afterConflict, cacheRoot) == "deferred", "Expected deferred for afterConflict");
             Check(afterConflict.Sequence == seedSeq + 1 && afterConflict.Identity == nextHash, "Conflicting same-sequence edition must be rejected");
 
             Publish(seedSeq + 2, seedHash, "c", "99.0.0");
             var afterFutureRuntime = await OpenAsync("stable");
-            Check(channel.State(afterFutureRuntime, cacheRoot) == "deferred", "Expected deferred for afterFutureRuntime");
+            Check(StableChannel.State(afterFutureRuntime, cacheRoot) == "deferred", "Expected deferred for afterFutureRuntime");
             Check(afterFutureRuntime.Sequence == seedSeq + 1 && afterFutureRuntime.Identity == nextHash, "Future minRuntime must be rejected");
 
             string activePointerPath = Path.Combine(cacheRoot, "ko", "stable", "active.json");

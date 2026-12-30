@@ -7,9 +7,12 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);GCCANVAS_ANDROID</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\source\GCCanvas\Services\FrameRateSettings.cs" Link="Shared\FrameRateSettings.cs" />
+    <Compile Include="..\..\source\GCCanvas.Android\Services\FrameRateSettings.cs" Link="Android\FrameRateSettings.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Core\MyPluginInfo.cs" Link="Android\MyPluginInfo.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Core\ModInfo.cs" Link="Android\ModInfo.cs" />
     <Compile Include="..\..\source\GCCanvas.Android\Core\Logger.cs" Link="Android\Logger.cs" />

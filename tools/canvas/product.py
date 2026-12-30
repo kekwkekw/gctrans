@@ -4,7 +4,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT/'source/GCCanvas'
 PRODUCT = json.loads((SRC/'product.json').read_text(encoding='utf-8'))
+
+def install_header(kind, versions):
+    def version_key(version):
+        release, _, rc = version.partition('-rc.')
+        return tuple(map(int, release.split('.'))), not rc, int(rc or 0)
+    upgrades = ', '.join(sorted(versions, key=version_key, reverse=True))
+    return (f"GCCanvas {PRODUCT['version']}  |  걸즈 크리에이션 한국어 모드  |  Windows x64  |  .NET Framework 4.8\n"
+            f"패키지 종류  |  {kind}\n"
+            f"update 지원 버전  |  {upgrades}\n\n")
+
 def generate(check=False):
+    readme = Path(__file__).with_name('INSTALL_KO.txt')
+    upgrades = json.loads(readme.with_name('baselines.json').read_bytes())['upgrades']
+    header = install_header("build.json의 kind 항목에서 확인하세요.", upgrades)
+    current, instructions = readme.read_text(encoding='utf-8').split('\n\n', 1)
+    if current + '\n\n' != header:
+        if check: raise ValueError("Stale INSTALL_KO.txt header. Run tools/canvas/product.py")
+        readme.write_bytes((header + instructions).encode())
     p=PRODUCT
     v=p["version"]
     build=v+('-'+p['phase'] if p['phase'] else '')

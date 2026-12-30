@@ -256,13 +256,13 @@ try
     Check(reread.Bind("Message.Text", "Modified", false).Value && reread.Bind("Other", "Keep", "lost").Value == "사용자 설정",
         "Unrelated values survive saves, failure, retry, deletion recovery and reload");
 
-    Check(FrameRateSettings.Resolve(240, 30, false, true, 0) == 30, "No native tracking, no FPS override");
-    Check(FrameRateSettings.Resolve(120, 15, true, false, 0) == 60, "Loading guard failure caps high targets");
-    Check(FrameRateSettings.Resolve(30, 60, true, false, 60) == 30, "Lower request survives loading guard failure");
-    Check(FrameRateSettings.Resolve(240, 30, true, true, 60) == 60, "60 Hz device ceiling");
-    Check(FrameRateSettings.Resolve(240, 30, true, true, 120) == 120, "120 Hz device ceiling");
-    Check(FrameRateSettings.Resolve(0, 15, true, true, 60) == 15, "Native mode preserves 15");
-    Check(FrameRateSettings.Resolve(120, 60, true, true, 0) == 120, "Desktop high frame rate allowed");
+    Check(FrameRateSettings.Resolve(240, 30, false, true) == 30, "No native tracking, no FPS override");
+    Check(FrameRateSettings.Resolve(120, 15, true, false) == 60, "Loading guard failure caps high targets");
+    Check(FrameRateSettings.Resolve(30, 60, true, false) == 30, "Lower request survives loading guard failure");
+    Check(FrameRateSettings.Resolve(240, 30, true, true) == 240, "High requests survive idle refresh rates");
+    Check(FrameRateSettings.Resolve(0, 15, true, true) == 15, "Native mode preserves 15");
+    Check(FrameRateSettings.Resolve(-1, 30, true, true) == 30, "Invalid request uses native rate");
+    Check(FrameRateSettings.Resolve(120, 60, true, true) == 120, "Desktop high frame rate allowed");
     FrameRateSettings.Configure(false, false);
     UnityEngine.Application.targetFrameRate = 30;
     FrameRateSettings.Apply();

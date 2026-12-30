@@ -12,7 +12,6 @@ public sealed class TranslationManager : IDisposable
 {
     private static readonly IReadOnlyDictionary<string, string> EmptyNames = new Dictionary<string, string>();
 
-    private readonly StableChannel _channel;
     private readonly HttpClient _client;
     private readonly string _userDataRoot;
     private readonly bool _online;
@@ -32,14 +31,13 @@ public sealed class TranslationManager : IDisposable
     {
         _userDataRoot = userDataRoot;
         _online = Config.TranslationCDN == "stable";
-        _channel = new StableChannel(new SocketsHttpHandler
+        _client = new HttpClient(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2)
-        });
-        _client = new HttpClient(_channel) { Timeout = TimeSpan.FromSeconds(60) };
+        }) { Timeout = TimeSpan.FromSeconds(60) };
         _client.DefaultRequestHeaders.UserAgent.ParseAdd($"{MyPluginInfo.PLUGIN_NAME}/{MyPluginInfo.Build}");
     }
 
@@ -67,7 +65,6 @@ public sealed class TranslationManager : IDisposable
         // settling to "deferred" keep reporting "deferred" until sync succeeds.
         if (localOnly || !_cdnSettled)
             ReceiptBridge.SetCdnState("pending");
-        _channel.BeginCheck();
         _opening = Task.Run(async () =>
         {
             // Keep stable mode during the local pass so the published store can
@@ -81,7 +78,7 @@ public sealed class TranslationManager : IDisposable
             try
             {
                 token.ThrowIfCancellationRequested();
-                return (session, _channel.State(cache, cacheRoot, localOnly));
+                return (session, StableChannel.State(cache, cacheRoot, localOnly));
             }
             catch
             {

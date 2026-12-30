@@ -26,7 +26,7 @@ namespace GCCanvas.Setup
         static readonly StringComparer Same=StringComparer.OrdinalIgnoreCase;
         static readonly UTF8Encoding Utf=new UTF8Encoding(false,true);
 
-        static string Io(string path)
+        internal static string Io(string path)
         {
             if (string.IsNullOrEmpty(path) || path.Length < 248 || path.StartsWith(@"\\?\", StringComparison.Ordinal))
                 return path;

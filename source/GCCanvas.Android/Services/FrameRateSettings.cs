@@ -13,10 +13,10 @@ public static partial class FrameRateSettings
     {
         if (!trackingReady || Time.unscaledTime < nextCheck) return;
         nextCheck = Time.unscaledTime + 1f;
+        if (!SettingsUiPatch.IsOpen) return;
         int hz = DisplayHz;
-        if (lastHz == hz || hz <= 0) return;
+        if (lastHz == hz) return;
         lastHz = hz;
-        if (NativeTarget.HasValue) Apply();
         SettingsUiPatch.Refresh();
     }
 }
