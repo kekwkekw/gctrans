@@ -225,9 +225,10 @@ namespace GCCanvas.Setup
         string Inspect()
         {
             string old=Hash(At(Legacy)), current=Hash(At(Dll));
-            Check(old=="-" || current=="-","GCMod와 GCCanvas가 모두 설치되어 있습니다.");
+            Check(old=="-" || current=="-","GCMod.dll과 GCCanvas.dll이 함께 설치되어 있습니다. 게임을 종료하고 두 설정을 백업하세요. GCCanvas 유지 시 GCMod/GCMod.dll을, GCMod 이관 시 GCCanvas/GCCanvas.dll을 BepInEx/plugins 밖으로 옮기세요. 각각 update 또는 migrate를 사용하세요. 기존 GCCanvas 설정이 우선합니다. 로더 복구가 필요하면 정리 후 full을 사용하세요.");
             foreach(var path in Plugins(At("BepInEx/plugins")))
-                Check(Same.Equals(path,At(Legacy)) || Same.Equals(path,At(Dll)), "별도 경로에 중복 모드가 있습니다.");
+                if(!Same.Equals(path,At(Legacy)) && !Same.Equals(path,At(Dll)))
+                    throw new InvalidOperationException("중복 모드가 있습니다. 다음 파일을 BepInEx/plugins 밖으로 옮긴 뒤 다시 실행하세요.\n" + path.Substring(root.Length+1));
             if(Product.Kind=="full")
             {
                 if(old!="-" && !allowForce)
@@ -246,7 +247,9 @@ namespace GCCanvas.Setup
                     if(current!="-" && current!=Product.DllHash && !Product.Upgrades.Contains(current))
                         throw Forceable("검증되지 않은 독립판입니다. 계속하려면 --force 옵션을 사용하세요.");
                 }
-                Check(current!="-" || (Product.Kind=="migrate" && old!="-"),"설치 상태와 패키지가 다릅니다.");
+                Check(current!="-" || (Product.Kind=="migrate" && old!="-"),old!="-"
+                    ? "기존 GCMod를 이관하려면 migrate를 사용하세요. 로더 복구도 필요하면 full을 사용하세요."
+                    : "설치된 모드가 없습니다. 신규 설치는 full을 사용하세요.");
             }
             return old;
         }

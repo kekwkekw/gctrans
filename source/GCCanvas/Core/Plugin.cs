@@ -45,7 +45,7 @@ public class Plugin : BasePlugin
         Log = ((BasePlugin)this).Log;
         if (File.Exists(Path.Combine(Paths.PluginPath, "GCMod", "GCMod.dll")))
         {
-            const string message = "GCMod.dll과 GCCanvas.dll이 함께 설치되어 있습니다. GCMod.dll을 제거하거나 Setup.exe(migrate)로 이관하세요.";
+            const string message = "GCMod.dll과 GCCanvas.dll이 함께 설치되어 있습니다. 게임을 종료하고 두 설정을 백업하세요. GCCanvas 유지 시 GCMod/GCMod.dll을, GCMod 이관 시 GCCanvas/GCCanvas.dll을 BepInEx/plugins 밖으로 옮기세요. 각각 update 또는 migrate를 사용하세요. 기존 GCCanvas 설정이 우선합니다. 로더 복구가 필요하면 정리 후 full을 사용하세요.";
             Log.LogError(message);
             throw new InvalidOperationException(message);
         }

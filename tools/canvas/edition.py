@@ -61,6 +61,8 @@ def generate(data,index,commit=ZERO,sequence=0):
                         inventorySha256=sha(inventory),minRuntime=minimum_runtime(sequence,sha(inventory))))
     check_edition(files,index,inventory,pointer)
     preflight(files)
+    from gacha_layout import warn_titles
+    warn_titles(files)
     return files,inventory,pointer
 
 def require_community_archive(archive):

@@ -6,6 +6,57 @@ using UnityEngine;
 using UnityEngine.UI;
 
 static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
+{
+    var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+    var hooks = typeof(RawTrace);
+    var before = hooks.GetMethod("Before", flags);
+    var after = hooks.GetMethod("After", flags);
+    var target = new RawImage();
+    object[] captured = { target, null, null };
+    before.Invoke(null, captured);
+    Check(after.Invoke(null, new[] { captured[2], null }) == null, "setter success");
+    var src = new Texture2D(1,1,TextureFormat.RGBA32,false);
+    var dst = new Texture2D(1,1,TextureFormat.RGBA32,false);
+    object[] outer = { target, src, null }, inner = { target, dst, null };
+    before.Invoke(null, outer);
+    int seq = RawTrace.Current;
+    before.Invoke(null, inner);
+    RawTrace.Substitution(seq, target, src, dst);
+    Check(RawTrace.Current != seq, "nested trace");
+    after.Invoke(null, new[] { inner[2], null });
+    Check(RawTrace.Current == seq, "nested return");
+    RawTrace.Substitution(seq, target, src, dst);
+    var history = (RawTrace.Entry[])hooks.GetField("History", flags).GetValue(null);
+    var entry = history[seq & 63];
+    Check(entry.To == src.GetInstanceID() && entry.Output == dst.GetInstanceID() &&
+          entry.Observed && entry.Changed && !entry.Own, "input vs substitution");
+    after.Invoke(null, new[] { outer[2], null });
+    Check(RawTrace.Current == 0, "trace stack empty");
+    var disable=hooks.GetMethod("Disabled",flags);
+    var destroy=hooks.GetMethod("Leaving",flags);
+    disable.Invoke(null,new object[]{target,typeof(Lifecycle).GetMethod("OnDisable")});
+    destroy.Invoke(null,new object[]{target,typeof(Lifecycle).GetMethod("OnDestroy")});
+    UnityEngine.Object.Destroy(target);
+    try
+    {
+        RawTrace.Writing=true;
+        before.Invoke(null,captured);
+    }
+    finally { RawTrace.Writing=false; }
+    var ex = new InvalidOperationException("sensitive");
+    var output = Console.Out;
+    var writer = new StringWriter();
+    try
+    {
+        Console.SetOut(writer);
+        for (int n=0;n<10;n++)
+            Check(ReferenceEquals(after.Invoke(null,new[]{captured[2],ex}),ex), "preserve setter error");
+    }
+    finally { Console.SetOut(output); }
+    Check(writer.ToString().Split("[RawTrace]").Length==9 && !writer.ToString().Contains("sensitive"), "bounded metadata");
+    Check(writer.ToString().Contains("dead=True write=True") && writer.ToString().Contains("OnDisable@") && writer.ToString().Contains("OnDestroy@"), "destroyed receiver and own-write trace");
+    Console.WriteLine("PASS: RawTrace success, preservation, error cap and message isolation");
+}
 static byte[] Png(int id,int width=1,int height=1)
 {
     var b=new byte[40];new byte[]{137,80,78,71,13,10,26,10}.CopyTo(b,0);Encoding.ASCII.GetBytes("IHDR").CopyTo(b,12);
@@ -29,6 +80,32 @@ void Frame(){Time.frameCount++;ImagePatch.Tick();}
 static Texture2D Original(string name,int w=1,int h=1)=>new(w,h,TextureFormat.RGBA32,false){name=name};
 try
 {
+    {
+        var small=Add("texture","mpb108",9801,1024,71);
+        var full=Add("texture","mpb108",9802,1736,120);
+        var other=Add("texture","ebs108",9803,1024,71);
+        var fake=Add("texture","mpb108x",9804,1024,71);
+        var mp=new RawImage();var source=Original("mpb108",1736,120);
+        using(var store=Start(small,other,fake))
+        {
+            await store.GetAsync(small.Key);
+            mp.texture=source;Frame();
+            Check(mp.texture.name=="GCCanvas:"+small.Sha256,"PC mission variant");
+            mp.uvRect=new(0,0,0.5f,1);Frame();Check(mp.texture==source,"Cropped banner");
+            Check(TextureIdentity.Resolve(mp,source,store)==null,"Partial UV fallback");
+            mp.uvRect=new(0,0,1,1);
+            foreach(string name in new[]{"mpb109","ebs108","mpb108x"})
+                Check(TextureIdentity.Resolve(mp,Original(name,1736,120),store)==null,"Cross-banner fallback");
+            Check(TextureIdentity.Resolve(mp,Original("mpb108",1735,120),store)==null,"Unverified size");
+            mp.texture=source;Frame();GCCanvas.Config.Translation.Value=false;Frame();
+            Check(mp.texture==source,"Mission toggle restore");
+        }
+        using(var store=Start(small,full))
+            Check(TextureIdentity.Resolve(mp,source,store)==full.Key,"Exact mission entry must win");
+        using(var store=Start(full))
+            Check(TextureIdentity.Resolve(mp,Original("mpb108",1024,71),store)==full.Key,"Mobile mission variant");
+        Console.WriteLine("PASS: mission size pair, exact first, full UV, restore, unrelated IDs excluded");
+    }
     ImageEntry a=Add("texture","page-a",1),b=Add("texture","page-b",2);
     using(var store=Start(a,b))
     {
@@ -546,3 +623,4 @@ try
     ImagePatch.Clear();Console.WriteLine("PASS: real presentation callbacks with adapter; recycled page safety, sprite geometry/override, disable restore, UV exclusion, pinned eviction, per-frame budget and bad-decode isolation. Native IL2CPP still requires game test.");
 }
 finally{ImagePatch.Clear();await Task.Delay(100);Directory.Delete(root,true);}
+internal static class Lifecycle { public static void OnDisable() {} public static void OnDestroy() {} }

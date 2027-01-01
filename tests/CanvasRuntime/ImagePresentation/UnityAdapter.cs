@@ -1,9 +1,13 @@
+global using Logger = GCCanvas.Services.Logger;
 // Small presentation adapter: tests actual callback logic, not native IL2CPP/Harmony.
 namespace HarmonyLib
 {
     public enum MethodType{Setter}
     [System.AttributeUsage(System.AttributeTargets.Class|System.AttributeTargets.Method,AllowMultiple=true)]
     public sealed class HarmonyPatch:System.Attribute{public HarmonyPatch(){}public HarmonyPatch(System.Type t,string name){}public HarmonyPatch(System.Type t,string name,MethodType m){}}
+    public sealed class HarmonyPriority:System.Attribute { public HarmonyPriority(int priority){} }
+    public static class Priority { public const int First=800; }
+    public sealed class HarmonyFinalizer:System.Attribute {}
     public sealed class HarmonyPrefix:System.Attribute{}
     public sealed class HarmonyPostfix:System.Attribute{}
 }
@@ -20,6 +24,7 @@ namespace UnityEngine
             return UseNegativeIds ? -n : n;
         }
         public bool Destroyed;public string name="";public HideFlags hideFlags;
+        public System.IntPtr Pointer=>new(id);
         public int GetInstanceID()=>id;
         public T TryCast<T>() where T:class=>this as T;
         public static void Destroy(Object value){if(value is not null)value.Destroyed=true;}

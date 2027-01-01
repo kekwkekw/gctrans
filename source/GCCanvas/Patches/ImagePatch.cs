@@ -67,14 +67,16 @@ public static class ImagePatch
     private static void WriteRawTexture(RawImage raw, Texture value)
     {
         bool prevActive = _suppressRawActive;
+        bool wasWriting = RawTrace.Writing;
         int prevId = _suppressRawId;
         int prevValId = _suppressRawValueId;
         _suppressRawActive = true;
         _suppressRawId = raw.GetInstanceID();
         _suppressRawValueId = ObjectId(value);
-        try { raw.texture = value; }
+        try { RawTrace.Writing = true; raw.texture = value; }
         finally
         {
+            RawTrace.Writing = wasWriting;
             _suppressRawActive = prevActive;
             _suppressRawId = prevId;
             _suppressRawValueId = prevValId;
@@ -120,7 +122,7 @@ public static class ImagePatch
     private static string Key(Sprite s) => "sprite:" + s.name + ":" + (int)s.rect.width + "x" + (int)s.rect.height;
     private static Sprite Source(Sprite s) => s != null && OwnSprites.TryGetValue(s.GetInstanceID(), out var v) ? (v.Original != null ? v.Original : null) : s;
     private static bool IsDirectTexture(Texture t) => t != null && t.TryCast<RenderTexture>() == null;
-    private static bool Mapped(Sprite s) => s != null && _store.Entries.ContainsKey(Key(s));
+    private static bool Mapped(Sprite s) => s != null && _store.Registered(Key(s), s.name);
     private static void StartFrame()
     {
         int frame = Time.frameCount;
@@ -352,6 +354,14 @@ public static class ImagePatch
     [HarmonyPrefix]
     public static void SetTexture(RawImage __instance, ref Texture value)
     {
+        int seq = RawTrace.Current;
+        Texture input = value;
+        try { SetTextureCore(__instance, ref value); }
+        finally { RawTrace.Substitution(seq, __instance, input, value); }
+    }
+
+    private static void SetTextureCore(RawImage __instance, ref Texture value)
+    {
         if (__instance == null) return;
         int id = __instance.GetInstanceID();
         if (_suppressRawActive && id == _suppressRawId && ObjectId(value) == _suppressRawValueId)
@@ -509,7 +519,7 @@ public static class ImagePatch
             var raw = __instance.TryCast<RawImage>(); if (raw == null) return;
             Texture value = raw.texture;
             if (!IsDirectTexture(value)) return;
-            SetTexture(raw, ref value);
+            SetTextureCore(raw, ref value);
             if (value != raw.texture) WriteRawTexture(raw, value);
         }
         catch (Exception ex) { Plugin.Log.LogWarning("Texture enable skipped: " + ex.Message); }
@@ -841,7 +851,7 @@ public static class ImagePatch
                 if (raw == null || !raw.isActiveAndEnabled || raw.uvRect != new Rect(0, 0, 1, 1)) continue;
                 Texture value = raw.texture;
                 if (!IsDirectTexture(value)) continue;
-                SetTexture(raw, ref value);
+                SetTextureCore(raw, ref value);
                 if (value != raw.texture) WriteRawTexture(raw, value);
             }
         }

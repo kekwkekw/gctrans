@@ -41,6 +41,8 @@ public static class PatchManager
         Install(typeof(CgMessageLayoutPatch));
         Install(typeof(TextStylePatch));
         ImageReady = Install(typeof(ImagePatch));
+        if (ImageReady) Install(typeof(RawTrace));
+        if (ui) Install(typeof(BattlePanel));
         bool budget = Install(typeof(FrameBudgetPatch));
         FrameRateSettings.Configure(tracking, budget);
         if (!tracking) Logger.Warn("[FPS] Native target tracking unavailable, keeping game settings.");

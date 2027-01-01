@@ -90,6 +90,7 @@ internal static class Program
             var resNames = mr.ManifestResources.Select(h => mr.GetString(mr.GetManifestResource(h).Name)).ToHashSet();
             foreach (string req in new[]
             {
+                "GCCanvas.TitleBreaks",
                 "GCCanvas.receipt.dex",
                 "GCCanvas.starter.zip",
                 "GCCanvas.fonts.rhr-medium-android",
@@ -100,6 +101,9 @@ internal static class Program
                 Check(resNames.Contains(req), "Missing embedded resource: " + req);
             }
 
+            var contract = Path.Combine(Path.GetDirectoryName(lockPath)!, "../../../contracts/gacha-title-breaks.tsv");
+            Check(ExtractResourceBytes(pe, mr, "GCCanvas.TitleBreaks").SequenceEqual(File.ReadAllBytes(contract)),
+                "Android embedded title breaks differ from contract");
             embeddedSeedBytes = ExtractResourceBytes(pe, mr, "GCCanvas.starter.zip");
             embeddedFontBytes = ExtractResourceBytes(pe, mr, "GCCanvas.fonts.rhr-medium-android");
             Check(EditionFormat.Hash(embeddedFontBytes) == lockedFontSha,
@@ -710,7 +714,7 @@ internal static class Program
             "TextConfigPatch", "MessageRevealerPatch", "TypedItemPatch", "SkillDescriptionPatch",
             "UltimateDescriptionPatch", "SkillArgumentPatch", "VisualPatch", "TextStylePatch",
             "CgMessageLayoutPatch", "EnhancePatch", "FrameBudgetPatch", "SettingsUiPatch",
-            "ElementLabelPatch", "MasterBindings", "PatchManager", "BattleTimingPatch"
+            "ElementLabelPatch", "MasterBindings", "PatchManager", "BattleTimingPatch", "RawTrace", "BattlePanel"
         };
         using var resolver = new Cecil.DefaultAssemblyResolver();
         // The MethodType enum in custom attributes comes from the loader's 0Harmony.
@@ -820,7 +824,7 @@ internal static class Program
         finally { foreach (var module in modules.Values) module.Dispose(); }
 
         Check(observed == 18 && observers.Count == 0, "Missing battle observers: " + string.Join(", ", observers));
-        Check(declarations == 77 && targets.Count == 65, $"Unexpected patch set: {declarations} attributes, {targets.Count} targets (expected 77 / 65)");
+        Check(declarations == 82 && targets.Count == 68, $"Unexpected patch set: {declarations} attributes, {targets.Count} targets (expected 82 / 68)");
         Console.WriteLine($"[PASS] 7. P2 patch types={required.Length}, SmokePatch absent, Harmony declarations={declarations}, R18 {new DirectoryInfo(interop).Name} unique targets={targets.Count}, optional observers={observed}, unresolved=0");
     }
 
@@ -831,6 +835,15 @@ internal static class Program
 
         foreach (var p in patch.Parameters)
         {
+            if (p.Name == "__originalMethod")
+            {
+                Check(patch.DeclaringType.FullName == "GCCanvas.Patches.RawTrace" &&
+                      p.ParameterType.FullName == "System.Reflection.MethodBase" &&
+                      target.DeclaringType.FullName == "UnityEngine.UI.Graphic" &&
+                      target.Name is "OnDisable" or "OnDestroy",
+                      "Unexpected original-method injection: " + patch.FullName);
+                continue;
+            }
             if (p.Name is "__state" or "__exception") continue;
             Cecil.TypeReference original;
             if (p.Name == "__instance") original = target.IsStatic ? null : target.DeclaringType;
@@ -864,6 +877,7 @@ internal static class Program
         {
             ManifestResource r = mr.GetManifestResource(h);
             if (mr.GetString(r.Name) != name) continue;
+            Check(r.Implementation.IsNil, "External resource: " + name);
             var reader = section.GetReader((int)r.Offset, section.Length - (int)r.Offset);
             int len = reader.ReadInt32();
             return reader.ReadBytes(len);

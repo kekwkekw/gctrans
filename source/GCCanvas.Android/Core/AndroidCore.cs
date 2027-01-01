@@ -80,6 +80,7 @@ public sealed class AndroidCore : MelonMod
             FrameRateSettings.CheckDisplay();
             DialogueSettings.Tick();
             ImagePatch.Tick();
+            BattlePanel.Tick();
             NotificationService.Tick();
         }
         ReceiptBridge.Tick();

@@ -61,6 +61,14 @@ try
     var md=pe.GetMetadataReader();
     Check(md.GetString(md.GetAssemblyDefinition().Name)=="GCCanvas","Identity");
     Check(!md.AssemblyReferences.Any(x=>md.GetString(md.GetAssemblyReference(x).Name) is "Utility" or "GCMod"),"Forbidden assembly");
+    var resource = md.ManifestResources.Select(h => md.GetManifestResource(h))
+        .Single(r => md.GetString(r.Name) == "GCCanvas.TitleBreaks");
+    Check(resource.Implementation.IsNil, "TitleBreaks must be embedded");
+    var section = pe.GetSectionData(pe.PEHeaders.CorHeader.ResourcesDirectory.RelativeVirtualAddress);
+    int offset = checked((int)resource.Offset);
+    var reader = section.GetReader(offset, section.Length - offset);
+    Check(reader.ReadBytes(reader.ReadInt32()).SequenceEqual(File.ReadAllBytes("contracts/gacha-title-breaks.tsv")),
+        "PC embedded title breaks differ from contract");
     var raw=File.ReadAllBytes(Path.Combine(folder,"inventory.json"));
     var inv=EditionFormat.Inventory(raw,out string index);
     var entries=JsonNode.Parse(raw)!;

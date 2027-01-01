@@ -373,6 +373,8 @@ public static class UiPatch
             }
             long gen = CurrentGeneration(id);
             EnterSnapshot(id);
+            target = PanelSlot.Fit(__instance, target);
+            target = BattlePanel.Display(__instance, target);
             __state = new RestoreState(source, target, gen, id);
             int prevTarget = _translatingTmpId;
             _translatingTmpId = id;
@@ -633,6 +635,7 @@ public static class UiPatch
 
     public static void Clear()
     {
+        BattlePanel.Clear();
         RestoreMissions();
         var tracked = _trackedTmp.Values.ToArray();
         var legacies = new List<(int Id, LegacyEntry Entry, string BeforeText)>(_legacyOriginals.Count);

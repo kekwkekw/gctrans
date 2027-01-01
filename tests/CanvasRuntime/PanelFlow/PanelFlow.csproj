@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../source/GCCanvas/Patches/BattleFlow.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/PanelFlow.cs" />
+    <EmbeddedResource Include="../../../contracts/gacha-title-breaks.tsv" LogicalName="GCCanvas.TitleBreaks" />
+  </ItemGroup>
+</Project>

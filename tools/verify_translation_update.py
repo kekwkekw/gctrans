@@ -14,7 +14,7 @@ CASES = (
     'test_master_coverage.py', 'test_master_capacity.py', 'test_ng04_source.py', 'test_image_index.py',
     'test_novel_workflow.py', 'test_novel_cli_integration.py', 'test_translation_knowledge.py',
     'test_source_input.py', 'test_corpus_consistency.py', 'test_frozen_hold_policy.py',
-    'test_font_glyphs.py', 'test_canvas_glyphs.py', 'data_tools_tests.py', 'ng04_apply_tests.py', 'ng04_master_tests.py',
+    'test_font_glyphs.py', 'test_canvas_glyphs.py', 'test_gacha_layout.py', 'data_tools_tests.py', 'ng04_apply_tests.py', 'ng04_master_tests.py',
     'ng05_operator_tests.py', 'ng06_closeout_tests.py', 'ng11_workflow_tests.py',
     'repository_layout_tests.py', 'retirement_scope_tests.py',
 )

@@ -66,6 +66,7 @@ def build_record():
     inputs = [p for p in SRC.rglob('*') if p.is_file() and
               not {'obj', 'bin'}.intersection(p.relative_to(SRC).parts) and
               p.suffix in ('.cs', '.csproj', '.json')]
+    inputs.append(ROOT/'contracts/gacha-title-breaks.tsv')
     inputs.extend(ROOT/'candidate'/name for name in ('GCCanvas.dll', 'GCCanvas.cfg'))
     return {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in inputs}
