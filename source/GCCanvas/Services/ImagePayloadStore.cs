@@ -23,6 +23,7 @@ public sealed class ImagePayloadStore : IDisposable
     private readonly Dictionary<string, ImageEntry> _entries;
     private readonly Dictionary<string, Payload> _memory = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Work> _pending = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _offlineMissing = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _retryAfter = new(StringComparer.Ordinal);
     internal Func<long> TickMilliseconds { get; init; } = () => Environment.TickCount64;
     private readonly Channel<Work> _queue = Channel.CreateBounded<Work>(new BoundedChannelOptions(128)
@@ -48,6 +49,31 @@ public sealed class ImagePayloadStore : IDisposable
         _memoryLimit = memoryLimit; _diskLimit = diskLimit;
         _entries = catalog.Entries.ToDictionary(e => e.Key, StringComparer.Ordinal);
         _workers = Enumerable.Range(0, 4).Select(_ => Task.Run(WorkerAsync)).ToArray();
+    }
+
+    // Presentation thread only. Never log arbitrary native names or URL components.
+    private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
+    internal static bool Numbered(string name, string prefix)
+    {
+        if (string.IsNullOrEmpty(name) || !name.StartsWith(prefix, StringComparison.Ordinal) ||
+            name.Length <= prefix.Length || name.Length > prefix.Length + 12) return false;
+        foreach (char c in name.AsSpan(prefix.Length)) if (c < '0' || c > '9') return false;
+        return true;
+    }
+
+    internal bool Registered(string key, string name)
+    {
+        if (_entries.ContainsKey(key)) return true;
+        if (Numbered(name, "mpb") || Numbered(name, "apl") ||
+            Numbered(name, "ebs") || Numbered(name, "gacha_step_up_top"))
+            ReportOnce("Unregistered " + key);
+        return false;
+    }
+
+    internal void ReportOnce(string reason)
+    {
+        if (_reported.Count < 64 && _reported.Add(reason))
+            Logger.Info("[ImagePatch] " + reason);
     }
 
     public bool TryGet(string key, out byte[] bytes)
@@ -147,11 +173,17 @@ public sealed class ImagePayloadStore : IDisposable
                 { bytes = null; Logger.Warn("Image stays original: " + work.Entry.Key + ": " + ex.Message); }
                 finally
                 {
+                    bool missing = false;
                     lock (_gate)
                     {
                         _pending.Remove(work.Entry.File);
-                        if (bytes == null && !token.IsCancellationRequested) _retryAfter[work.Entry.File] = TickMilliseconds() + 30_000;
+                        if (bytes == null && !token.IsCancellationRequested)
+                        {
+                            _retryAfter[work.Entry.File] = TickMilliseconds() + 30_000;
+                            missing = _remote == null && _offlineMissing.Count < 64 && _offlineMissing.Add(work.Entry.File);
+                        }
                     }
+                    if (missing) Logger.Info("[ImagePatch] Offline payload unavailable " + work.Entry.Sha256);
                     if (token.IsCancellationRequested) bytes = null;
                     work.Completion.TrySetResult(bytes);
                     work.Cancellation.Dispose();

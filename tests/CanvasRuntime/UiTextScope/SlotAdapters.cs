@@ -167,7 +167,7 @@ namespace Gc.Shop
 }
 namespace Gc.Gacha
 {
-    public class GachaSlidePartsSkillOrAdultDetail : Component { public TMP_Text _storyName; }
+    public class GachaSlidePartsSkillOrAdultDetail : Component { public TMP_Text _storyName, _skillDetail; }
     public class GachaFactorScrollCell : Component
     {
         public class TopView { public TMP_Text _subunitName; }
@@ -203,3 +203,6 @@ namespace Gc.Gacha
     public class GachaHistoryScrollCellPartGachaSection : Component { public TMP_Text _gachaName; }
 }
 namespace Gc.Battle.UI { public class BattleMenuInfoView : Component { public TMP_Text _questName; } }
+
+namespace Gc.SubUnit { public class SubUnitIntimacyView : Component { public TMP_Text _ultimateSkillDescriptionText; } }
+namespace GCCanvas { static class Logger { public static void Warn(string s) => throw new Exception(s); } }

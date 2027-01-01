@@ -15,6 +15,7 @@ public sealed class DialogueSettingsUpdater : MonoBehaviour
         WindowTitleService.Tick();
         WindowResizeService.Tick();
         GCCanvas.Patches.ImagePatch.Tick();
+        GCCanvas.Patches.BattlePanel.Tick();
         NotificationService.Tick();
     }
 }

@@ -21,9 +21,23 @@ internal static class FontPack
         string dir = Path.Combine(parentDir, activeDir);
         Directory.CreateDirectory(dir);
 
-        ExtractVerified(LicenseResource, Path.Combine(dir, "ResourceHanRounded-OFL.txt"), null);
+        // Read the mandatory embedded notice before entering the optional disk-copy path.
+        using (Stream resource = OpenResource(LicenseResource))
+        using (var notice = new MemoryStream())
+        {
+            resource.CopyTo(notice);
+            if (notice.Length == 0) throw new InvalidDataException("Empty embedded font notice");
+            notice.Position = 0;
+            string hash = Convert.ToHexString(SHA256.HashData(notice));
+            try { ExtractVerified(notice, LicenseResource, Path.Combine(dir, "ResourceHanRounded-OFL.txt"), hash); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.Warn("[FontPack] OFL disk copy unavailable, retry on next start: " + ex.GetType().Name);
+            }
+        }
         string bundlePath = Path.Combine(dir, "rhr-medium-android");
-        ExtractVerified(FontResource, bundlePath, fontHash);
+        using (Stream bundle = OpenResource(FontResource))
+            ExtractVerified(bundle, FontResource, bundlePath, fontHash);
         PruneOldFontPacks(parentDir, activeDir);
         return bundlePath;
     }
@@ -51,18 +65,18 @@ internal static class FontPack
         { Logger.Warn("[FontPack] old pack GC unavailable: " + ex.Message); }
     }
 
+    private static Stream OpenResource(string resourceName) =>
+        typeof(FontPack).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new FileNotFoundException("Missing embedded resource: " + resourceName);
+
     private static string ComputeResourceHash(string resourceName)
     {
-        using Stream stream = typeof(FontPack).Assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException("Missing embedded resource: " + resourceName);
+        using Stream stream = OpenResource(resourceName);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static void ExtractVerified(string resourceName, string targetPath, string expectedHash)
+    private static void ExtractVerified(Stream source, string resourceName, string targetPath, string hash)
     {
-        using Stream source = typeof(FontPack).Assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException("Missing embedded resource: " + resourceName);
-        string hash = expectedHash ?? Convert.ToHexString(SHA256.HashData(source));
         if (File.Exists(targetPath) && FileMatches(targetPath, hash))
             return;
 

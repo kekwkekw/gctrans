@@ -77,4 +77,7 @@
   <Target Name="CheckGameReferences" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(GameDir)/BepInEx/interop/Assembly-CSharp.dll')" Text="Supply -p:GameDir pointing to existing game references. This project never installs files." />
   </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="../../contracts/gacha-title-breaks.tsv" LogicalName="GCCanvas.TitleBreaks" />
+  </ItemGroup>
 </Project>

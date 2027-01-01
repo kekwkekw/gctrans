@@ -145,4 +145,12 @@
     <Error Condition="!Exists('$(StarterSeedPath)')" Text="Missing starter seed at $(StarterSeedPath); run build-gccanvas-android.ps1" />
     <Error Condition="!Exists('$(StarterSeedStampPath)')" Text="Missing starter seed stamp at $(StarterSeedStampPath); run build-gccanvas-android.ps1" />
   </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="../../contracts/gacha-title-breaks.tsv" LogicalName="GCCanvas.TitleBreaks" />
+    <Compile Include="../GCCanvas/Patches/PanelFlow.cs" Link="Shared/Patches/PanelFlow.cs" />
+    <Compile Include="../GCCanvas/Patches/PanelSlot.cs" Link="Shared/Patches/PanelSlot.cs" />
+    <Compile Include="../GCCanvas/Patches/BattlePanel.cs" Link="Shared/Patches/BattlePanel.cs" />
+    <Compile Include="../GCCanvas/Patches/BattleFlow.cs" Link="Shared/Patches/BattleFlow.cs" />
+    <Compile Include="../GCCanvas/Patches/RawTrace.cs" Link="Shared/Patches/RawTrace.cs" />
+  </ItemGroup>
 </Project>

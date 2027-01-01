@@ -18,5 +18,8 @@
     <Compile Include="../../../source/GCCanvas/Services/TextConfigMatcher.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TextConfigSlots.cs" />
     <Compile Include="../../../source/GCCanvas/Services/TranslationDiagnostics.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/PanelSlot.cs" />
+    <Compile Include="../../../source/GCCanvas/Patches/PanelFlow.cs" />
+    <EmbeddedResource Include="../../../contracts/gacha-title-breaks.tsv" LogicalName="GCCanvas.TitleBreaks" />
   </ItemGroup>
 </Project>

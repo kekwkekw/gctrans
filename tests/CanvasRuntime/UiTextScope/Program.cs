@@ -10,6 +10,16 @@ string uiPath = args.Length > 0 ? args[0] : Path.Combine("translations", "ko", "
 var dictionary = JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(uiPath))!;
 string Render(Component text, string value) => !UiTextScope.IsProtected(text) && UiTextLookup.TryTranslate(dictionary,value,out var translated) ? translated : value;
 var ordinary = new Component();
+{
+    var controller = new Gc.Gacha.GachaTopController();
+    var titleSlot = new TMPro.TMP_Text { Parent=controller };
+    string title = "아테네스 예술제 가챠 ～아르테～";
+    if (PanelSlot.Fit(titleSlot, title) != title) throw new Exception("Wrong title slot");
+    controller._currentGachaTitle=titleSlot;
+    if (PanelSlot.Fit(titleSlot, title) != "아테네스 예술제 가챠\n～아르테～") throw new Exception("Title split");
+    titleSlot.Parent=new Gc.Gacha.GachaHistoryScrollCellPartGachaSection { _gachaName=titleSlot };
+    if (PanelSlot.Fit(titleSlot, title) != title) throw new Exception("Recycled history title");
+}
 foreach (var pair in dictionary.Where(p=>p.Key.Length==1))
     if (Render(ordinary,pair.Key)!=pair.Value) throw new Exception("Single-character UI blocked: "+pair.Key);
 foreach (var owner in new Component[] {new TMPro.TMP_InputField(),new UnityEngine.UI.InputField(),new EventText(),new EventMessageWindow(),new EventSelectObj()})

@@ -86,10 +86,32 @@ internal static class TextureIdentity
             string candidate = "texture:" + notice.ToString() + ":" + source.width + "x" + source.height;
             // Source identity is independent of translation availability.
             // An untranslated notice also owns its original while metadata changes.
-            return Verify(popup, source, candidate) != null && store.Entries.ContainsKey(candidate) ? candidate : null;
+            return Verify(popup, source, candidate) != null && store.Registered(candidate, notice.ToString()) ? candidate : null;
         }
         string key = "texture:" + name + ":" + source.width + "x" + source.height;
-        return store.Entries.ContainsKey(key) ? key : null;
+        if (store.Entries.ContainsKey(key)) return key;
+        // The same mission artwork ships at two import sizes. Only full-UV RawImage
+        // can borrow it. Never rescale sprites, partial UVs or unrelated textures.
+        if (raw != null && raw.uvRect == new Rect(0, 0, 1, 1) && ImagePayloadStore.Numbered(name, "mpb"))
+        {
+            string other = (source.width, source.height) switch
+            {
+                (1736, 120) => "1024x71",
+                (1024, 71) => "1736x120",
+                _ => null
+            };
+            if (other != null)
+            {
+                string alternate = "texture:" + name + ":" + other;
+                if (store.Entries.ContainsKey(alternate))
+                {
+                    store.ReportOnce("Mission variant " + key + " -> " + alternate);
+                    return alternate;
+                }
+            }
+        }
+        store.Registered(key, name);
+        return null;
     }
 
     // Only accept the game's apl<digits>.png convention. Never store signed URLs.

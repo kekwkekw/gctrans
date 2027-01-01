@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -131,7 +132,7 @@ def check_published_edition():
         return json.dumps(dict(minRuntime=version, sequence=14)).encode()
     old = pointer('1.0.9')
     check_runtime(pointer(PRODUCT['version']))
-    if PRODUCT['version']=='1.0.14':
+    if PRODUCT['version'] in ('1.0.14', '1.0.15'):
         published = json.dumps(dict(sequence=18, minRuntime='1.0.13',
             inventorySha256='3d0839efe5129721c9522652381439b319b6d043ecc82567ce4d9344fbb114b6',
             sourceCommit='6cf00825e224d616eab8971fd7229e13fdc20515')).encode()
@@ -161,6 +162,9 @@ def check_published_edition():
 
 def check(out, portable):
     verify_build()
+    subprocess.run([sys.executable, '-B', '-S', '-X', 'utf8', 'tools/verify_translation_update.py',
+                    '--suite', 'test_gacha_layout.py', '--output', str(out.parent / 'gacha-tests.json')],
+                   cwd=ROOT, check=True)
     check_published_edition()
     legacy = ROOT / 'candidate/GCMod.dll'
     need(sha(legacy.read_bytes()) == BASE['legacy']['7.4.1'], 'Review changes to the 7.x baseline separately')
